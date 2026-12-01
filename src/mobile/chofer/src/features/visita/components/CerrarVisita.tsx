@@ -1,4 +1,4 @@
-import { Alert, Button, radius, type Schemas, space, useTheme } from '@cleancom/mobile-shared';
+import { Alert, Button, radius, type Schemas, space, useLayout, useTheme } from '@cleancom/mobile-shared';
 import { choferApi } from '../../../common/api/choferApi';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Parada, type Ruta } from '../types/visita';
 import { type Method, METHODS } from '../../../common/pagos';
 import { Firma, type Signature } from './Firma';
+import { FirmaPantallaCompleta } from './FirmaPantallaCompleta';
 import { newLocalId, submit as submitAction } from '../../../offline/cola';
 import { currentPosition } from '../../../common/ubicacion';
 import { Choice, Input, Section, Stepper } from '../../../common/FormParts';
@@ -28,6 +29,9 @@ export function CerrarVisita({
   onDone: (ruta: Ruta | null, queued: boolean) => void;
 }) {
   const { colors } = useTheme();
+  // Phone: the signature opens on the whole screen; tablet: it stays in the form.
+  const { isPhone } = useLayout();
+  const [signing, setSigning] = useState(false);
   const [done, setDone] = useState(true);
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -186,7 +190,21 @@ export function CerrarVisita({
           {done && isEntrega && (
             <>
               <Section title="Firma del invitado">
-                <Firma onChange={setSignature} />
+                {isPhone ? (
+                  <>
+                    <Text style={{ color: signature ? colors.success : colors.textMuted, fontWeight: signature ? '700' : '400' }}>
+                      {signature ? 'Firmado.' : 'Sin firma.'}
+                    </Text>
+                    <Button
+                      title={signature ? 'Volver a firmar' : 'Firmar'}
+                      variant="secondary"
+                      icon={<Ionicons name="create-outline" size={20} color={colors.brand} />}
+                      onPress={() => setSigning(true)}
+                    />
+                  </>
+                ) : (
+                  <Firma onChange={setSignature} />
+                )}
               </Section>
               <Section title="Pago de referencia (opcional)">
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -236,6 +254,16 @@ export function CerrarVisita({
           />
         </ScrollView>
       </KeyboardAvoidingView>
+      {signing && (
+        <FirmaPantallaCompleta
+          name={name}
+          onCancel={() => setSigning(false)}
+          onDone={(s) => {
+            setSignature(s);
+            setSigning(false);
+          }}
+        />
+      )}
     </Modal>
   );
 }

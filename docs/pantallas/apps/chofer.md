@@ -16,6 +16,8 @@ Cada pantalla se decide con `useLayout()` de `src/mobile/shared` (`isTablet`, `l
 - Botones con la medida mínima `touch`, sin tablas anchas.
 - Cada pantalla se revisa en un celular chico (iPhone SE o equivalente) y en una tableta.
 
+**Estado (semana 7, hecho):** en tableta horizontal, la lista (40 %, con su propio scroll, junto con el turno) y el mapa fijo a la derecha. En celular o vertical, pestañas Lista / Mapa; la lista no se desmonta al ver el mapa, así que no se pierde el día ni la cola sin señal. "Ver en el mapa" en una parada la centra y la abre en el mapa (en celular cambia a Mapa); tocar un pin resalta su parada en la lista. El detalle de la parada vive en su tarjeta de la lista (tableta y celular) y, sobre el mapa, la tarjeta del pin con "Cómo llegar". La firma: en tableta, en el mismo formulario de cerrar visita; en celular, "Firmar" la abre a pantalla completa, que se puede girar a horizontal (si se gira a media firma, se borra para volver a firmar sin deformarse). Falta revisarlo en un celular chico y en las tabletas reales.
+
 ## Flujo del turno
 
 1. **Inicio de turno:** inicia sesión con su usuario (sesión por turno en tabletas compartidas), ve su ruta y unidad del día y registra kilometraje inicial (foto del tablero opcional). Aviso si la unidad tiene documentos vencidos o falla abierta.

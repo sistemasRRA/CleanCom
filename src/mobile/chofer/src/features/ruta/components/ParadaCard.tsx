@@ -14,6 +14,8 @@ export function ParadaCard({
   onLlegue,
   canClose,
   onClose,
+  selected,
+  onShowOnMap,
 }: {
   parada: Parada;
   color?: string;
@@ -24,6 +26,10 @@ export function ParadaCard({
   onLlegue: () => void;
   canClose: boolean;
   onClose: () => void;
+  /** Tapped on the map: highlighted so the driver finds it in the list. */
+  selected?: boolean;
+  /** "Ver en el mapa": only when the parada has a location. */
+  onShowOnMap?: () => void;
 }) {
   const { colors } = useTheme();
   const when = p.turno === 'HoraEspecifica' && p.specificTime ? p.specificTime.slice(0, 5) : TURNO[p.turno];
@@ -35,12 +41,12 @@ export function ParadaCard({
         gap: space.sm,
         padding: space.md,
         borderRadius: radius.md,
-        borderWidth: isNext ? 2 : 1,
-        borderColor: isNext ? colors.brand : colors.border,
+        borderWidth: isNext || selected ? 2 : 1,
+        borderColor: selected ? colors.warning : isNext ? colors.brand : colors.border,
         borderLeftWidth: 5,
         borderLeftColor: color ?? colors.brand,
-        backgroundColor: colors.surface,
-        opacity: done ? 0.55 : 1,
+        backgroundColor: selected ? colors.brandSoft : colors.surface,
+        opacity: done && !selected ? 0.55 : 1,
       }}
     >
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
@@ -116,6 +122,7 @@ export function ParadaCard({
             onPress={() => openNavigation(p.invitadoName ?? KIND[p.kind], pointOf(p), p.address ?? null)}
           />
         )}
+        {onShowOnMap && pointOf(p) && <ActionButton icon="map" label="Ver en el mapa" onPress={onShowOnMap} />}
       </View>
     </View>
   );
