@@ -877,6 +877,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chofer/comida/iniciar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LunchRequest"];
+                    "text/json": components["schemas"]["LunchRequest"];
+                    "application/*+json": components["schemas"]["LunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChoferRutaDto"];
+                        "application/json": components["schemas"]["ChoferRutaDto"];
+                        "text/json": components["schemas"]["ChoferRutaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chofer/comida/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LunchRequest"];
+                    "text/json": components["schemas"]["LunchRequest"];
+                    "application/*+json": components["schemas"]["LunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChoferRutaDto"];
+                        "application/json": components["schemas"]["ChoferRutaDto"];
+                        "text/json": components["schemas"]["ChoferRutaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chofer/turno/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        Moment?: components["schemas"]["ShiftMoment"];
+                        File?: components["schemas"]["IFormFile"];
+                        LocalId?: string;
+                        /** Format: date-time */
+                        At?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChoferRutaDto"];
+                        "application/json": components["schemas"]["ChoferRutaDto"];
+                        "text/json": components["schemas"]["ChoferRutaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chofer/fallas": {
         parameters: {
             query?: never;
@@ -7405,10 +7538,13 @@ export interface components {
             id: number;
             kind: components["schemas"]["AvisoOficinaKind"];
             /** Format: int32 */
-            invitadoId: number;
-            invitadoName: string;
+            invitadoId: null | number;
+            invitadoName: null | string;
             /** Format: int32 */
             pedidoId: null | number;
+            /** Format: int32 */
+            unidadId: null | number;
+            unidadPlate: null | string;
             text: string;
             /** Format: date-time */
             createdAt: string;
@@ -7416,7 +7552,7 @@ export interface components {
             attendedAt: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */
@@ -7665,6 +7801,12 @@ export interface components {
             openParadas: number;
             /** Format: int32 */
             maxKmPerShift: number;
+            /** Format: date-time */
+            lunchStartedAt: null | string;
+            /** Format: date-time */
+            lunchEndedAt: null | string;
+            startPhoto: boolean;
+            endPhoto: boolean;
         };
         ChoferUnidadDto: {
             /** Format: int32 */
@@ -8524,6 +8666,11 @@ export interface components {
         };
         /** @enum {unknown} */
         LugarType: "Base" | "Bodega" | "Tienda";
+        LunchRequest: {
+            localId?: null | string;
+            /** Format: date-time */
+            at?: null | string;
+        };
         MeDto: {
             /** Format: int32 */
             id: number;
@@ -9757,6 +9904,8 @@ export interface components {
         };
         /** @enum {unknown} */
         SettingValueType: "Text" | "Integer" | "Decimal" | "Boolean" | "Time" | "TimeRange" | "Coordinate";
+        /** @enum {unknown} */
+        ShiftMoment: "Inicio" | "Fin";
         SignatureRequest: {
             /** Format: int32 */
             paradaId: number;
@@ -9915,7 +10064,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {unknown} */
-        UnidadDocumentKind: "Seguro" | "TarjetaCirculacion" | "Verificacion" | "Comprobante" | "Otro" | "Foto" | "FotoFalla";
+        UnidadDocumentKind: "Seguro" | "TarjetaCirculacion" | "Verificacion" | "Comprobante" | "Otro" | "Foto" | "FotoFalla" | "FotoTablero";
         UnidadesDto: {
             unidades: components["schemas"]["UnidadCardDto"][];
             /** Format: int32 */

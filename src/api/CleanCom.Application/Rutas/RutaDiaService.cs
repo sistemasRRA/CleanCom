@@ -343,7 +343,7 @@ public class RutaDiaService(
 
         var rows = rutaDia is null ? [] : await RowsAsync(rutaDia.Id, ct);
         var ordered = Sorted(rows, context);
-        var schedule = RoutePlanner.Schedule(ordered.Select(x => ToStop(x, plan, context)).ToList(), plan);
+        var schedule = RoutePlanner.Schedule(ordered.Select(x => ToStop(x, plan, context)).ToList(), plan, LunchTaken(rutaDia, ordered, plan));
 
         var paradas = ordered.Select((x, i) =>
         {
@@ -397,6 +397,24 @@ public class RutaDiaService(
             unidad?.Id, unidad?.Plate);
     }
 
+    /// <summary>
+    /// The lunch the chofer really took (app "Salir a comer"): after the last parada closed before it, and back at the
+    /// real return or start + Comida.Minutos. Null while the chofer has not gone to lunch.
+    /// </summary>
+    private static RealLunch? LunchTaken(RutaDia? rutaDia, IReadOnlyList<Row> ordered, PlanSettings plan)
+    {
+        if (rutaDia?.LunchStartedAt is not { } started)
+        {
+            return null;
+        }
+        var after = ordered.LastOrDefault(x => x.ClosedAt is { } closed && closed <= started);
+        return LunchRules.Real(
+            Minutes(BusinessTime.TimeOfDay(started)),
+            rutaDia.LunchEndedAt is { } ended ? Minutes(BusinessTime.TimeOfDay(ended)) : null,
+            plan.LunchMinutes,
+            after?.Id);
+    }
+
     private sealed record Row(
         int Id,
         int Position,
@@ -423,7 +441,8 @@ public class RutaDiaService(
         string? Notes,
         DateTimeOffset? EnCaminoAt,
         DateTimeOffset? ArrivedAt,
-        bool ArrivedOutsideRadius);
+        bool ArrivedOutsideRadius,
+        DateTimeOffset? ClosedAt);
 
     private async Task<List<Row>> RowsAsync(int rutaDiaId, CancellationToken ct)
     {
@@ -433,7 +452,7 @@ public class RutaDiaService(
             {
                 p.Id, p.Position, p.PositionFixed, p.Kind, p.Category, p.State, p.Turno, p.Before, p.Placement, p.ViajeId, p.ViajeStep,
                 ViajeName = p.Viaje == null ? null : p.Viaje.Name,
-                p.PedidoId, p.ParadaFijaId, p.Title, p.Activity, p.Notes, p.EnCaminoAt, p.ArrivedAt, p.ArrivedOutsideRadius,
+                p.PedidoId, p.ParadaFijaId, p.Title, p.Activity, p.Notes, p.EnCaminoAt, p.ArrivedAt, p.ArrivedOutsideRadius, p.ClosedAt,
                 SpecificTime = p.Pedido == null ? null : p.Pedido.SpecificTime,
                 Priority = p.Pedido != null && p.Pedido.Priority,
                 PedidoGarments = p.Pedido == null ? null : p.Pedido.GarmentsApprox,
@@ -467,7 +486,7 @@ public class RutaDiaService(
             var garments = p.PedidoGarments ?? (p.ViajeStep is null or 1 ? p.FijaGarments : null);
             return new Row(p.Id, p.Position, p.PositionFixed, p.Kind, p.Category, p.State, p.Turno, p.SpecificTime, p.Before, p.Priority,
                 p.Placement, p.ViajeId, p.ViajeStep, p.ViajeName, p.PedidoId, p.ParadaFijaId, name, address, p.ZonaCode,
-                point is null ? null : new GeoPoint(point.Y, point.X), garments, p.Activity, p.Notes, p.EnCaminoAt, p.ArrivedAt, p.ArrivedOutsideRadius);
+                point is null ? null : new GeoPoint(point.Y, point.X), garments, p.Activity, p.Notes, p.EnCaminoAt, p.ArrivedAt, p.ArrivedOutsideRadius, p.ClosedAt);
         }).ToList();
     }
 

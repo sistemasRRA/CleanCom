@@ -261,7 +261,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | KPIs | `POST /kpis/recalcular?periodo=&fecha=&rutaId=` | KPIs: Edit |
 | Metas | `GET /metas` (con la semana pasada de cada meta, total y por ruta), `POST /metas/{clave}/previsualizar` (prueba una meta en la semana pasada sin guardarla) | Ver WhatsApp y metas o KPIs (política `SeesMetas`) |
 | Metas | `PUT /metas/{clave}`, `DELETE /metas/{clave}/{id}` (solo una meta que todavía no empieza; baja lógica) | WhatsApp y metas: Edit |
-| Campana de oficina | `GET /avisos-oficina`, `POST /avisos-oficina/{id}/atendido` | Ver Agendar, Pedidos o Clientes (CRM) (política `SeesAvisosOficina`) |
+| Campana de oficina | `GET /avisos-oficina`, `POST /avisos-oficina/{id}/atendido` | Ver Agendar, Pedidos, Clientes (CRM), Unidades, Rutas o Panel del día (política `SeesAvisosOficina`); los del invitado con `SeesAvisosInvitados` y las fallas con `SeesAvisosFlota` |
 | Beneficios | `GET /invitados/{id}/beneficios` | Ver Agendar, Clientes (CRM), Pedidos o Promociones (política `SeesBeneficios`) |
 | Beneficios | `POST /invitados/{id}/beneficios`, `POST /beneficios/{codigo}/usar` | Editar Promociones, Clientes (CRM) o Pedidos (política `UsesBeneficios`) |
 | Invitados | `GET /invitados/buscar?q=`, `GET/PUT /invitados/{id}`, `POST /invitados`, `POST /invitados/{id}/direcciones`, `PUT/DELETE /invitados/{id}/direcciones/{addressId}` | Agendar: View para leer, Edit para cambiar |

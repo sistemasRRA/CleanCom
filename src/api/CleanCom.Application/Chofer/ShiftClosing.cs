@@ -31,6 +31,11 @@ internal static class ShiftClosing
     {
         var startedAt = rutaDia.ShiftStartedAt!.Value;
         rutaDia.ShiftEndedAt = at < startedAt ? startedAt : at;
+        // Closing the shift ends a lunch the chofer did not mark as over.
+        if (rutaDia.LunchStartedAt is { } lunch && rutaDia.LunchEndedAt is null)
+        {
+            rutaDia.LunchEndedAt = LunchRules.End(lunch, rutaDia.ShiftEndedAt.Value);
+        }
         rutaDia.EndKm = km;
         rutaDia.ShiftEndLocalId = localId;
         rutaDia.ShiftEndedBy = endedBy;

@@ -167,7 +167,8 @@ public class ChoferService(
                 .OrderBy(l => l.Method).Select(l => new PaymentTotalDto(l.Method, l.Declared, 0)).ToList();
         }
         return new ChoferShiftDto(rutaDia?.ShiftStartedAt, rutaDia?.StartKm, rutaDia?.ShiftEndedAt, rutaDia?.EndKm,
-            unidad, recorded, declared, openParadas, maxKm);
+            unidad, recorded, declared, openParadas, maxKm, rutaDia?.LunchStartedAt, rutaDia?.LunchEndedAt,
+            rutaDia?.StartPhotoId is not null, rutaDia?.EndPhotoId is not null);
     }
 
     private async Task<ChoferUnidadDto?> UnidadAsync(int unidadId, CancellationToken ct)
@@ -225,6 +226,11 @@ public class ChoferService(
         }
         ChoferFlow.EnsureCanStart(ordered.First(p => p.Id == paradaId), ordered, orderRequired);
         var at = ActionTime(r.At, date);
+        // Leaving for a parada ends a lunch the chofer did not mark as over.
+        if (parada.RutaDia.LunchStartedAt is { } lunch && parada.RutaDia.LunchEndedAt is null)
+        {
+            parada.RutaDia.LunchEndedAt = LunchRules.End(lunch, at);
+        }
         parada.State = ParadaState.EnCamino;
         parada.EnCaminoAt = at;
         // EntregaConfirmada → EnCamino when the chofer goes to that entrega (Pedidos › Etapas).

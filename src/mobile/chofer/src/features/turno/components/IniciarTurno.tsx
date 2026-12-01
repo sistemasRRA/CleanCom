@@ -7,6 +7,7 @@ import { Input, Section } from '../../../common/FormParts';
 import { km } from '../../../common/pagos';
 import { parseKm, type Ruta, type Unidad } from '../types/turno';
 import { Sheet } from './Sheet';
+import { FotoTableroSection, useFotoTablero } from './FotoTablero';
 
 /**
  * Inicio de turno (docs/pantallas/apps/chofer.md, step 1): the odometer reading of the unidad the office assigned.
@@ -28,6 +29,7 @@ export function IniciarTurno({
   // The same id on every retry, so a resend after losing signal is not saved twice.
   const localId = useRef(newLocalId());
   const reading = parseKm(kmText);
+  const foto = useFotoTablero('Inicio', setError);
 
   async function send(confirm = false) {
     if (reading == null) {
@@ -42,6 +44,7 @@ export function IniciarTurno({
         paradaId: 0,
         body: { km: reading, confirm, localId: localId.current, at: new Date().toISOString() },
       });
+      await foto.send();
       onDone(result.queued ? null : result.ruta, result.queued);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
@@ -70,6 +73,7 @@ export function IniciarTurno({
         />
         {unidad.km > 0 && <Text style={{ color: colors.textMuted }}>No puede ser menor que {km(unidad.km)}.</Text>}
       </Section>
+      <FotoTableroSection uri={foto.uri} onTake={() => void foto.take()} />
 
       {error && <Alert>{error}</Alert>}
       <Button

@@ -37,6 +37,14 @@ export const choferApi = {
   /** POST /chofer/fallas (multipart, like a photo: the caller builds the form data). */
   falla: (form: FormData, signal?: AbortSignal) =>
     unwrap(api.POST('/chofer/fallas', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
+  /** POST /chofer/comida/iniciar */
+  iniciarComida: (body: ApiBody<'/chofer/comida/iniciar', 'post'>, signal?: AbortSignal) => unwrap(api.POST('/chofer/comida/iniciar', { body, signal })),
+  /** POST /chofer/comida/terminar */
+  terminarComida: (body: ApiBody<'/chofer/comida/terminar', 'post'>, signal?: AbortSignal) =>
+    unwrap(api.POST('/chofer/comida/terminar', { body, signal })),
+  /** POST /chofer/turno/foto (multipart, like a photo: the caller builds the form data). */
+  fotoTablero: (form: FormData, signal?: AbortSignal) =>
+    unwrap(api.POST('/chofer/turno/foto', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
   /** POST /chofer/ubicacion */
   ubicacion: (body: ApiBody<'/chofer/ubicacion', 'post'>) => unwrap(api.POST('/chofer/ubicacion', { body })),
 };

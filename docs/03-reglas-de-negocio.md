@@ -307,7 +307,7 @@ Cómo funciona (semana 6, modo de prueba):
 4. **Bandeja de salida:** el aviso se registra con el texto ya armado en la misma operación que lo dispara y un proceso lo envía cada 10 segundos; un proveedor lento nunca frena al chofer ni a oficina.
 5. **Repetidos:** el mismo aviso del mismo pedido con los mismos datos dentro de 10 minutos no se repite (doble clic, reenvío). Una fecha distinta sí avisa.
 6. **Modo de prueba** (sin cuenta de Meta ni proyecto de Expo): el WhatsApp queda "Por mandar a mano" con el botón "Abrir WhatsApp" (texto escrito) y "Ya lo mandé"; el push queda "Simulado". Al conectar Meta o Expo cambia solo el remitente. Si un envío real de WhatsApp falla, también queda para mandar a mano.
-7. **Avisos a oficina (campana):** cuando el invitado pide un servicio, cambia el día o cancela desde la app, aparece en la campana del menú para quien ve Agendar, Pedidos o Clientes (CRM); cualquiera lo marca como atendido para todos.
+7. **Avisos a oficina (campana):** cuando el invitado pide un servicio, cambia el día o cancela desde la app, aparece en la campana del menú para quien ve Agendar, Pedidos o Clientes (CRM). Cuando el chofer reporta una falla de la unidad desde la app, aparece para quien ve Unidades, Rutas o Panel del día, con su gravedad, la unidad, la ruta y quién la reportó. Cada quien ve solo los suyos y cualquiera lo marca como atendido para todos.
 
 ## KPIs
 
@@ -386,6 +386,14 @@ Cómo se calcula (semana 7, en el API):
 Ejemplo: con lecturas cada 30 s sin moverse, se guardan las de 10:02 y 10:04 después de la de 10:00. Si a las 10:01 ya avanzó 150 m, esa también se guarda.
 
 5. **El invitado ve a su chofer** solo mientras su parada está "en camino": antes (aunque el chofer ya esté en ruta) y después de "Llegué" no ve su ubicación. Ve su nombre de pila, la ruta, la última posición (gris pasados `Gps.SinSenalMinutos`) y la hora estimada de llegada: desde la hora de esa posición, la línea recta a su dirección por `Ruta.FactorDistancia` a `Ruta.VelocidadPromedio`, el mismo cálculo del plan de ruta mientras no se conecta Google. Ejemplo: a unos 3 km en línea recta, × 1.4 = 4.2 km a 18 km/h → 14 minutos después de la lectura.
+
+## Comida del chofer
+
+1. **Plan:** mientras el chofer no sale a comer, la ruta coloca la comida (`Comida.Minutos`) después de la primera parada que termina pasadas las `Comida.Desde`, nunca entre los pasos de un viaje.
+2. **Salir a comer:** desde la app, una vez al día, con el turno abierto y sin una parada en camino o en sitio.
+3. **Recálculo:** desde que sale a comer, la comida va después de la última parada cerrada antes de salir (o antes de la primera si no había cerrado ninguna), y las paradas pendientes se calculan desde el regreso: la hora real de "Regresé de comer" o, mientras sigue comiendo, la salida más `Comida.Minutos`. Ninguna parada se adelanta a lo que ya tenía calculado. Ejemplo: sale a comer a las 13:10 con 60 minutos y no ha regresado → regreso estimado a las 14:10; la siguiente parada, a 24 minutos, queda a las 14:34. Lo ven la app, Rutas, el Panel del día y la vista del chofer.
+4. **Olvidos:** si sale "en camino" a una parada o cierra el turno sin marcar el regreso, la comida termina en ese momento. El regreso nunca queda antes de la salida.
+5. **Foto del tablero:** opcional al iniciar y al cerrar el turno; se guarda una por momento con los documentos de la unidad (Unidades), con el kilometraje, la ruta y el chofer.
 
 ## Flota
 

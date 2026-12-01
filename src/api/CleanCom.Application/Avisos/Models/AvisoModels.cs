@@ -45,15 +45,23 @@ public record SavePlantillaRequest(string MetaName, string WhatsAppText, string 
 /// <summary>The texts filled in with sample data.</summary>
 public record PlantillaPreviewDto(string WhatsApp, string PushTitle, string PushText);
 
+/// <summary>A notice of the bell: of the invitado app (invitado and pedido) or of flota (unidad).</summary>
 public record AvisoOficinaDto(
     int Id,
     AvisoOficinaKind Kind,
-    int InvitadoId,
-    string InvitadoName,
+    int? InvitadoId,
+    string? InvitadoName,
     int? PedidoId,
+    int? UnidadId,
+    string? UnidadPlate,
     string Text,
     DateTimeOffset CreatedAt,
     DateTimeOffset? AttendedAt);
+
+/// <summary>Which notices of the bell a user sees, by the screens they can open.</summary>
+/// <param name="Invitados">Agendar, Pedidos or Clientes (CRM): what the invitados do in the app.</param>
+/// <param name="Flota">Unidades, Rutas or Panel del día: fallas reported from the chofer app.</param>
+public record AvisosOficinaScope(bool Invitados, bool Flota);
 
 /// <summary>Answer of <c>GET /avisos-oficina</c>: the ones not attended and the latest attended.</summary>
 public record AvisosOficinaDto(int Pending, IReadOnlyList<AvisoOficinaDto> Avisos);

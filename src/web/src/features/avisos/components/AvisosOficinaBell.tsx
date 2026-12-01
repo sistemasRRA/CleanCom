@@ -15,6 +15,7 @@ const KIND: Record<Schemas['AvisoOficinaKind'], string> = {
   NuevoPedido: 'Pedido nuevo',
   CambioDeDia: 'Cambio de día',
   Cancelacion: 'Cancelación',
+  FallaUnidad: 'Falla de unidad',
 };
 
 function BellIcon() {
@@ -37,12 +38,14 @@ function BellIcon() {
 }
 
 /**
- * The office bell (menu): what the invitado did in the app (new pedido, day change, cancellation), so the office
- * sees it without opening each pedido. Anyone marks one as attended for everyone. Reloads every minute.
+ * The office bell (menu): what the invitado did in the app (new pedido, day change, cancellation) and the fallas the
+ * chofer reported from the app, so the office sees it without opening each pedido or unidad. Anyone marks one as
+ * attended for everyone. Reloads every minute.
  */
 export function AvisosOficinaBell() {
   const { can } = useSession();
-  const allowed = can('agendar') || can('pedidos') || can('clientes-crm');
+  // Invitado notices for Agendar, Pedidos or CRM; fallas of the chofer app for Unidades, Rutas or Panel del día.
+  const allowed = can('agendar') || can('pedidos') || can('clientes-crm') || can('unidades') || can('rutas') || can('panel-del-dia');
   const [open, setOpen] = useState(false);
   const avisos = useQuery({
     queryKey: avisosOficinaKey,
@@ -73,18 +76,23 @@ function AvisosOficinaDialog({ data, onClose }: { data?: Schemas['AvisosOficinaD
   });
   const list = data?.avisos ?? [];
   return (
-    <Dialog title="Avisos de la app del invitado" onClose={onClose} onSubmit={onClose} submitText="Cerrar" hideCancel error={attend.error}>
+    <Dialog title="Avisos de las apps" onClose={onClose} onSubmit={onClose} submitText="Cerrar" hideCancel error={attend.error}>
       {list.length === 0 && (
-        <p className="muted">Sin avisos. Aquí aparece lo que los invitados hacen en la app: pedidos nuevos, cambios de día y cancelaciones.</p>
+        <p className="muted">Sin avisos. Aquí aparece lo que los invitados hacen en la app (pedidos nuevos, cambios de día y cancelaciones) y las fallas que reportan los choferes.</p>
       )}
       <ul className="plain-list">
         {list.map((a) => (
           <li key={a.id} className={a.attendedAt ? 'muted' : ''} style={{ display: 'grid', gap: 2 }}>
             <span>
-              <strong>{KIND[a.kind]}</strong> · {a.invitadoName} <span className="muted">· {formatDateTime(a.createdAt)}</span>
+              <strong>{KIND[a.kind]}</strong> · {a.invitadoName ?? a.unidadPlate} <span className="muted">· {formatDateTime(a.createdAt)}</span>
             </span>
             <span>{a.text}</span>
             <span className="actions tight">
+              {a.unidadId && (
+                <Link to={`/unidades?unidad=${a.unidadId}`} onClick={onClose}>
+                  Ver unidad {a.unidadPlate}
+                </Link>
+              )}
               {a.pedidoId && (
                 <Link to={`/pedidos?pedido=${a.pedidoId}`} onClick={onClose}>
                   Ver pedido {a.pedidoId}

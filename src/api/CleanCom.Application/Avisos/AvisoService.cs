@@ -81,6 +81,10 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
     public void Oficina(AvisoOficinaKind kind, Pedido pedido, string text) =>
         db.AvisosOficina.Add(new AvisoOficina { Kind = kind, InvitadoId = pedido.InvitadoId, PedidoId = pedido.Id == 0 ? null : pedido.Id, Text = text });
 
+    /// <summary>A notice to the office (the bell) about a falla the chofer reported from the app. The caller saves.</summary>
+    public void OficinaFalla(int unidadId, string text) =>
+        db.AvisosOficina.Add(new AvisoOficina { Kind = AvisoOficinaKind.FallaUnidad, UnidadId = unidadId, Text = text.Length > 500 ? text[..499] + "…" : text });
+
     // ---------------- reading and sending by hand ----------------
 
     public async Task<AvisosDto> ListAsync(AvisoState? state, int? pedidoId, CancellationToken ct)
@@ -119,29 +123,41 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
 
     // ---------------- office bell ----------------
 
-    /// <summary>The notices not attended yet and the last attended ones (2 days).</summary>
-    public async Task<AvisosOficinaDto> OficinaListAsync(CancellationToken ct)
+    /// <summary>
+    /// The notices not attended yet and the last attended ones (2 days) that the user sees: of the invitado app and/or
+    /// of flota, by their screens.
+    /// </summary>
+    public async Task<AvisosOficinaDto> OficinaListAsync(AvisosOficinaScope scope, CancellationToken ct)
     {
         var since = clock.UtcNow.AddDays(-2);
         var rows = await db.AvisosOficina.AsNoTracking()
             .Where(a => a.AttendedAt == null || a.AttendedAt >= since)
+            .Where(a => a.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados)
             .OrderByDescending(a => a.Id).Take(100)
-            .Join(db.Invitados, a => a.InvitadoId, i => i.Id, (a, i) => new AvisoOficinaDto(a.Id, a.Kind, a.InvitadoId, i.Name, a.PedidoId, a.Text,
-                a.CreatedAt, a.AttendedAt))
+            .Select(a => new AvisoOficinaDto(
+                a.Id, a.Kind, a.InvitadoId,
+                db.Invitados.Where(i => i.Id == a.InvitadoId).Select(i => i.Name).FirstOrDefault(),
+                a.PedidoId, a.UnidadId,
+                db.Unidades.Where(u => u.Id == a.UnidadId).Select(u => u.Plate).FirstOrDefault(),
+                a.Text, a.CreatedAt, a.AttendedAt))
             .ToListAsync(ct);
         return new AvisosOficinaDto(rows.Count(a => a.AttendedAt is null), rows);
     }
 
-    public async Task<AvisosOficinaDto> AttendAsync(int id, CancellationToken ct)
+    public async Task<AvisosOficinaDto> AttendAsync(int id, AvisosOficinaScope scope, CancellationToken ct)
     {
         var aviso = await db.AvisosOficina.FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new NotFoundException("El aviso no existe.");
+        if (!(aviso.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados))
+        {
+            throw new NotFoundException("El aviso no existe.");
+        }
         if (aviso.AttendedAt is null)
         {
             aviso.AttendedAt = clock.UtcNow;
             aviso.AttendedBy = currentUser.Id;
             await db.SaveChangesAsync(ct);
         }
-        return await OficinaListAsync(ct);
+        return await OficinaListAsync(scope, ct);
     }
 
     // ---------------- devices ----------------

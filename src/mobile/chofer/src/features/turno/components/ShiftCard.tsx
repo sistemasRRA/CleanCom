@@ -7,6 +7,7 @@ import { type Ruta, time } from '../types/turno';
 import { CerrarTurno } from './CerrarTurno';
 import { IniciarTurno } from './IniciarTurno';
 import { ReportarFalla } from './ReportarFalla';
+import { newLocalId, submit } from '../../../offline/cola';
 
 type Open = 'iniciar' | 'cerrar' | 'falla' | null;
 
@@ -18,8 +19,22 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
   const { colors } = useTheme();
   const { isTablet } = useLayout();
   const [open, setOpen] = useState<Open>(null);
+  const [lunchBusy, setLunchBusy] = useState(false);
   const shift = ruta?.shift;
   if (!ruta?.isToday || !ruta.ruta || !shift) return null;
+
+  /** "Salir a comer" / "Regresé de comer": through the queue, so it works without signal. */
+  async function lunch(kind: 'comida-iniciar' | 'comida-terminar') {
+    setLunchBusy(true);
+    try {
+      const result = await submit({ kind, paradaId: 0, body: { localId: newLocalId(), at: new Date().toISOString() } });
+      if (!result.queued && result.ruta?.message) RNAlert.alert(kind === 'comida-iniciar' ? 'Comida' : 'De regreso', result.ruta.message);
+    } catch (e) {
+      RNAlert.alert('No se guardó', (e as Error).message);
+    } finally {
+      setLunchBusy(false);
+    }
+  }
 
   const done = (title: string) => (next: Ruta | null, queued: boolean) => {
     setOpen(null);
@@ -53,10 +68,37 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
       />
     );
   } else if (!shift.endedAt) {
-    title = 'Turno en curso';
-    detail = `Desde las ${time(shift.startedAt)}${unidad ? ` · ${unidad.plate}` : ''} · ${km(shift.startKm ?? 0)} al salir.`;
+    const eating = !!shift.lunchStartedAt && !shift.lunchEndedAt;
+    title = eating ? 'En comida' : 'Turno en curso';
+    detail = eating
+      ? `Comiendo desde las ${time(shift.lunchStartedAt!)}. Al regresar, tus horas estimadas se calculan de nuevo.`
+      : `Desde las ${time(shift.startedAt)}${unidad ? ` · ${unidad.plate}` : ''} · ${km(shift.startKm ?? 0)} al salir.` +
+        (shift.lunchStartedAt && shift.lunchEndedAt ? ` Comida de ${time(shift.lunchStartedAt)} a ${time(shift.lunchEndedAt)}.` : '');
+    // Lunch is between visits: not with a parada en camino or en sitio (the API checks it too).
+    const visitInProgress = ruta.paradas.some((p) => p.state === 'EnCamino' || p.state === 'EnSitio');
     action = (
-      <Button title="Cerrar turno" variant="danger" icon={<Ionicons name="stop-circle" size={18} color="#fff" />} onPress={() => setOpen('cerrar')} />
+      <>
+        {eating ? (
+          <Button
+            title="Regresé de comer"
+            busy={lunchBusy}
+            icon={<Ionicons name="arrow-undo" size={18} color={colors.onBrand} />}
+            onPress={() => void lunch('comida-terminar')}
+          />
+        ) : (
+          !shift.lunchStartedAt && (
+            <Button
+              title="Salir a comer"
+              variant="secondary"
+              busy={lunchBusy}
+              disabled={visitInProgress}
+              icon={<Ionicons name="restaurant" size={18} color={colors.brand} />}
+              onPress={() => void lunch('comida-iniciar')}
+            />
+          )
+        )}
+        <Button title="Cerrar turno" variant="danger" icon={<Ionicons name="stop-circle" size={18} color="#fff" />} onPress={() => setOpen('cerrar')} />
+      </>
     );
   } else {
     const declared = shift.declared.filter((d) => d.amount > 0);

@@ -49,18 +49,25 @@ public class PlantillasController(PlantillaService service) : ControllerBase
     public Task<PlantillaPreviewDto> Preview(int id, SavePlantillaRequest request, CancellationToken ct) => service.PreviewAsync(id, request, ct);
 }
 
-/// <summary>The office bell: what the invitado did in the app (new pedido, day change, cancellation).</summary>
+/// <summary>
+/// The office bell: what the invitado did in the app (new pedido, day change, cancellation), for Agendar, Pedidos or
+/// CRM, and the fallas the chofer reported from the app, for Unidades, Rutas or Panel del día.
+/// </summary>
 [ApiController]
 [Route("avisos-oficina")]
 [Tags("Avisos")]
 [Authorize(Policy = Policies.SeesAvisosOficina)]
-public class AvisosOficinaController(AvisoService service) : ControllerBase
+public class AvisosOficinaController(AvisoService service, IAuthorizationService authorization) : ControllerBase
 {
-    /// <summary>The ones not attended yet and the ones attended in the last 2 days, newest first.</summary>
+    /// <summary>The ones not attended yet and the ones attended in the last 2 days that the user sees, newest first.</summary>
     [HttpGet]
-    public Task<AvisosOficinaDto> List(CancellationToken ct) => service.OficinaListAsync(ct);
+    public async Task<AvisosOficinaDto> List(CancellationToken ct) => await service.OficinaListAsync(await ScopeAsync(), ct);
 
     /// <summary>Marks it as attended for everyone.</summary>
     [HttpPost("{id:int}/atendido")]
-    public Task<AvisosOficinaDto> Attend(int id, CancellationToken ct) => service.AttendAsync(id, ct);
+    public async Task<AvisosOficinaDto> Attend(int id, CancellationToken ct) => await service.AttendAsync(id, await ScopeAsync(), ct);
+
+    private async Task<AvisosOficinaScope> ScopeAsync() => new(
+        (await authorization.AuthorizeAsync(User, Policies.SeesAvisosInvitados)).Succeeded,
+        (await authorization.AuthorizeAsync(User, Policies.SeesAvisosFlota)).Succeeded);
 }

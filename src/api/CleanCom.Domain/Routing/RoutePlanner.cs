@@ -73,13 +73,23 @@ public static class RoutePlanner
     }
 
     /// <summary>Times for the paradas in the given order.</summary>
-    public static RoutePlan Schedule(IReadOnlyList<PlanStop> ordered, PlanSettings s)
+    /// <param name="realLunch">
+    /// The lunch the chofer really took (LunchRules.Real): it goes where it was taken and the paradas after it are
+    /// timed from the moment the chofer is back. Without it, lunch goes after the parada that ends past LunchFrom.
+    /// </param>
+    public static RoutePlan Schedule(IReadOnlyList<PlanStop> ordered, PlanSettings s, RealLunch? realLunch = null)
     {
         var stops = new List<PlannedStop>(ordered.Count);
         GeoPoint? here = s.Base;
         var now = s.Departure;
         double km = 0;
         int? lunch = null;
+        // Taken before the first parada (or after one that is no longer in the ruta): the day goes on from the return.
+        if (realLunch is not null && (realLunch.AfterParadaId is null || ordered.All(x => x.Id != realLunch.AfterParadaId)))
+        {
+            lunch = realLunch.Start;
+            now = Math.Max(now, realLunch.Back);
+        }
 
         for (var i = 0; i < ordered.Count; i++)
         {
@@ -92,7 +102,13 @@ public static class RoutePlanner
             var lunchAfter = false;
             // Lunch goes after the parada that ends past LunchFrom, never between the pasos of a viaje.
             var nextIsSameViaje = i + 1 < ordered.Count && stop.ViajeId is not null && ordered[i + 1].ViajeId == stop.ViajeId;
-            if (lunch is null && leave >= s.LunchFrom && !nextIsSameViaje && i + 1 < ordered.Count)
+            if (realLunch is not null && realLunch.AfterParadaId == stop.Id)
+            {
+                lunch = realLunch.Start;
+                lunchAfter = true;
+                now = Math.Max(leave, realLunch.Back);
+            }
+            else if (realLunch is null && lunch is null && leave >= s.LunchFrom && !nextIsSameViaje && i + 1 < ordered.Count)
             {
                 lunch = leave;
                 lunchAfter = true;

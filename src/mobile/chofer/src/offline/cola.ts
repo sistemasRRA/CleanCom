@@ -25,7 +25,12 @@ export type Action =
   // Shift actions are not of a parada: paradaId 0.
   | { kind: 'turno-iniciar'; paradaId: 0; body: Schemas['StartShiftRequest'] }
   | { kind: 'turno-cerrar'; paradaId: 0; body: Schemas['EndShiftRequest'] }
-  | { kind: 'falla'; paradaId: 0; body: FallaBody; fileUri: string | null };
+  | { kind: 'falla'; paradaId: 0; body: FallaBody; fileUri: string | null }
+  | { kind: 'comida-iniciar'; paradaId: 0; body: Schemas['LunchRequest'] }
+  | { kind: 'comida-terminar'; paradaId: 0; body: Schemas['LunchRequest'] }
+  | { kind: 'turno-foto'; paradaId: 0; body: TableroBody; fileUri: string };
+
+export type TableroBody = { localId: string; at: string; moment: Schemas['ShiftMoment'] };
 
 export type FallaBody = { localId: string; at: string; description: string; severity: Schemas['FailureSeverity'] };
 
@@ -45,6 +50,9 @@ export const ACTION_NAME: Record<Action['kind'], string> = {
   'turno-iniciar': 'Iniciar turno',
   'turno-cerrar': 'Cerrar turno',
   falla: 'Reportar falla',
+  'comida-iniciar': 'Salir a comer',
+  'comida-terminar': 'Regresé de comer',
+  'turno-foto': 'Foto del tablero',
 };
 
 /** An action that waits for signal ("queued") or that the API already answered. */
@@ -151,7 +159,7 @@ export function savedRuta(fecha: string | null): { ruta: Ruta; savedAt: string }
  */
 export async function submit(action: Action): Promise<Submitted> {
   let fileUri: string | null = null;
-  if ((action.kind === 'foto' || action.kind === 'falla') && action.fileUri) {
+  if ((action.kind === 'foto' || action.kind === 'falla' || action.kind === 'turno-foto') && action.fileUri) {
     // The camera's copy may be cleaned by the system; the pending photo is kept in the app's documents.
     const dir = new Directory(Paths.document, 'pendientes');
     if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
@@ -290,6 +298,18 @@ async function send(row: Row): Promise<Ruta | null> {
       if (row.file_uri) form.append('File', { uri: row.file_uri, name: 'falla.jpg', type: 'image/jpeg' } as unknown as Blob);
       return choferApi.falla(form, signal);
     }
+    case 'comida-iniciar':
+      return choferApi.iniciarComida(body, signal);
+    case 'comida-terminar':
+      return choferApi.terminarComida(body, signal);
+    case 'turno-foto': {
+      const form = new FormData();
+      form.append('Moment', body.moment);
+      form.append('LocalId', body.localId);
+      form.append('At', body.at);
+      form.append('File', { uri: row.file_uri, name: 'tablero.jpg', type: 'image/jpeg' } as unknown as Blob);
+      return choferApi.fotoTablero(form, signal);
+    }
   }
 }
 
@@ -304,8 +324,14 @@ export function withPending(ruta: Ruta): Ruta {
 /** Display only: the API decides; this mirrors what it will answer so the chofer can keep working without signal. */
 export function apply(ruta: Ruta, kind: Action['kind'], paradaId: number, body: { at?: string | null }): Ruta {
   const at = body.at ?? new Date().toISOString();
-  if (kind === 'turno-iniciar' || kind === 'turno-cerrar' || kind === 'falla') return applyShift(ruta, kind, body, at);
+  if (kind === 'turno-iniciar' || kind === 'turno-cerrar' || kind === 'falla' || kind === 'comida-iniciar' || kind === 'comida-terminar' || kind === 'turno-foto') {
+    return applyShift(ruta, kind, body, at);
+  }
   if (!ruta.paradas.some((p) => p.id === paradaId)) return ruta;
+  // Leaving for a parada ends a lunch the chofer did not mark as over (as the API does).
+  if (kind === 'en-camino' && ruta.shift?.lunchStartedAt && !ruta.shift.lunchEndedAt) {
+    ruta = { ...ruta, shift: { ...ruta.shift, lunchEndedAt: at } };
+  }
   const paradas = ruta.paradas.map((p): Parada => {
     if (p.id !== paradaId) return p;
     switch (kind) {
@@ -328,7 +354,12 @@ export function apply(ruta: Ruta, kind: Action['kind'], paradaId: number, body: 
 }
 
 /** Shift actions waiting for signal, as the API will answer them (only today's ruta has a shift to start or end). */
-function applyShift(ruta: Ruta, kind: 'turno-iniciar' | 'turno-cerrar' | 'falla', body: unknown, at: string): Ruta {
+function applyShift(
+  ruta: Ruta,
+  kind: 'turno-iniciar' | 'turno-cerrar' | 'falla' | 'comida-iniciar' | 'comida-terminar' | 'turno-foto',
+  body: unknown,
+  at: string,
+): Ruta {
   const shift = ruta.shift;
   if (!shift || !ruta.isToday) return ruta;
   if (kind === 'turno-iniciar') {
@@ -338,7 +369,16 @@ function applyShift(ruta: Ruta, kind: 'turno-iniciar' | 'turno-cerrar' | 'falla'
   if (kind === 'turno-cerrar') {
     const b = body as Schemas['EndShiftRequest'];
     const declared = b.declared.map((d) => ({ method: d.method, amount: d.amount, count: 0 }));
-    return { ...ruta, message: null, shift: { ...shift, endedAt: at, endKm: b.km, declared } };
+    // Closing the shift ends a lunch not marked as over.
+    const lunchEndedAt = shift.lunchStartedAt && !shift.lunchEndedAt ? at : shift.lunchEndedAt;
+    return { ...ruta, message: null, shift: { ...shift, endedAt: at, endKm: b.km, declared, lunchEndedAt } };
+  }
+  // The estimated times move when the API answers; meanwhile the card shows the lunch.
+  if (kind === 'comida-iniciar') return { ...ruta, message: null, shift: { ...shift, lunchStartedAt: at } };
+  if (kind === 'comida-terminar') return { ...ruta, message: null, shift: { ...shift, lunchEndedAt: at } };
+  if (kind === 'turno-foto') {
+    const moment = (body as TableroBody).moment;
+    return { ...ruta, message: null, shift: { ...shift, ...(moment === 'Inicio' ? { startPhoto: true } : { endPhoto: true }) } };
   }
   // A falla does not change what the screen shows until the API answers.
   return ruta;
