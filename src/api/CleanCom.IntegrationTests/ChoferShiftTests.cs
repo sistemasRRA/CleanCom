@@ -90,9 +90,68 @@ public class ChoferShiftTests(ApiFactory api)
         var falla = Assert.Single(unidad.GetProperty("events").EnumerateArray(), e => e.GetProperty("kind").GetString() == "Falla");
         Assert.StartsWith("No enciende la luz de freno (reportó", falla.GetProperty("description").GetString());
         Assert.Equal(1, unidad.GetProperty("card").GetProperty("openFailures").GetInt32());
+        // The office sees it right away in the bell, once, with its unidad.
+        var bell = (await admin.GetOkAsync("/avisos-oficina")).GetProperty("avisos").EnumerateArray()
+            .Where(a => a.GetProperty("kind").GetString() == "FallaUnidad" && a.GetProperty("unidadId").GetInt32() == unidadId).ToList();
+        var notice = Assert.Single(bell);
+        Assert.Equal("NY9002B", notice.GetProperty("unidadPlate").GetString());
+        Assert.StartsWith("Falla media en la unidad NY9002B (Ruta FALLA)", notice.GetProperty("text").GetString());
         // The chofer sees it as a warning on the unidad of the day.
         var shift = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("shift");
         Assert.Contains(shift.GetProperty("unidad").GetProperty("issues").EnumerateArray(), i => i.GetString()!.Contains("Falla abierta"));
+    }
+
+    [Fact]
+    public async Task Lunch_moves_the_pending_paradas_and_the_dashboard_photo_goes_to_Unidades_once()
+    {
+        var (chofer, rutaId, unidadId, _) = await ChoferAsync("COMIDA", "chofer.comida", "NY9013C", 20_000);
+        var admin = await api.AdminAsync();
+        var paradaId = await AssignAndAddParadaAsync(rutaId, unidadId);
+
+        // Lunch needs the shift.
+        var early = await chofer.PostJsonAsync("/chofer/comida/iniciar", new { localId = "comida-0" });
+        Assert.Contains("Inicia tu turno", (await early.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 20_010 });
+
+        // The optional photo of the dashboard, once even if the app sends it again.
+        var photo = await (await chofer.PostAsync("/chofer/turno/foto", PhotoForm("Inicio", "foto-inicio-1"))).ReadOkAsync();
+        Assert.True(photo.GetProperty("shift").GetProperty("startPhoto").GetBoolean());
+        await (await chofer.PostAsync("/chofer/turno/foto", PhotoForm("Inicio", "foto-inicio-1"))).ReadOkAsync();
+        var documents = (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("documents").EnumerateArray()
+            .Where(d => d.GetProperty("kind").GetString() == "FotoTablero").ToList();
+        Assert.Contains("20,010 km", Assert.Single(documents).GetProperty("description").GetString());
+
+        var lunch = await chofer.PostOkAsync("/chofer/comida/iniciar", new { localId = "comida-1" });
+        Assert.NotEqual(JsonValueKind.Null, lunch.GetProperty("shift").GetProperty("lunchStartedAt").ValueKind);
+        await chofer.PostOkAsync("/chofer/comida/iniciar", new { localId = "comida-1" });
+        var twice = await chofer.PostJsonAsync("/chofer/comida/iniciar", new { localId = "comida-2" });
+        Assert.Contains("Ya tomaste tu comida", (await twice.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
+
+        // While eating, the pending parada waits for the return (start + Comida.Minutos), never before the departure.
+        var startedAt = BusinessTime.TimeOfDay(lunch.GetProperty("shift").GetProperty("lunchStartedAt").GetDateTimeOffset());
+        var parada = lunch.GetProperty("paradas").EnumerateArray().Single(p => p.GetProperty("id").GetInt32() == paradaId);
+        var expected = Math.Min(Math.Max(9 * 60, startedAt.Hour * 60 + startedAt.Minute + 60), 23 * 60 + 59);
+        var arrival = TimeOnly.Parse(parada.GetProperty("estimatedArrival").GetString()!);
+        Assert.True(arrival.Hour * 60 + arrival.Minute >= expected, $"{arrival} antes de {expected / 60}:{expected % 60:00}");
+
+        // Leaving for a parada ends the lunch the chofer forgot to end.
+        var enCamino = await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/en-camino", new { lat = (double?)null, lng = (double?)null });
+        Assert.NotEqual(JsonValueKind.Null, enCamino.GetProperty("shift").GetProperty("lunchEndedAt").ValueKind);
+        var back = await chofer.PostJsonAsync("/chofer/comida/terminar", new { localId = "comida-fin-1" });
+        Assert.Contains("Ya regresaste", (await back.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
+    }
+
+    /// <summary>A 1×1 PNG as the dashboard photo.</summary>
+    private static MultipartFormDataContent PhotoForm(string moment, string localId)
+    {
+        var png = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+        png.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        return new MultipartFormDataContent
+        {
+            { new StringContent(moment), "Moment" },
+            { new StringContent(localId), "LocalId" },
+            { png, "File", "tablero.png" },
+        };
     }
 
     private static MultipartFormDataContent Form(string description, string severity, string localId) => new()

@@ -645,7 +645,7 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("created_by");
 
-                    b.Property<int>("InvitadoId")
+                    b.Property<int?>("InvitadoId")
                         .HasColumnType("int")
                         .HasColumnName("invitado_id");
 
@@ -671,6 +671,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("text");
 
+                    b.Property<int?>("UnidadId")
+                        .HasColumnType("int")
+                        .HasColumnName("unidad_id");
+
                     b.HasKey("Id")
                         .HasName("pk_avisos_oficina");
 
@@ -682,6 +686,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasIndex("PedidoId")
                         .HasDatabaseName("ix_avisos_oficina_pedido_id");
+
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_avisos_oficina_unidad_id");
 
                     b.ToTable("avisos_oficina", (string)null);
                 });
@@ -4392,6 +4399,28 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("end_km");
 
+                    b.Property<int?>("EndPhotoId")
+                        .HasColumnType("int")
+                        .HasColumnName("end_photo_id");
+
+                    b.Property<string>("LunchEndLocalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("lunch_end_local_id");
+
+                    b.Property<DateTimeOffset?>("LunchEndedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("lunch_ended_at");
+
+                    b.Property<string>("LunchStartLocalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("lunch_start_local_id");
+
+                    b.Property<DateTimeOffset?>("LunchStartedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("lunch_started_at");
+
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("modified_at");
@@ -4433,6 +4462,10 @@ namespace CleanCom.Migrations.Migrations
                     b.Property<int?>("StartKm")
                         .HasColumnType("int")
                         .HasColumnName("start_km");
+
+                    b.Property<int?>("StartPhotoId")
+                        .HasColumnType("int")
+                        .HasColumnName("start_photo_id");
 
                     b.Property<int?>("UnidadId")
                         .HasColumnType("int")
@@ -4935,7 +4968,6 @@ namespace CleanCom.Migrations.Migrations
                         .WithMany()
                         .HasForeignKey("InvitadoId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_avisos_oficina_invitados_invitado_id");
 
                     b.HasOne("CleanCom.Domain.Pedidos.Pedido", null)
@@ -4943,6 +4975,12 @@ namespace CleanCom.Migrations.Migrations
                         .HasForeignKey("PedidoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_avisos_oficina_pedidos_pedido_id");
+
+                    b.HasOne("CleanCom.Domain.Fleet.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_avisos_oficina_unidades_unidad_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Avisos.DispositivoPush", b =>

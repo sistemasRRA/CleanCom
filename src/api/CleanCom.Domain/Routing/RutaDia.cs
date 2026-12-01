@@ -31,6 +31,17 @@ public class RutaDia : Entity
     /// <summary>User of the office who closed the shift for the chofer (permiso cerrar-turnos); null when the chofer did.</summary>
     public int? ShiftEndedBy { get; set; }
 
+    /// <summary>Pausa de comida in the chofer app ("Salir a comer"); see <see cref="LunchRules"/>.</summary>
+    public DateTimeOffset? LunchStartedAt { get; set; }
+    public string? LunchStartLocalId { get; set; }
+    /// <summary>"Regresé de comer"; also set when the chofer leaves to a parada or closes the shift without it.</summary>
+    public DateTimeOffset? LunchEndedAt { get; set; }
+    public string? LunchEndLocalId { get; set; }
+
+    /// <summary>Optional photos of the dashboard (UnidadDocument FotoTablero) at the start and the end of the shift.</summary>
+    public int? StartPhotoId { get; set; }
+    public int? EndPhotoId { get; set; }
+
     public List<Parada> Paradas { get; set; } = [];
     public List<Viaje> Viajes { get; set; } = [];
 }

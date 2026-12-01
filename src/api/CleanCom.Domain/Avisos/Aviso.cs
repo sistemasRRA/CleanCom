@@ -98,19 +98,24 @@ public class DispositivoPush : Entity, IActivatable
     public bool Active { get; set; } = true;
 }
 
-/// <summary>What the invitado did in the app that the office should see (campana de oficina).</summary>
+/// <summary>What happened in the apps that the office should see (campana de oficina).</summary>
 public enum AvisoOficinaKind
 {
     NuevoPedido,
     CambioDeDia,
     Cancelacion,
+    /// <summary>The chofer reported a falla of the unidad from the app (flota).</summary>
+    FallaUnidad,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>
 public class AvisoOficina : Entity
 {
     public AvisoOficinaKind Kind { get; set; }
-    public int InvitadoId { get; set; }
+    /// <summary>The invitado of a notice of the invitado app; null for one of flota.</summary>
+    public int? InvitadoId { get; set; }
+    /// <summary>The unidad of a falla reported from the chofer app.</summary>
+    public int? UnidadId { get; set; }
     public int? PedidoId { get; set; }
     public string Text { get; set; } = "";
     public DateTimeOffset? AttendedAt { get; set; }

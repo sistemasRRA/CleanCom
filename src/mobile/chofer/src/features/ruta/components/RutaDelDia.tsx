@@ -27,7 +27,17 @@ import { CerrarVisita } from '../../visita';
  * The chofer's paradas on a day (GET /chofer/ruta) with "En camino" and "Llegué" for today's ruta. The API decides
  * the order, which parada is next and whether an arrival is close enough; the app only asks and shows.
  */
-export function RutaDelDia({ onShown }: { onShown?: (ruta: Ruta | null) => void } = {}) {
+export function RutaDelDia({
+  onShown,
+  selectedId,
+  onShowOnMap,
+}: {
+  onShown?: (ruta: Ruta | null) => void;
+  /** The parada tapped on the map, highlighted in the list. */
+  selectedId?: number | null;
+  /** "Ver en el mapa" of a parada. */
+  onShowOnMap?: (id: number) => void;
+} = {}) {
   const { colors } = useTheme();
   const [date, setDate] = useState<string | null>(null);
   // As the API (or the saved copy) sent it; the screen shows it with the actions that still wait for signal.
@@ -244,6 +254,8 @@ export function RutaDelDia({ onShown }: { onShown?: (ruta: Ruta | null) => void 
             onLlegue={() => void llegue(p)}
             canClose={!!ruta.isToday && shiftOpen && (p.state === 'EnCamino' || p.state === 'EnSitio')}
             onClose={() => setClosing(p)}
+            selected={p.id === selectedId}
+            onShowOnMap={onShowOnMap ? () => onShowOnMap(p.id) : undefined}
           />
         ))}
       </View>

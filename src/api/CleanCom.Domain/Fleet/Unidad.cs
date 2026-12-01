@@ -56,6 +56,8 @@ public enum UnidadDocumentKind
     Foto,
     /// <summary>Photo of a falla the chofer reported from the app, linked to the falla by EventId.</summary>
     FotoFalla,
+    /// <summary>Photo of the dashboard with the odometer, from the chofer app at the start or end of the shift.</summary>
+    FotoTablero,
 }
 
 /// <summary>

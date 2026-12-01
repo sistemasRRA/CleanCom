@@ -24,7 +24,8 @@ public class ChoferShiftService(
     ChoferService chofer,
     IValidator<StartShiftRequest> startValidator,
     IValidator<EndShiftRequest> endValidator,
-    IValidator<ReportFailureRequest> failureValidator)
+    IValidator<ReportFailureRequest> failureValidator,
+    Avisos.AvisoService avisos)
 {
     public const long MaxPhotoBytes = ChoferVisitService.MaxPhotoBytes;
 
@@ -117,20 +118,7 @@ public class ChoferShiftService(
             throw new DomainException("No tienes unidad asignada este día. Inicia tu turno con tu unidad o avisa a oficina.");
         }
 
-        (string Path, string Type)? saved = null;
-        if (photo is not null)
-        {
-            if (length <= 0 || length > MaxPhotoBytes)
-            {
-                throw new DomainException($"La foto debe pesar menos de {MaxPhotoBytes / 1024 / 1024} MB.");
-            }
-            using var buffer = new MemoryStream();
-            await photo.CopyToAsync(buffer, ct);
-            var extension = FileSignatures.Image(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
-                ?? throw new DomainException("La foto debe ser una imagen JPG, PNG o WebP.");
-            buffer.Position = 0;
-            saved = (await files.SaveAsync(buffer, $"unidades/{unidad.Id}", extension, ct), FileSignatures.ContentType(extension));
-        }
+        (string Path, string Type)? saved = photo is null ? null : await SavePhotoAsync(photo, length, unidad.Id, ct);
 
         var falla = new UnidadEvent
         {
@@ -158,8 +146,123 @@ public class ChoferShiftService(
             });
             await db.SaveChangesAsync(ct);
         }
-        return await chofer.RutaAsync(day, ct) with { Message = $"Falla reportada en la unidad {unidad.Plate}; oficina la verá en Unidades." };
+        // The office sees it right away in the bell (Unidades, Rutas or Panel del día).
+        var ruta = rutaDia is null ? null : await db.Rutas.AsNoTracking().Where(x => x.Id == rutaDia.RutaId).Select(x => x.Code).FirstOrDefaultAsync(ct);
+        avisos.OficinaFalla(unidad.Id,
+            $"Falla {SeverityName(r.Severity)} en la unidad {unidad.Plate}{(ruta is null ? "" : $" (Ruta {ruta})")}, reportó {operadorName}: {r.Description.Trim()}");
+        await db.SaveChangesAsync(ct);
+        return await chofer.RutaAsync(day, ct) with { Message = $"Falla reportada en la unidad {unidad.Plate}; oficina ya la ve." };
     }
+
+    /// <summary>
+    /// "Salir a comer" (docs/03-reglas-de-negocio.md, Comida del chofer): once a day, with the shift open and no visit
+    /// in progress. Until the chofer is back, the pending paradas count Comida.Minutos from now.
+    /// </summary>
+    public async Task<ChoferRutaDto> StartLunchAsync(LunchRequest r, CancellationToken ct)
+    {
+        var day = chofer.ShiftDay(r.At);
+        var (rutaDia, _) = await chofer.ShiftRutaDiaAsync(day, ct);
+        if (r.LocalId is not null && r.LocalId == rutaDia.LunchStartLocalId)
+        {
+            return await chofer.RutaAsync(day, ct);
+        }
+        ShiftRules.EnsureOpen(rutaDia.ShiftStartedAt, rutaDia.ShiftEndedAt, isToday: true);
+        var visitInProgress = await db.Paradas.AnyAsync(p => p.RutaDiaId == rutaDia.Id && p.Active
+            && (p.State == ParadaState.EnCamino || p.State == ParadaState.EnSitio), ct);
+        LunchRules.EnsureCanStart(rutaDia.LunchStartedAt, visitInProgress);
+
+        var at = chofer.ActionTime(r.At, day);
+        rutaDia.LunchStartedAt = at;
+        rutaDia.LunchStartLocalId = r.LocalId;
+        await db.SaveChangesAsync(ct);
+        var minutes = await settings.GetIntegerAsync(SettingKeys.LunchMinutes, ct);
+        return await chofer.RutaAsync(day, ct) with { Message = $"Buen provecho. Tus horas se calculan con {minutes} minutos de comida." };
+    }
+
+    /// <summary>"Regresé de comer": the pending paradas are timed again from now.</summary>
+    public async Task<ChoferRutaDto> EndLunchAsync(LunchRequest r, CancellationToken ct)
+    {
+        var day = chofer.ShiftDay(r.At);
+        var (rutaDia, _) = await chofer.ShiftRutaDiaAsync(day, ct);
+        if (r.LocalId is not null && r.LocalId == rutaDia.LunchEndLocalId)
+        {
+            return await chofer.RutaAsync(day, ct);
+        }
+        LunchRules.EnsureCanEnd(rutaDia.LunchStartedAt, rutaDia.LunchEndedAt);
+        rutaDia.LunchEndedAt = LunchRules.End(rutaDia.LunchStartedAt!.Value, chofer.ActionTime(r.At, day));
+        rutaDia.LunchEndLocalId = r.LocalId;
+        await db.SaveChangesAsync(ct);
+        return await chofer.RutaAsync(day, ct) with { Message = "De regreso: tus horas estimadas se calcularon de nuevo." };
+    }
+
+    /// <summary>
+    /// The optional photo of the dashboard at the start or the end of the shift (JPG, PNG or WebP). It is kept with the
+    /// unidad's documents (Unidades) with the reading; one per moment, a resend does not save it twice.
+    /// </summary>
+    public async Task<ChoferRutaDto> DashboardPhotoAsync(DashboardPhotoRequest r, Stream photo, long length, CancellationToken ct)
+    {
+        var day = chofer.ShiftDay(r.At);
+        var (rutaDia, operador) = await chofer.ShiftRutaDiaAsync(day, ct);
+        var start = r.Moment == ShiftMoment.Inicio;
+        if ((start ? rutaDia.StartPhotoId : rutaDia.EndPhotoId) is not null)
+        {
+            return await chofer.RutaAsync(day, ct);
+        }
+        var km = start ? rutaDia.StartKm : rutaDia.EndKm;
+        if (km is null)
+        {
+            throw new DomainException(start ? "Primero inicia tu turno." : "Primero cierra tu turno.");
+        }
+        var unidad = rutaDia.UnidadId is { } unidadId ? await db.Unidades.FirstOrDefaultAsync(u => u.Id == unidadId, ct) : null;
+        if (unidad is null)
+        {
+            throw new DomainException("No tienes unidad asignada este día.");
+        }
+        var (path, type) = await SavePhotoAsync(photo, length, unidad.Id, ct);
+        var ruta = await db.Rutas.AsNoTracking().Where(x => x.Id == rutaDia.RutaId).Select(x => x.Code).FirstAsync(ct);
+        var document = new UnidadDocument
+        {
+            UnidadId = unidad.Id,
+            Kind = UnidadDocumentKind.FotoTablero,
+            ValidFrom = day,
+            Description = $"Tablero al {(start ? "iniciar" : "cerrar")} el turno: {ShiftRules.Km(km.Value)} km · Ruta {ruta} · {operador.Name}",
+            FilePath = path,
+            ContentType = type,
+        };
+        db.UnidadDocuments.Add(document);
+        await db.SaveChangesAsync(ct);
+        if (start)
+        {
+            rutaDia.StartPhotoId = document.Id;
+        }
+        else
+        {
+            rutaDia.EndPhotoId = document.Id;
+        }
+        await db.SaveChangesAsync(ct);
+        return await chofer.RutaAsync(day, ct) with { Message = "Foto del tablero guardada." };
+    }
+
+    private async Task<(string Path, string Type)> SavePhotoAsync(Stream photo, long length, int unidadId, CancellationToken ct)
+    {
+        if (length <= 0 || length > MaxPhotoBytes)
+        {
+            throw new DomainException($"La foto debe pesar menos de {MaxPhotoBytes / 1024 / 1024} MB.");
+        }
+        using var buffer = new MemoryStream();
+        await photo.CopyToAsync(buffer, ct);
+        var extension = FileSignatures.Image(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
+            ?? throw new DomainException("La foto debe ser una imagen JPG, PNG o WebP.");
+        buffer.Position = 0;
+        return (await files.SaveAsync(buffer, $"unidades/{unidadId}", extension, ct), FileSignatures.ContentType(extension));
+    }
+
+    private static string SeverityName(FailureSeverity severity) => severity switch
+    {
+        FailureSeverity.Alta => "alta",
+        FailureSeverity.Media => "media",
+        _ => "baja",
+    };
 
     /// <summary>The unidad of the shift: always the one the office assigned to the ruta that day (Rutas).</summary>
     private async Task<Unidad> UnidadForStartAsync(RutaDia rutaDia, CancellationToken ct)

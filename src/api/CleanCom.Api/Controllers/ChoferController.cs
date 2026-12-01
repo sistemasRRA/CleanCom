@@ -37,6 +37,32 @@ public class ChoferController(
     public Task<ChoferRutaDto> EndShift(EndShiftRequest request, CancellationToken ct) =>
         shifts.EndAsync(request, ct);
 
+    /// <summary>"Salir a comer": once a day, shift open, no visit in progress. The pending paradas count Comida.Minutos.</summary>
+    [HttpPost("comida/iniciar")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    public Task<ChoferRutaDto> StartLunch(LunchRequest request, CancellationToken ct) =>
+        shifts.StartLunchAsync(request, ct);
+
+    /// <summary>"Regresé de comer": the pending paradas are timed again from that moment.</summary>
+    [HttpPost("comida/terminar")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    public Task<ChoferRutaDto> EndLunch(LunchRequest request, CancellationToken ct) =>
+        shifts.EndLunchAsync(request, ct);
+
+    /// <summary>Optional photo of the dashboard at the start (Inicio) or end (Fin) of the shift; kept in Unidades.</summary>
+    [HttpPost("turno/foto")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    [RequestSizeLimit(ChoferShiftService.MaxPhotoBytes + 64 * 1024)]
+    public async Task<ChoferRutaDto> DashboardPhoto([FromForm] DashboardPhotoUpload form, CancellationToken ct)
+    {
+        if (form.File is null)
+        {
+            throw new CleanCom.Domain.Common.DomainException("Falta la foto del tablero.");
+        }
+        await using var content = form.File.OpenReadStream();
+        return await shifts.DashboardPhotoAsync(new DashboardPhotoRequest(form.Moment, form.LocalId, form.At), content, form.File.Length, ct);
+    }
+
     /// <summary>A falla of the unidad of the day, with gravedad and an optional photo; it stays open in Unidades.</summary>
     [HttpPost("fallas")]
     [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
@@ -151,4 +177,12 @@ public class PhotoUpload
     public double? Lat { get; set; }
     public double? Lng { get; set; }
     public DateTimeOffset? TakenAt { get; set; }
+}
+
+public class DashboardPhotoUpload
+{
+    public ShiftMoment Moment { get; set; }
+    public IFormFile? File { get; set; }
+    public string? LocalId { get; set; }
+    public DateTimeOffset? At { get; set; }
 }

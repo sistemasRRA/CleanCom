@@ -53,8 +53,14 @@ public static class Policies
     /// <summary>Marking a WhatsApp aviso as sent by hand: editing WhatsApp y metas or Pedidos.</summary>
     public const string SendsAvisos = "SendsAvisos";
 
-    /// <summary>The office bell (what the invitado did in the app): seeing Agendar, Pedidos or Clientes (CRM).</summary>
+    /// <summary>The office bell: seeing what the invitados do in the app or the fallas of flota (either group below).</summary>
     public const string SeesAvisosOficina = "SeesAvisosOficina";
+
+    /// <summary>Notices of the invitado app in the bell: seeing Agendar, Pedidos or Clientes (CRM).</summary>
+    public const string SeesAvisosInvitados = "SeesAvisosInvitados";
+
+    /// <summary>Fallas reported from the chofer app in the bell: seeing Unidades, Rutas or Panel del día.</summary>
+    public const string SeesAvisosFlota = "SeesAvisosFlota";
 
     /// <summary>The goals of the KPIs: seeing WhatsApp y metas (where they are edited) or KPIs.</summary>
     public const string SeesMetas = "SeesMetas";
@@ -226,7 +232,11 @@ public static class Security
             .AddPolicy(Policies.SendsAvisos, p => WithActiveSession(p)
                 .AddRequirements(new AnyScreenRequirement([Screens.WhatsAppYMetas, Screens.Pedidos], AccessLevel.Edit)))
             .AddPolicy(Policies.SeesAvisosOficina, p => WithActiveSession(p)
+                .AddRequirements(new AnyScreenRequirement([Screens.Agendar, Screens.Pedidos, Screens.ClientesCrm, Screens.Unidades, Screens.Rutas, Screens.PanelDelDia], AccessLevel.View)))
+            .AddPolicy(Policies.SeesAvisosInvitados, p => WithActiveSession(p)
                 .AddRequirements(new AnyScreenRequirement([Screens.Agendar, Screens.Pedidos, Screens.ClientesCrm], AccessLevel.View)))
+            .AddPolicy(Policies.SeesAvisosFlota, p => WithActiveSession(p)
+                .AddRequirements(new AnyScreenRequirement([Screens.Unidades, Screens.Rutas, Screens.PanelDelDia], AccessLevel.View)))
             .AddPolicy(Policies.SeesMetas, p => WithActiveSession(p)
                 .AddRequirements(new AnyScreenRequirement([Screens.WhatsAppYMetas, Screens.Kpis], AccessLevel.View)))
             .AddPolicy(Policies.SeesEvidencias, p => WithActiveSession(p)

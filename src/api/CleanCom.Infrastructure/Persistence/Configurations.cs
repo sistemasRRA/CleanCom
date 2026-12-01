@@ -355,6 +355,8 @@ internal class RutaDiaConfig : IEntityTypeConfiguration<RutaDia>
         e.HasMany(x => x.Viajes).WithOne(v => v.RutaDia).HasForeignKey(v => v.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
         e.Property(x => x.ShiftStartLocalId).HasMaxLength(64);
         e.Property(x => x.ShiftEndLocalId).HasMaxLength(64);
+        e.Property(x => x.LunchStartLocalId).HasMaxLength(64);
+        e.Property(x => x.LunchEndLocalId).HasMaxLength(64);
     }
 }
 
@@ -735,6 +737,7 @@ internal class AvisoOficinaConfig : IEntityTypeConfiguration<AvisoOficina>
         e.HasIndex(x => x.AttendedAt);
         e.HasOne<Invitado>().WithMany().HasForeignKey(x => x.InvitadoId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<Pedido>().WithMany().HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<CleanCom.Domain.Fleet.Unidad>().WithMany().HasForeignKey(x => x.UnidadId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

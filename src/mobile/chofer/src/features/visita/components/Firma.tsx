@@ -8,7 +8,7 @@ export type Signature = { width: number; height: number; strokes: number[][] };
 /**
  * Signature pad: the invitado signs with a finger. Only the strokes (numbers) are sent; the API draws the image.
  */
-export function Firma({ onChange }: { onChange: (s: Signature | null) => void }) {
+export function Firma({ onChange, fill }: { onChange: (s: Signature | null) => void; /** Takes all the height it is given (full screen). */ fill?: boolean }) {
   const { colors } = useTheme();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [strokes, setStrokes] = useState<number[][]>([]);
@@ -24,10 +24,18 @@ export function Firma({ onChange }: { onChange: (s: Signature | null) => void })
   const publishLater = (s: number[][]) => setTimeout(() => publish(s), 0);
 
   return (
-    <View style={{ gap: space.xs }}>
+    <View style={{ gap: space.xs, flex: fill ? 1 : undefined }}>
       <View
-        onLayout={(e: LayoutChangeEvent) => setSize({ width: round(e.nativeEvent.layout.width), height: round(e.nativeEvent.layout.height) })}
-        style={{ height: 180, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: '#ffffff', overflow: 'hidden' }}
+        onLayout={(e: LayoutChangeEvent) => {
+          const next = { width: round(e.nativeEvent.layout.width), height: round(e.nativeEvent.layout.height) };
+          // Turning the phone resizes the pad: strokes drawn on the old size would come out deformed.
+          if (strokes.length > 0 && (next.width !== size.width || next.height !== size.height)) {
+            setStrokes([]);
+            onChange(null);
+          }
+          setSize(next);
+        }}
+        style={{ height: fill ? undefined : 180, flex: fill ? 1 : undefined, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: '#ffffff', overflow: 'hidden' }}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         // Keeps the scroll view from taking the gesture while signing.

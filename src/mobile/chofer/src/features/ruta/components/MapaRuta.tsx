@@ -13,7 +13,17 @@ import { Detalle } from './ParadaDetalle';
  * (the real path comes with the Google optimization). Tapping a pin shows the parada and "Cómo llegar".
  * Apple Maps on iPhone and Google Maps on Android; the driver's own position is the blue dot.
  */
-export function MapaRuta({ ruta }: { ruta: Ruta | null }) {
+export function MapaRuta({
+  ruta,
+  focus,
+  onSelect,
+}: {
+  ruta: Ruta | null;
+  /** The parada chosen in the list ("Ver en el mapa"); the map centers on it and shows it. `seq` repeats the same one. */
+  focus?: { id: number; seq: number } | null;
+  /** Tapping a pin (or closing it) tells the list, which highlights that parada. */
+  onSelect?: (id: number | null) => void;
+}) {
   const { colors, scheme } = useTheme();
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
@@ -43,9 +53,27 @@ export function MapaRuta({ ruta }: { ruta: Ruta | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, fitKey]);
 
+  // Chosen from the list: a new request makes it the selected parada (adjusted while rendering).
+  const [seenFocus, setSeenFocus] = useState(focus);
+  if (focus !== seenFocus) {
+    setSeenFocus(focus);
+    if (focus) setSelection({ id: focus.id, fitKey });
+  }
+
   // The selected parada follows the latest data (its state may change while it is open).
   const shown = selection && selection.fitKey === fitKey ? (paradas.find((p) => p.id === selection.id) ?? null) : null;
-  const setSelected = (p: Parada | null) => setSelection(p ? { id: p.id, fitKey } : null);
+  const setSelected = (p: Parada | null) => {
+    setSelection(p ? { id: p.id, fitKey } : null);
+    onSelect?.(p?.id ?? null);
+  };
+
+  // ...and the map brings it to the center, close enough to see the street.
+  useEffect(() => {
+    const p = focus ? paradas.find((x) => x.id === focus.id) : undefined;
+    const point = p ? pointOf(p) : null;
+    if (ready && point) map.current?.animateToRegion({ ...point, latitudeDelta: 0.015, longitudeDelta: 0.015 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, ready]);
 
   if (Platform.OS === 'web') {
     return (

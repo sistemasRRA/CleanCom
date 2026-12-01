@@ -55,7 +55,8 @@ export function DocumentForm({ detail, photo = false, onClose }: { detail: Detai
           <select value={f.kind} onChange={(e) => set({ kind: e.target.value as DocumentKind })}>
             {(Object.keys(DOCUMENT) as DocumentKind[])
               // The unidad's photo has its own button; a falla's photo comes from the chofer app.
-              .filter((k) => k !== 'Foto' && k !== 'FotoFalla')
+              // The photos of fallas and of the dashboard come from the chofer app.
+              .filter((k) => k !== 'Foto' && k !== 'FotoFalla' && k !== 'FotoTablero')
               .map((k) => (
                 <option key={k} value={k}>
                   {DOCUMENT[k]}

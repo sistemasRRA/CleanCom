@@ -23,6 +23,8 @@ public record PaymentTotalDto(PaymentMethod Method, decimal Amount, int Count);
 /// <param name="Declared">What the chofer declared at the end of the shift (corte de caja); empty before.</param>
 /// <param name="OpenParadas">Paradas not closed yet (pending, en camino or en sitio).</param>
 /// <param name="MaxKmPerShift">Unidad.KmMaximoPorTurno: above it the API asks to confirm the reading.</param>
+/// <param name="LunchStartedAt">"Salir a comer"; the pending paradas are timed again from the return.</param>
+/// <param name="StartPhoto">The photo of the dashboard at the start was received (it is optional).</param>
 public record ChoferShiftDto(
     DateTimeOffset? StartedAt,
     int? StartKm,
@@ -32,7 +34,11 @@ public record ChoferShiftDto(
     IReadOnlyList<PaymentTotalDto> Recorded,
     IReadOnlyList<PaymentTotalDto> Declared,
     int OpenParadas,
-    int MaxKmPerShift);
+    int MaxKmPerShift,
+    DateTimeOffset? LunchStartedAt,
+    DateTimeOffset? LunchEndedAt,
+    bool StartPhoto,
+    bool EndPhoto);
 
 /// <summary>Inicio de turno: the odometer reading of the unidad the office assigned.</summary>
 /// <param name="Confirm">The chofer confirms a reading the API asked about (more than Unidad.KmMaximoPorTurno).</param>
@@ -56,3 +62,18 @@ public record EndShiftRequest(
 
 /// <summary>A falla of the unidad of the day, reported from the app with an optional photo.</summary>
 public record ReportFailureRequest(string Description, FailureSeverity Severity, string? LocalId = null, DateTimeOffset? At = null);
+
+/// <summary>"Salir a comer" or "Regresé de comer".</summary>
+/// <param name="LocalId">Id the app gives the action; a resend after losing signal is answered without an error.</param>
+/// <param name="At">When it happened on the phone (it may sync later, sin señal); now when empty.</param>
+public record LunchRequest(string? LocalId = null, DateTimeOffset? At = null);
+
+/// <summary>When the photo of the dashboard was taken: at the start or at the end of the shift.</summary>
+public enum ShiftMoment
+{
+    Inicio,
+    Fin,
+}
+
+/// <summary>The optional photo of the dashboard with the odometer reading, sent with the file (multipart).</summary>
+public record DashboardPhotoRequest(ShiftMoment Moment, string? LocalId = null, DateTimeOffset? At = null);

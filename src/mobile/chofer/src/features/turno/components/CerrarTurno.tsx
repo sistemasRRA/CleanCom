@@ -7,6 +7,7 @@ import { Input, Section } from '../../../common/FormParts';
 import { km, type Method, METHODS, money } from '../../../common/pagos';
 import { parseAmount, parseKm, type Ruta, type Shift } from '../types/turno';
 import { Sheet } from './Sheet';
+import { FotoTableroSection, useFotoTablero } from './FotoTablero';
 
 /**
  * Fin de turno (docs/pantallas/apps/chofer.md, step 7): back at the base, the final km and what was collected per
@@ -31,6 +32,7 @@ export function CerrarTurno({
   const localId = useRef(newLocalId());
 
   const reading = parseKm(kmText);
+  const foto = useFotoTablero('Fin', setError);
   const startKm = shift.startKm ?? 0;
   const invalid = METHODS.filter((m) => amounts[m.key].trim() && parseAmount(amounts[m.key]) == null);
 
@@ -59,6 +61,7 @@ export function CerrarTurno({
           at: new Date().toISOString(),
         },
       });
+      await foto.send();
       onDone(result.queued ? null : result.ruta, result.queued);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
@@ -86,6 +89,7 @@ export function CerrarTurno({
         <Input value={kmText} onChangeText={setKmText} placeholder={`Inicial: ${km(startKm)}`} keyboardType="number-pad" maxLength={10} />
         {reading != null && reading >= startKm && <Text style={{ color: colors.textMuted }}>Recorriste {km(reading - startKm)}.</Text>}
       </Section>
+      <FotoTableroSection uri={foto.uri} onTake={() => void foto.take()} />
 
       <Section title="Lo que cobraste">
         {METHODS.map((m) => {

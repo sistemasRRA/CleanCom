@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../../shared/session/Session';
 import { listKey } from '../services/queryKeys';
@@ -18,7 +19,15 @@ import { unidadesApi } from '../services/unidadesApi';
 export function Unidades() {
   const canEdit = useSession().can('unidades', 'edit');
   const [includeInactive, setIncludeInactive] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
+  // Other screens open a unidad with ?unidad= (the bell, on a falla reported from the chofer app).
+  const [params] = useSearchParams();
+  const asked = Number(params.get('unidad')) || null;
+  const [open, setOpen] = useState<number | null>(asked);
+  const [seenAsked, setSeenAsked] = useState(asked);
+  if (asked !== seenAsked) {
+    setSeenAsked(asked);
+    if (asked) setOpen(asked);
+  }
   const [creating, setCreating] = useState(false);
   const [rules, setRules] = useState(false);
   const list = useQuery({
