@@ -75,7 +75,7 @@ export function ClientesYFuentes() {
 
       <QueryState loading={query.isPending} error={query.error}>
         {d && (
-          <>
+          <div className="stack">
             {d.isPartial && <div className="alert info">Periodo en curso: cuenta hasta hoy y se compara contra los mismos días del periodo anterior.</div>}
             <Indicators totals={d.totals} previous={d.previous} comparedLabel={d.comparedLabel} onPerdidos={() => setPerdidos({})} />
 
@@ -186,36 +186,36 @@ export function ClientesYFuentes() {
 
             <Retencion fecha={fecha} tipo={tipo} />
 
-            <section className="card cyf-definitions">
-              <h2>Definiciones</h2>
-              <ul>
-                <li>
-                  <strong>Pedido:</strong> un pedido no cancelado, en su fecha de recolección (la misma que usa el CRM).
-                </li>
-                <li>
-                  <strong>Nuevo:</strong> su primer pedido cae en el periodo.
-                </li>
-                <li>
-                  <strong>Recurrente:</strong> su pedido anterior fue hace {d.inactiveDays} días o menos.
-                </li>
-                <li>
-                  <strong>Recuperado:</strong> vuelve tras más de {d.inactiveDays} días sin pedir.
-                </li>
-                <li>
-                  <strong>Perdido:</strong> cumple más de {d.inactiveDays} días sin pedir dentro del periodo (el mismo "Inactivo" del CRM).
-                </li>
-                <li>
-                  <strong>Activo al cierre:</strong> pidió en los {d.inactiveDays} días previos al cierre del periodo.
-                </li>
-                <li>
-                  <strong>Nuevos de marketing digital:</strong> nuevos cuya fuente está marcada como marketing digital en Operación (catálogo "Cómo nos conoció"). La campaña escrita después de « · » no cuenta para la fuente.
-                </li>
-                <li>
-                  <strong>Venta:</strong> importe de los tickets del punto de venta (mientras no se conecta, los capturados en Tickets en planta). Sin tiendas internas.
-                </li>
-              </ul>
-            </section>
-          </>
+            {/* Folded by default: it is reference, not data. */}
+            <details className="card cyf-definitions">
+              <summary>
+                <span>
+                  <strong>¿Cómo se cuenta?</strong>
+                  <span className="muted"> Definiciones de cada número de esta pantalla</span>
+                </span>
+              </summary>
+              <dl>
+                {[
+                  ['Pedido', 'Un pedido no cancelado, en su fecha de recolección (la misma que usa el CRM).'],
+                  ['Nuevo', 'Su primer pedido cae en el periodo.'],
+                  ['Recurrente', `Su pedido anterior fue hace ${d.inactiveDays} días o menos.`],
+                  ['Recuperado', `Vuelve tras más de ${d.inactiveDays} días sin pedir.`],
+                  ['Perdido', `Cumple más de ${d.inactiveDays} días sin pedir dentro del periodo (el mismo "Inactivo" del CRM).`],
+                  ['Activo al cierre', `Pidió en los ${d.inactiveDays} días previos al cierre del periodo.`],
+                  [
+                    'Nuevos de marketing digital',
+                    'Nuevos cuya fuente está marcada como marketing digital en Operación (catálogo "Cómo nos conoció"). La campaña escrita después de « · » no cuenta para la fuente.',
+                  ],
+                  ['Venta', 'Importe de los tickets del punto de venta (mientras no se conecta, los capturados en Tickets en planta). Sin tiendas internas.'],
+                ].map(([term, meaning]) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </div>
         )}
       </QueryState>
 

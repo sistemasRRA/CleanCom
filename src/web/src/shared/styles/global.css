@@ -88,6 +88,8 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-siz
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
   min-height: 100%;
   transition: grid-template-columns 0.2s ease;
+  /* Nothing may widen the page sideways (it would push the menu out of view). clip, unlike hidden, keeps the menu sticky. */
+  overflow-x: clip;
 }
 .app.menu-collapsed { grid-template-columns: var(--menu-collapsed-width) minmax(0, 1fr); }
 .menu {
@@ -239,6 +241,7 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-siz
 @media (prefers-reduced-motion: reduce) {
   .menu .menu__item { transition: none; }
 }
+.app__main { min-width: 0; }
 .content { padding: 24px 28px 48px; min-width: 0; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .page-header p { color: var(--text-muted); margin-top: 4px; }

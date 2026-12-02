@@ -126,7 +126,8 @@ export function Layout() {
           </div>
         </div>
       </nav>
-      <div>
+      {/* min-width 0: a wide table scrolls inside its card instead of widening the whole page (and pushing the menu). */}
+      <div className="app__main">
         <div className="mobile-bar">
           <button type="button" className="small" onClick={() => setOpen((o) => !o)} aria-label="Abrir menú">
             ☰
