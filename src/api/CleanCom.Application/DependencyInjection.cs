@@ -2,6 +2,7 @@ using CleanCom.Application.Access;
 using CleanCom.Application.Agenda;
 using CleanCom.Application.Avisos;
 using CleanCom.Application.Chofer;
+using CleanCom.Application.Inicio;
 using CleanCom.Application.Invitados;
 using CleanCom.Application.Kpis;
 using CleanCom.Application.Pedidos;
@@ -59,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<ChoferPreviewService>();
         services.AddScoped<UnidadService>();
         services.AddScoped<PanelService>();
+        services.AddScoped<InicioService>();
         services.AddScoped<BeneficioService>();
         services.AddScoped<PromocionService>();
         services.AddScoped<AvisoService>();

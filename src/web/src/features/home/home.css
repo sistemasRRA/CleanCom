@@ -1,0 +1,50 @@
+/* ---- Inicio (office home) ---- */
+.home-alert { margin-bottom: 20px; }
+.home-section { margin-bottom: 28px; }
+.home-section__title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 10px; }
+
+/* "Tu día": numbers that lead to their screen. */
+/* Flex rows that wrap: each row's tiles grow to fill the width, so no gap is left at the end. */
+.home-tiles { display: flex; flex-wrap: wrap; gap: 14px; }
+.home-tiles > * { flex: 1 1 230px; }
+.home-tiles > .home-tile--wide { flex: 2 1 340px; }
+.home-tile {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; text-align: left; font: inherit;
+  padding: 16px; background: var(--surface); color: var(--text); text-decoration: none;
+  border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.home-tile:hover, button.home-tile:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); background: var(--surface); }
+/* "Avisos de la app" is a button: not the buttons' weight and padding. */
+button.home-tile { font-weight: inherit; padding: 16px; border-radius: var(--radius); cursor: pointer; }
+.home-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.home-tile.tone-good { border-left-color: var(--success); }
+.home-tile.tone-warn { border-left-color: var(--warning); }
+.home-tile.tone-bad { border-left-color: var(--danger); }
+.home-tile__head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.home-tile__icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); }
+.home-tile.tone-warn .home-tile__icon { background: var(--warning-soft); color: var(--warning); }
+.home-tile.tone-good .home-tile__icon { background: var(--success-soft); color: var(--success); }
+.home-tile.tone-bad .home-tile__icon { background: var(--danger-soft); color: var(--danger); }
+.home-tile__value { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.home-tile__value:empty { display: none; }
+.home-tile__value small { font-size: 16px; font-weight: 500; color: var(--text-muted); }
+.home-tile__detail { font-size: 13px; color: var(--text-muted); }
+.home-tile__action { margin-top: auto; padding-top: 4px; font-size: 13px; font-weight: 600; color: var(--brand); }
+
+.home-bar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.home-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.home-bar.tone-good > span { background: var(--success); }
+.home-bar.tone-warn > span { background: var(--warning); }
+.home-bar.tone-bad > span { background: var(--danger); }
+
+.home-cupo { display: grid; gap: 8px; margin: 4px 0; }
+.home-cupo__day { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.home-cupo__label { text-transform: capitalize; color: var(--text-muted); }
+.home-cupo__count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.home-cupo__off { grid-column: 2 / 4; color: var(--text-muted); font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-tile { transition: none; }
+  .home-tile:hover { transform: none; }
+}

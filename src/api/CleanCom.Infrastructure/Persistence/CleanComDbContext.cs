@@ -112,6 +112,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         {
             e.ToTable("Users");
             e.Property(u => u.FullName).HasMaxLength(150);
+            e.Property(u => u.PhotoPath).HasMaxLength(300);
         });
         builder.Entity<Role>().ToTable("Roles");
         builder.Entity<IdentityUserRole<int>>().ToTable("UserRoles");

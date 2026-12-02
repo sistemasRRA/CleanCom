@@ -18,7 +18,9 @@ public class UserService(
     ICurrentUser currentUser,
     IValidator<CreateUserRequest> createValidator,
     IValidator<UpdateUserRequest> updateValidator,
-    IValidator<ResetPasswordRequest> resetValidator) : IUserService
+    IValidator<ResetPasswordRequest> resetValidator,
+    IValidator<UpdateProfileRequest> profileValidator,
+    IFileStore files) : IUserService
 {
     public async Task<IReadOnlyList<UserDto>> ListAsync(string? role, CancellationToken ct) =>
         await Query(id: null, role).ToListAsync(ct);
@@ -234,6 +236,67 @@ public class UserService(
             u.LastAccess,
             o == null ? null : o.Id,
             o == null ? null : o.Name);
+
+    // ---------------- Mi perfil ----------------
+
+    public async Task<ProfileDto> GetProfileAsync(int userId, CancellationToken ct)
+    {
+        var user = await OwnAsync(userId);
+        var role = (await users.GetRolesAsync(user)).FirstOrDefault() ?? "";
+        var roleName = await db.Roles.Where(r => r.Name == role).Select(r => r.DisplayName).FirstOrDefaultAsync(ct) ?? role;
+        return new ProfileDto(user.Id, user.FullName, user.UserName ?? "", user.Email, user.PhoneNumber, roleName, ProfilePhoto.Version(user.PhotoPath));
+    }
+
+    public async Task<ProfileDto> UpdateProfileAsync(int userId, UpdateProfileRequest r, CancellationToken ct)
+    {
+        await profileValidator.ValidateAndThrowAsync(r, ct);
+        var user = await OwnAsync(userId);
+        user.FullName = r.FullName.Trim();
+        user.Email = Clean(r.Email);
+        user.PhoneNumber = Clean(r.Phone);
+        IdentityErrors.ThrowIfFailed(await users.UpdateAsync(user));
+        return await GetProfileAsync(userId, ct);
+    }
+
+    public async Task<ProfileDto> SetPhotoAsync(int userId, Stream photo, long length, CancellationToken ct)
+    {
+        if (length <= 0 || length > ProfilePhoto.MaxBytes)
+        {
+            throw new DomainException($"La foto debe pesar menos de {ProfilePhoto.MaxBytes / 1024 / 1024} MB.");
+        }
+        var user = await OwnAsync(userId);
+        using var buffer = new MemoryStream();
+        await photo.CopyToAsync(buffer, ct);
+        var extension = FileSignatures.Image(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
+            ?? throw new DomainException("La foto debe ser una imagen JPG, PNG o WebP.");
+        buffer.Position = 0;
+        user.PhotoPath = await files.SaveAsync(buffer, $"usuarios/{userId}", extension, ct);
+        IdentityErrors.ThrowIfFailed(await users.UpdateAsync(user));
+        return await GetProfileAsync(userId, ct);
+    }
+
+    public async Task<ProfileDto> RemovePhotoAsync(int userId, CancellationToken ct)
+    {
+        var user = await OwnAsync(userId);
+        user.PhotoPath = null;
+        IdentityErrors.ThrowIfFailed(await users.UpdateAsync(user));
+        return await GetProfileAsync(userId, ct);
+    }
+
+    public async Task<(Stream Content, string ContentType)?> OpenPhotoAsync(int userId, CancellationToken ct)
+    {
+        var path = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.PhotoPath).FirstOrDefaultAsync(ct);
+        if (path is null || files.OpenRead(path) is not { } content)
+        {
+            return null;
+        }
+        return (content, FileSignatures.ContentType(Path.GetExtension(path)));
+    }
+
+    private async Task<User> OwnAsync(int userId) =>
+        await users.FindByIdAsync(userId.ToString()) is { Active: true } user
+            ? user
+            : throw new NotFoundException("El usuario no existe.");
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

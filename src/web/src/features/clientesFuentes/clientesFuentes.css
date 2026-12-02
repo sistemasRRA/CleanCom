@@ -1,12 +1,27 @@
 /* Clientes y fuentes */
-.cyf-indicators { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.cyf-indicators { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .cyf-indicator { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: left; font: inherit; color: inherit; }
 .cyf-indicator strong { font-size: 26px; line-height: 1.1; }
 .cyf-indicator__name { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
 .cyf-indicator .muted { font-size: 12px; }
 button.cyf-indicator.clickable { cursor: pointer; }
 button.cyf-indicator.clickable:hover { border-color: var(--brand); }
-.cyf-definitions ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+/* "¿Cómo se cuenta?": folded card with the definitions in columns. */
+.cyf-definitions summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; border-radius: var(--radius);
+}
+.cyf-definitions summary::-webkit-details-marker { display: none; }
+.cyf-definitions summary::before { content: '›'; font-size: 18px; line-height: 1; color: var(--text-muted); transition: transform 0.15s; }
+.cyf-definitions[open] summary::before { transform: rotate(90deg); }
+.cyf-definitions summary:hover { background: var(--surface-2); }
+.cyf-definitions summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.cyf-definitions[open] summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.cyf-definitions dl { margin: 0; padding: 16px; display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.cyf-definitions dt { font-weight: 600; }
+.cyf-definitions dd { margin: 2px 0 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) {
+  .cyf-definitions summary::before { transition: none; }
+}
 dialog.cyf-dialog { width: min(980px, calc(100vw - 32px)); }
 dialog.cyf-dialog .dialog__body { max-height: 70vh; overflow-y: auto; }
 td.end, th.end { text-align: right; }

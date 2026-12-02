@@ -11,4 +11,6 @@ export const authApi = {
   signIn: (body: Body<'/auth/login', 'post'>) => unwrap(api.POST('/auth/login', { body })),
   /** GET /auth/yo */
   me: () => unwrap(api.GET('/auth/yo')),
+  /** GET /perfil/foto: the signed-in user's photo, as a blob (an <img> cannot send the token). */
+  photo: () => unwrap(api.GET('/perfil/foto', { parseAs: 'blob' })) as Promise<Blob>,
 };

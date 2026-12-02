@@ -244,6 +244,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | --- | --- | --- |
 | Sesión | `POST /auth/login`, `/auth/renovar`, `/auth/cerrar` | Ninguno |
 | Sesión | `POST /auth/cambiar-contrasena`, `GET /auth/yo` | Sesión, aunque falte cambiar la contraseña |
+| Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
 | Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` | Usuarios: View para leer, Edit para cambiar |
 | Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` | Usuarios |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
@@ -279,6 +280,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | App del chofer | `GET /chofer/ruta?fecha=` | App del chofer: View |
 | Vista del chofer | `GET /chofer/vista?ruta=&fecha=` (lo que ve el chofer de esa ruta, más su última ubicación) | Vista del chofer: View |
 | App del chofer | `POST /chofer/ubicacion` (lecturas de GPS; varias juntas si no hubo señal) | App del chofer: Edit |
+| Inicio | `GET /inicio` (cada bloque en `null` si el rol no ve su pantalla; ver `pantallas/oficina/inicio.md`) | Sesión |
 | Panel del día | `GET /panel?fecha=` | Panel del día: View |
 | Tiempo real | `GET /ubicaciones?fecha=`, `GET /rutas/dia/{id}/recorrido`, hub SignalR `/hubs/operacion` (eventos `ubicacion` y `parada`; token en `access_token`) | Panel del día, Rutas o Vista del chofer: View (política `SeesOperacion`) |
 | Unidades | `GET /unidades` (`?includeInactive=`), `GET /unidades/{id}`, `GET /unidades/{id}/documentos/{documentoId}/archivo`, `GET /avisos-flota/reglas` | Unidades: View |

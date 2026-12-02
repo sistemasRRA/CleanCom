@@ -6,6 +6,8 @@ import { SCREENS } from './screens';
 import { Logo } from '../shared/components/Brand';
 import { Chevron, ThemeIcon } from './MenuIcons';
 import { AvisosOficinaBell } from '../features/avisos';
+import { ScreenIcon } from '../shared/components/ScreenIcon';
+import { UserAvatar } from '../shared/components/UserAvatar';
 
 const COLLAPSED_KEY = 'cleancom.menuCollapsed';
 
@@ -67,42 +69,65 @@ export function Layout() {
           </button>
         </div>
         <div className="menu__body">
-          <NavLink to="/" end>
-            Inicio
+          <NavLink to="/" end className="menu__item" title={collapsed ? 'Inicio' : undefined}>
+            <span className="menu__icon">
+              <ScreenIcon screen="inicio" size={18} />
+            </span>
+            <span className="menu__label">Inicio</span>
           </NavLink>
           {groups.map((g) => (
-            <div key={g}>
+            <div key={g} className="menu__section" role="group" aria-label={g}>
               <div className="menu__group">{g}</div>
               {visible
                 .filter((s) => s.group === g)
                 .map((s) => (
-                  <NavLink key={s.key} to={s.path} className={s.week ? 'pending' : undefined}>
-                    {s.name}
+                  <NavLink
+                    key={s.key}
+                    to={s.path}
+                    className={`menu__item${s.week ? ' pending' : ''}`}
+                    // Collapsed, the name is only in the tooltip.
+                    title={collapsed ? `${s.name}: ${s.description}` : s.description}
+                  >
+                    <span className="menu__icon">
+                      <ScreenIcon screen={s.key} size={18} />
+                    </span>
+                    <span className="menu__label">{s.name}</span>
                     {s.week && <span className="menu__week">sem. {s.week}</span>}
                   </NavLink>
                 ))}
             </div>
           ))}
-          <div className="menu__footer">
-            <div>{user?.fullName}</div>
-            <div style={{ opacity: 0.7 }}>
-              {user?.userName} · {user?.roleName}
-            </div>
-            <NavLink to="/mi-contrasena">Mi contraseña</NavLink>
-            <button type="button" onClick={() => void logout()}>
-              Cerrar sesión
+        </div>
+        <div className="menu__bottom">
+          <div className="menu__quick">
+            <AvisosOficinaBell />
+            <button type="button" className="menu__theme menu__theme--icon" onClick={toggleTheme} aria-label={themeLabel} data-tooltip={themeLabel}>
+              <ThemeIcon theme={theme} />
+            </button>
+          </div>
+          <div className="menu__user">
+            {/* The whole card opens Mi perfil: photo, data and password. */}
+            <NavLink
+              to="/mi-perfil"
+              className="menu__profile"
+              title={collapsed ? `Mi perfil · ${user?.fullName} · ${user?.roleName}` : 'Mi perfil'}
+            >
+              <UserAvatar size={34} />
+              <span className="menu__user-text">
+                <span className="menu__user-name">{user?.fullName}</span>
+                <span className="menu__user-role">
+                  {user?.roleName} · {user?.userName}
+                </span>
+              </span>
+            </NavLink>
+            <button type="button" className="menu__icon-button" onClick={() => void logout()} title="Cerrar sesión" aria-label="Cerrar sesión">
+              <ScreenIcon screen="salir" size={17} />
             </button>
           </div>
         </div>
-        <div className="menu__bottom">
-          <AvisosOficinaBell />
-          <button type="button" className="menu__theme" onClick={toggleTheme} aria-label={themeLabel} data-tooltip={themeLabel}>
-            <ThemeIcon theme={theme} />
-            <span className="menu__theme-label">{themeLabel}</span>
-          </button>
-        </div>
       </nav>
-      <div>
+      {/* min-width 0: a wide table scrolls inside its card instead of widening the whole page (and pushing the menu). */}
+      <div className="app__main">
         <div className="mobile-bar">
           <button type="button" className="small" onClick={() => setOpen((o) => !o)} aria-label="Abrir menú">
             ☰

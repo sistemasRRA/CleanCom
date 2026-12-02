@@ -253,7 +253,7 @@ public class AuthService(
     }
 
     private static SessionUserDto ToSessionUser(User u, string role, string roleName, IReadOnlyList<string> permissions) =>
-        new(u.Id, u.FullName, u.UserName ?? "", role, roleName, u.MustChangePassword, permissions);
+        new(u.Id, u.FullName, u.UserName ?? "", role, roleName, u.MustChangePassword, permissions, ProfilePhoto.Version(u.PhotoPath));
 }
 
 /// <summary>

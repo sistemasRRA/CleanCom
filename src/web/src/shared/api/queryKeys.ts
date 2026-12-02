@@ -23,4 +23,10 @@ export const keys = {
   assignableRoles: ['users', 'roles'] as const,
   screens: ['roles', 'screens'] as const,
   me: ['me'] as const,
+  /** Mi perfil's data. */
+  profile: ['perfil'] as const,
+  /** The signed-in user's photo, by version: a new photo is a new key. */
+  profilePhoto: (version: string | null) => ['perfil', 'foto', version] as const,
+  /** The office home's numbers (GET /inicio). */
+  inicio: ['inicio'] as const,
 };
