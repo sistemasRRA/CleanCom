@@ -36,7 +36,8 @@ export function Home() {
       {available.length === 0 ? (
         <div className="alert info">Tu rol todavía no tiene pantallas disponibles en la web de oficina.</div>
       ) : (
-        <QueryState loading={inicio.isLoading} error={inicio.error} inline>
+        // The same full-screen loader as the other screens.
+        <QueryState loading={inicio.isLoading} error={inicio.error}>
           {inicio.data && <TuDia data={inicio.data} />}
         </QueryState>
       )}
