@@ -23,4 +23,6 @@ export const keys = {
   assignableRoles: ['users', 'roles'] as const,
   screens: ['roles', 'screens'] as const,
   me: ['me'] as const,
+  /** The office home's numbers (GET /inicio). */
+  inicio: ['inicio'] as const,
 };

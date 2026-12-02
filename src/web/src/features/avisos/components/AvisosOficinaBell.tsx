@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { type Schemas } from '../../../shared/api/client';
+import { keys } from '../../../shared/api/queryKeys';
 import { useSession } from '../../../shared/session/Session';
 import { useSave } from '../../../shared/hooks/useSave';
 import { Dialog } from '../../../shared/components/Dialog';
@@ -10,6 +11,13 @@ import { formatDateTime } from '../../../shared/utils/dates';
 import { avisosApi } from '../services/avisosApi';
 
 export const avisosOficinaKey = ['avisos-oficina'] as const;
+
+const OPEN_EVENT = 'cleancom:abrir-avisos-oficina';
+
+/** Opens the bell's dialog from elsewhere (the home's "Avisos de la app"). */
+export function openAvisosOficina() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
+}
 
 const KIND: Record<Schemas['AvisoOficinaKind'], string> = {
   NuevoPedido: 'Pedido nuevo',
@@ -47,6 +55,11 @@ export function AvisosOficinaBell() {
   // Invitado notices for Agendar, Pedidos or CRM; fallas of the chofer app for Unidades, Rutas or Panel del día.
   const allowed = can('agendar') || can('pedidos') || can('clientes-crm') || can('unidades') || can('rutas') || can('panel-del-dia');
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, show);
+    return () => window.removeEventListener(OPEN_EVENT, show);
+  }, []);
   const avisos = useQuery({
     queryKey: avisosOficinaKey,
     queryFn: () => avisosApi.listOficina(),
@@ -72,7 +85,8 @@ export function AvisosOficinaBell() {
 
 function AvisosOficinaDialog({ data, onClose }: { data?: Schemas['AvisosOficinaDto']; onClose: () => void }) {
   const attend = useSave((id: number) => avisosApi.attendOficina(id), {
-    refetch: [avisosOficinaKey],
+    // The home counts the same notices.
+    refetch: [avisosOficinaKey, keys.inicio],
   });
   const list = data?.avisos ?? [];
   return (

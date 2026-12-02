@@ -2620,6 +2620,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inicio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InicioDto"];
+                        "application/json": components["schemas"]["InicioDto"];
+                        "text/json": components["schemas"]["InicioDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitados/{id}/beneficios": {
         parameters: {
             query?: never;
@@ -8326,6 +8363,52 @@ export interface components {
         HistoriaKind: "Pedido" | "Visita" | "Ticket" | "Aviso" | "Contacto";
         /** Format: binary */
         IFormFile: string;
+        InicioCupoDto: {
+            /** Format: date */
+            date: string;
+            label: string;
+            nonWorking: null | string;
+            /** Format: int32 */
+            occupied: number;
+            /** Format: int32 */
+            cupo: number;
+        };
+        InicioDto: {
+            /** Format: date */
+            today: string;
+            todayLabel: string;
+            nonWorkingReason: null | string;
+            operacion: null | components["schemas"]["InicioOperacionDto"];
+            cupo: null | components["schemas"]["InicioCupoDto"][];
+            /** Format: int32 */
+            avisosSinAtender: null | number;
+            /** Format: int32 */
+            llamarHoy: null | number;
+            /** Format: int32 */
+            unidadesConPendientes: null | number;
+            /** Format: int32 */
+            pedidosEnPlanta: null | number;
+        };
+        InicioOperacionDto: {
+            /** Format: int32 */
+            rutas: number;
+            /** Format: int32 */
+            paradas: number;
+            /** Format: int32 */
+            closed: number;
+            /** Format: int32 */
+            recolecciones: number;
+            /** Format: int32 */
+            recoleccionesPlanned: number;
+            /** Format: int32 */
+            entregas: number;
+            /** Format: int32 */
+            entregasPlanned: number;
+            /** Format: int32 */
+            rutasWithAlerts: number;
+            /** Format: int32 */
+            pending: number;
+        };
         InvitadoDto: {
             /** Format: int32 */
             id: number;

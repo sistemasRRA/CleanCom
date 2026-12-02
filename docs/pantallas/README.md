@@ -6,6 +6,7 @@ Una ficha por pantalla. Cada ficha dice qué hace, lo que **se conserva** del si
 
 | Sección | Pantalla | Ficha |
 | --- | --- | --- |
+| Todos | Inicio | [oficina/inicio.md](oficina/inicio.md) |
 | Logística | Panel del día | [oficina/panel-del-dia.md](oficina/panel-del-dia.md) |
 | Logística | Rutas | [oficina/rutas.md](oficina/rutas.md) |
 | Logística | Agendar | [oficina/agendar.md](oficina/agendar.md) |
