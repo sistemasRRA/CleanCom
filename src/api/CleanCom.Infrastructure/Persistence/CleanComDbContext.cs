@@ -40,6 +40,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<RutaDia> RutaDias => Set<RutaDia>();
     public DbSet<Parada> Paradas => Set<Parada>();
     public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<CrmSnapshot> CrmSnapshots => Set<CrmSnapshot>();
     public DbSet<ChangeLog> ChangeLogs => Set<ChangeLog>();
     public DbSet<ParadaFija> ParadasFijas => Set<ParadaFija>();
     public DbSet<ParadaFijaException> ParadaFijaExceptions => Set<ParadaFijaException>();

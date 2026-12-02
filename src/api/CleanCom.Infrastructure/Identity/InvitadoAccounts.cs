@@ -14,6 +14,9 @@ public class InvitadoAccounts(CleanComDbContext db, IBusinessClock clock) : IInv
             : await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
                 .ToDictionaryAsync(u => u.Id, u => new AppUserInfo(u.Active, u.LastAccess), ct);
 
+    public async Task<IReadOnlyList<int>> BlockedUserIdsAsync(CancellationToken ct) =>
+        await db.Users.AsNoTracking().Where(u => !u.Active).Select(u => u.Id).ToListAsync(ct);
+
     public async Task SetActiveAsync(int userId, bool active, CancellationToken ct)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)

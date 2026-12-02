@@ -38,6 +38,7 @@ public interface ICleanComDbContext
     DbSet<RutaDia> RutaDias { get; }
     DbSet<Parada> Paradas { get; }
     DbSet<Contact> Contacts { get; }
+    DbSet<CrmSnapshot> CrmSnapshots { get; }
     DbSet<ChangeLog> ChangeLogs { get; }
     DbSet<ParadaFija> ParadasFijas { get; }
     DbSet<ParadaFijaException> ParadaFijaExceptions { get; }
@@ -111,6 +112,9 @@ public record AppUserInfo(bool Active, DateTimeOffset? LastAccess);
 public interface IInvitadoAccounts
 {
     Task<IReadOnlyDictionary<int, AppUserInfo>> InfoAsync(IReadOnlyCollection<int> userIds, CancellationToken ct);
+
+    /// <summary>Users whose access is blocked (few), so the CRM filters the account state in SQL.</summary>
+    Task<IReadOnlyList<int>> BlockedUserIdsAsync(CancellationToken ct);
 
     /// <summary>Blocks or unblocks the access; blocking also ends the open sessions.</summary>
     Task SetActiveAsync(int userId, bool active, CancellationToken ct);
