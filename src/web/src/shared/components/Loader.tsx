@@ -88,3 +88,9 @@ export function LoadingOverlay() {
     </dialog>
   );
 }
+
+/** While a screen's file is being loaded (React.lazy): the same full-screen loader as when its data loads. */
+export function ScreenFallback() {
+  useScreenLoading(true);
+  return <div className="loading-placeholder" />;
+}

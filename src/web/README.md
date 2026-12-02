@@ -89,6 +89,7 @@ Los colores de marca y la fuente Poppins salen de cleancom.mx: azul `#7fa3d6` / 
 - **Permisos**: el menú y los botones de editar se muestran según los permisos de `/auth/yo` (`pantalla:view` o `pantalla:edit`). Es solo presentación: el API vuelve a revisar cada petición.
 - **Fechas**: el API manda UTC y la web muestra hora de Ciudad de México (`America/Mexico_City`). Las fechas de negocio (`yyyy-MM-dd`) se muestran sin convertir.
 - Textos en español de México. Al cliente final se le llama invitado.
+- **Cada pantalla se carga al abrirla.** En `src/app/App.tsx` las pantallas se declaran con `screen(() => import('../features/<feature>'), 'Nombre')`; solo el menú, el Inicio y el inicio de sesión van en la carga inicial. Una pantalla nueva se agrega igual. Un feature que el menú o el Inicio importan de entrada (como `avisos`, por la campana) exporta su pantalla con `lazy` desde su `index.ts`, para no traerla con el menú. `vite.config.ts` separa el mapa (Leaflet), SignalR y `src/shared` en sus propios archivos.
 
 ## Pantallas disponibles
 

@@ -4,26 +4,43 @@ import { ApiError } from '../shared/api/client';
 import { useSession } from '../shared/session/Session';
 import { ChangePassword, SignIn } from '../features/auth';
 import { Layout } from './Layout';
-import { MiPerfil } from '../features/perfil';
 import { ComingSoon, Home, NotFound } from '../features/home';
-import { CoveragePage, Lugares, NonWorkingDays, Operations, OtherCatalogs, PostalCodes, Rutas, Settings, Zonas } from '../features/operacion';
-import { Operadores, RolesPermissions, UserList, Users } from '../features/usuarios';
-import { Bitacora } from '../features/bitacora';
-import { Agendar } from '../features/agenda';
-import { Clientes } from '../features/crm';
-import { ParadasFijas } from '../features/paradasFijas';
-import { PanelDelDia } from '../features/panel';
-import { Unidades } from '../features/unidades';
-import { Promociones } from '../features/promociones';
 import { WhatsAppYMetas } from '../features/avisos';
-import { Kpis } from '../features/kpis';
-import { EvidenciasYCaja } from '../features/evidencias';
-import { ClientesYFuentes } from '../features/clientesFuentes';
-import { VistaDelChofer } from '../features/chofer';
-import { Rutas as RutasDelDia } from '../features/rutas';
-import { Pedidos } from '../features/pedidos';
-import { TicketsEnPlanta } from '../features/planta';
 import { SCREENS } from './screens';
+import { screen } from './lazyScreen';
+
+// Each screen is loaded when it is opened, not with the app: the first load only brings the menu, the home and
+// sign-in. Screens of the same feature share one file (Operación, Usuarios).
+const operacion = () => import('../features/operacion');
+const Operations = screen(operacion, 'Operations');
+const Settings = screen(operacion, 'Settings');
+const Rutas = screen(operacion, 'Rutas');
+const Zonas = screen(operacion, 'Zonas');
+const Lugares = screen(operacion, 'Lugares');
+const NonWorkingDays = screen(operacion, 'NonWorkingDays');
+const CoveragePage = screen(operacion, 'CoveragePage');
+const PostalCodes = screen(operacion, 'PostalCodes');
+const OtherCatalogs = screen(operacion, 'OtherCatalogs');
+const usuarios = () => import('../features/usuarios');
+const Users = screen(usuarios, 'Users');
+const UserList = screen(usuarios, 'UserList');
+const Operadores = screen(usuarios, 'Operadores');
+const RolesPermissions = screen(usuarios, 'RolesPermissions');
+const Bitacora = screen(() => import('../features/bitacora'), 'Bitacora');
+const MiPerfil = screen(() => import('../features/perfil'), 'MiPerfil');
+const Agendar = screen(() => import('../features/agenda'), 'Agendar');
+const Clientes = screen(() => import('../features/crm'), 'Clientes');
+const ParadasFijas = screen(() => import('../features/paradasFijas'), 'ParadasFijas');
+const PanelDelDia = screen(() => import('../features/panel'), 'PanelDelDia');
+const Unidades = screen(() => import('../features/unidades'), 'Unidades');
+const Promociones = screen(() => import('../features/promociones'), 'Promociones');
+const Kpis = screen(() => import('../features/kpis'), 'Kpis');
+const EvidenciasYCaja = screen(() => import('../features/evidencias'), 'EvidenciasYCaja');
+const ClientesYFuentes = screen(() => import('../features/clientesFuentes'), 'ClientesYFuentes');
+const VistaDelChofer = screen(() => import('../features/chofer'), 'VistaDelChofer');
+const RutasDelDia = screen(() => import('../features/rutas'), 'Rutas');
+const Pedidos = screen(() => import('../features/pedidos'), 'Pedidos');
+const TicketsEnPlanta = screen(() => import('../features/planta'), 'TicketsEnPlanta');
 
 export const queryClient = new QueryClient({
   defaultOptions: {

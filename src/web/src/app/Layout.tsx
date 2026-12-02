@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../shared/session/Session';
 import { useTheme } from '../shared/theme/Theme';
@@ -8,6 +8,7 @@ import { Chevron, ThemeIcon } from './MenuIcons';
 import { AvisosOficinaBell } from '../features/avisos';
 import { ScreenIcon } from '../shared/components/ScreenIcon';
 import { UserAvatar } from '../shared/components/UserAvatar';
+import { ScreenFallback } from '../shared/components/Loader';
 
 const COLLAPSED_KEY = 'cleancom.menuCollapsed';
 
@@ -135,7 +136,10 @@ export function Layout() {
           <Logo tone="dark" className="mobile-bar__logo" />
         </div>
         <main className="content">
-          <Outlet />
+          {/* A screen not loaded yet shows the CleanCom loader while its file arrives. */}
+          <Suspense fallback={<ScreenFallback />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
