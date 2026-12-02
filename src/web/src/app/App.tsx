@@ -4,6 +4,7 @@ import { ApiError } from '../shared/api/client';
 import { useSession } from '../shared/session/Session';
 import { ChangePassword, SignIn } from '../features/auth';
 import { Layout } from './Layout';
+import { MiPerfil } from '../features/perfil';
 import { ComingSoon, Home, NotFound } from '../features/home';
 import { CoveragePage, Lugares, NonWorkingDays, Operations, OtherCatalogs, PostalCodes, Rutas, Settings, Zonas } from '../features/operacion';
 import { Operadores, RolesPermissions, UserList, Users } from '../features/usuarios';
@@ -41,13 +42,15 @@ export function App() {
   const isAdmin = user?.role === 'SuperUser' || user?.role === 'Administracion';
 
   if (!user) return <SignIn />;
-  if (user.mustChangePassword) return <ChangePassword required />;
+  if (user.mustChangePassword) return <ChangePassword />;
 
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="mi-contrasena" element={<ChangePassword required={false} />} />
+        <Route path="mi-perfil" element={<MiPerfil />} />
+        {/* Old address: the password is now in Mi perfil. */}
+        <Route path="mi-contrasena" element={<Navigate to="/mi-perfil#contrasena" replace />} />
 
         {can('operacion') && (
           <Route path="operacion" element={<Operations />}>

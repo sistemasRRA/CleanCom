@@ -244,6 +244,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | --- | --- | --- |
 | Sesión | `POST /auth/login`, `/auth/renovar`, `/auth/cerrar` | Ninguno |
 | Sesión | `POST /auth/cambiar-contrasena`, `GET /auth/yo` | Sesión, aunque falte cambiar la contraseña |
+| Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
 | Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` | Usuarios: View para leer, Edit para cambiar |
 | Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` | Usuarios |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |

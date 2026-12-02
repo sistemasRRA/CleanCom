@@ -13,6 +13,8 @@ public class User : IdentityUser<int>
     public bool MustChangePassword { get; set; } = true;
     public DateTimeOffset? LastAccess { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>Profile photo on the server disk (relative path of IFileStore); null without photo.</summary>
+    public string? PhotoPath { get; set; }
 }
 
 /// <summary>

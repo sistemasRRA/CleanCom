@@ -2,10 +2,9 @@ import { type FormEvent, useState } from 'react';
 import { useSession } from '../../../shared/session/Session';
 import { Logo } from '../../../shared/components/Brand';
 import { Field } from '../../../shared/components/Form';
-import { PageHeader } from '../../../shared/components/Page';
 
-/** Required after an initial or temporary password; also reachable from the menu. */
-export function ChangePassword({ required }: { required: boolean }) {
+/** The password form: alone after an initial or temporary password, or inside Mi perfil. */
+export function PasswordForm({ required = false }: { required?: boolean }) {
   const { user, changePassword, logout } = useSession();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -17,6 +16,7 @@ export function ChangePassword({ required }: { required: boolean }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setDone(false);
     if (next !== confirmation) {
       setError('La confirmación no coincide con la contraseña nueva.');
       return;
@@ -35,7 +35,7 @@ export function ChangePassword({ required }: { required: boolean }) {
     }
   }
 
-  const form = (
+  return (
     <form onSubmit={submit} className="auth-form">
       {required && (
         <div>
@@ -53,7 +53,7 @@ export function ChangePassword({ required }: { required: boolean }) {
         <input type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} required />
       </Field>
       {error && <div className="alert error">{error}</div>}
-      {done && !required && <div className="alert info">Contraseña actualizada.</div>}
+      {done && !required && <div className="alert success">Contraseña actualizada.</div>}
       <div className="actions">
         <button className="primary" disabled={busy}>
           {busy ? 'Guardando…' : 'Cambiar contraseña'}
@@ -66,23 +66,17 @@ export function ChangePassword({ required }: { required: boolean }) {
       </div>
     </form>
   );
+}
 
-  if (required) {
-    return (
-      <main className="auth">
-        <div className="card">
-          <div className="card__body">{form}</div>
-        </div>
-      </main>
-    );
-  }
-
+/** Required after an initial or temporary password, before anything else. */
+export function ChangePassword() {
   return (
-    <>
-      <PageHeader title="Mi contraseña" description="Mínimo 8 caracteres." />
-      <div className="card" style={{ maxWidth: 420 }}>
-        <div className="card__body">{form}</div>
+    <main className="auth">
+      <div className="card">
+        <div className="card__body">
+          <PasswordForm required />
+        </div>
       </div>
-    </>
+    </main>
   );
 }

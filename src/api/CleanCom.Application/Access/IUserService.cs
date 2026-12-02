@@ -12,4 +12,17 @@ public interface IUserService
 
     /// <summary>Full names by user id, to show who did something (histories).</summary>
     Task<IReadOnlyDictionary<int, string>> NamesAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
+
+    // ---- Mi perfil: always the signed-in user. ----
+    Task<ProfileDto> GetProfileAsync(int userId, CancellationToken ct);
+    Task<ProfileDto> UpdateProfileAsync(int userId, UpdateProfileRequest request, CancellationToken ct);
+
+    /// <summary>JPG, PNG or WebP of up to <see cref="ProfilePhoto.MaxBytes"/>; replaces the previous one.</summary>
+    Task<ProfileDto> SetPhotoAsync(int userId, Stream photo, long length, CancellationToken ct);
+
+    /// <summary>Takes the photo off the profile; the file stays on disk, like every other record.</summary>
+    Task<ProfileDto> RemovePhotoAsync(int userId, CancellationToken ct);
+
+    /// <summary>The photo file and its content type; null without photo.</summary>
+    Task<(Stream Content, string ContentType)?> OpenPhotoAsync(int userId, CancellationToken ct);
 }

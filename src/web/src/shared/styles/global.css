@@ -195,16 +195,17 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-siz
 .menu__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu__week { font-size: 11px; opacity: 0.8; }
 
-/* Who is signed in, with "Mi contraseña" and "Cerrar sesión" at hand. */
-.menu__user { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: rgb(255 255 255 / 6%); }
-.menu__avatar {
-  flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--brand-light); color: var(--navy); font-size: 13px; font-weight: 700; letter-spacing: 0.02em;
+/* Who is signed in: the card opens Mi perfil; "Cerrar sesión" at hand. */
+.menu__user { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 6%); }
+.menu .menu__profile {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 9px; color: inherit; text-decoration: none;
 }
+.menu .menu__profile:hover { background: rgb(255 255 255 / 8%); }
+.menu .menu__profile.active { background: rgb(127 163 214 / 24%); }
+.menu .menu__profile:focus-visible { outline: 2px solid var(--brand-light); outline-offset: -2px; }
 .menu__user-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .menu__user-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu__user-role { font-size: 11.5px; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu__user-actions { display: flex; gap: 2px; }
 .menu .menu__icon-button {
   display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
   border: none; border-radius: 8px; background: transparent; color: #c9d6ea;
@@ -232,8 +233,8 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-siz
   .menu-collapsed .menu__theme:hover::after,
   .menu-collapsed .menu__theme:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
   .menu-collapsed .menu__user { flex-direction: column; gap: 6px; padding: 6px 0; background: none; }
+  .menu-collapsed .menu .menu__profile { flex: none; padding: 4px; }
   .menu-collapsed .menu__user-text { display: none; }
-  .menu-collapsed .menu__user-actions { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu .menu__item { transition: none; }
@@ -591,3 +592,10 @@ dialog.confirm-popup[open] { animation: success-in 160ms ease-out; }
 button.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 button.danger-solid:hover:not(:disabled) { filter: brightness(0.92); }
 @media (prefers-reduced-motion: reduce) { dialog.confirm-popup[open] { animation: none; } }
+
+/* ---- User avatar: photo or initials in a circle ---- */
+.avatar {
+  flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: var(--brand-light); color: var(--navy); font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }

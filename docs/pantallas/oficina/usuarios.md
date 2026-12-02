@@ -47,6 +47,15 @@ Dos caminos, siempre ligados a la ficha del CRM:
 - El usuario inicial (`Seed:Admin`) se crea como SuperUser. En bases anteriores, si no hay ningún SuperUser, ese usuario pasa a SuperUser al arrancar el API.
 - Desde esta pantalla se asigna cualquier rol de oficina; los invitados se registran desde su app. Solo un usuario Chofer se liga a un operador.
 
+## Mi perfil
+
+Pantalla de cada usuario (`/mi-perfil`, sin permiso de pantalla: basta la sesión). Se abre con la tarjeta del usuario abajo del menú; la dirección anterior `/mi-contrasena` lleva aquí.
+
+- **Foto:** JPG, PNG o WebP. La web la recorta cuadrada al centro y la reduce a 512 px antes de subirla; el API acepta hasta 5 MB y revisa que de verdad sea imagen. Se guarda en el disco del servidor (`usuarios/{id}/`), nunca en SQL Server. Quitarla solo la desliga del perfil; el archivo se queda. La foto sale en el menú en lugar de las iniciales.
+- **Datos:** nombre completo, correo y teléfono. Usuario y rol se ven pero solo los cambia Administración en Usuarios.
+- **Contraseña:** contraseña actual, nueva (mínimo 8) y confirmación.
+- Endpoints: `GET /perfil`, `PUT /perfil`, `POST /perfil/foto` (multipart, campo `file`), `GET /perfil/foto`, `DELETE /perfil/foto`. `/auth/yo` trae `photoVersion`, que cambia con cada foto nueva para que el menú la recargue.
+
 ## Roles y permisos
 
 Pantalla propia del menú, en Administración (`/roles-y-permisos`, permiso `roles-y-permisos`). De inicio solo SuperUser la tiene; Administración no.

@@ -1,0 +1,12 @@
+/* ---- Mi perfil ---- */
+.perfil { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); align-items: start; }
+@media (max-width: 1100px) { .perfil { grid-template-columns: minmax(0, 1fr); } }
+.perfil h2 { font-size: 16px; }
+.perfil__datos { display: grid; gap: 20px; }
+.perfil__foto { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.perfil__foto .avatar { box-shadow: 0 0 0 4px var(--brand-soft); }
+.perfil__foto-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.perfil__foto-text strong { font-size: 18px; }
+.perfil__foto-text .actions { margin-top: 4px; }
+button.danger-link { color: var(--danger); }
+.perfil__form input:disabled { background: var(--surface-2); color: var(--text-muted); }

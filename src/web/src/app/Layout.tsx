@@ -7,12 +7,7 @@ import { Logo } from '../shared/components/Brand';
 import { Chevron, ThemeIcon } from './MenuIcons';
 import { AvisosOficinaBell } from '../features/avisos';
 import { ScreenIcon } from '../shared/components/ScreenIcon';
-
-/** "Iván Hernández" → "IH", for the user's circle in the menu. */
-function initials(name?: string) {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[1][0] : '')).toUpperCase() || '?';
-}
+import { UserAvatar } from '../shared/components/UserAvatar';
 
 const COLLAPSED_KEY = 'cleancom.menuCollapsed';
 
@@ -111,23 +106,23 @@ export function Layout() {
             </button>
           </div>
           <div className="menu__user">
-            <span className="menu__avatar" title={collapsed ? `${user?.fullName} · ${user?.roleName}` : undefined} aria-hidden="true">
-              {initials(user?.fullName)}
-            </span>
-            <span className="menu__user-text">
-              <span className="menu__user-name">{user?.fullName}</span>
-              <span className="menu__user-role">
-                {user?.roleName} · {user?.userName}
+            {/* The whole card opens Mi perfil: photo, data and password. */}
+            <NavLink
+              to="/mi-perfil"
+              className="menu__profile"
+              title={collapsed ? `Mi perfil · ${user?.fullName} · ${user?.roleName}` : 'Mi perfil'}
+            >
+              <UserAvatar size={34} />
+              <span className="menu__user-text">
+                <span className="menu__user-name">{user?.fullName}</span>
+                <span className="menu__user-role">
+                  {user?.roleName} · {user?.userName}
+                </span>
               </span>
-            </span>
-            <span className="menu__user-actions">
-              <NavLink to="/mi-contrasena" className="menu__icon-button" title="Mi contraseña" aria-label="Mi contraseña">
-                <ScreenIcon screen="mi-contrasena" size={17} />
-              </NavLink>
-              <button type="button" className="menu__icon-button" onClick={() => void logout()} title="Cerrar sesión" aria-label="Cerrar sesión">
-                <ScreenIcon screen="salir" size={17} />
-              </button>
-            </span>
+            </NavLink>
+            <button type="button" className="menu__icon-button" onClick={() => void logout()} title="Cerrar sesión" aria-label="Cerrar sesión">
+              <ScreenIcon screen="salir" size={17} />
+            </button>
           </div>
         </div>
       </nav>
