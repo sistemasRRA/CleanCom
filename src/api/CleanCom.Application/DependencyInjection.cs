@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<PedidoService>();
         services.AddScoped<PostalCodeService>();
         services.AddScoped<CrmService>();
+        services.AddScoped<CrmSnapshotService>();
         services.AddScoped<ChoferService>();
         services.AddScoped<FijaCalendar>();
         services.AddScoped<ParadaFijaService>();

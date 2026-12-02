@@ -195,6 +195,8 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 
 El estatus se recalcula cada noche y guarda el "por qué" en texto ("pide cada 7 días; su último servicio fue hace 9"). Oficina puede fijar un estatus manual.
 
+Cómo se guarda (en el API): cada invitado tiene su estatus calculado en `crm_snapshots`, con su frecuencia, último servicio, fecha "le toca", visita sugerida, zona y días de visita. La lista del CRM, sus conteos y "Llamar hoy" filtran, ordenan y paginan en SQL sobre eso. Un estatus guardado se vuelve a calcular antes de leer si es de otro día, o si después cambió el invitado, uno de sus pedidos o direcciones, las zonas o sus días de visita, las rutas o la configuración `Crm.*`. Un proceso corre al iniciar el API y cada noche a las 00:05 y los calcula todos, para que la primera consulta del día no espere. El estatus manual de oficina no se guarda ahí: se toma del invitado al leer, así que un cambio aplica de inmediato. La ficha calcula su invitado al momento.
+
 ### Lista "Llamar hoy"
 
 Invitados Le toca o En riesgo cuya ruta pasa mañana por su zona, excluyendo a quien tenga `ProximoContacto` futuro o haya pedido no ser contactado.

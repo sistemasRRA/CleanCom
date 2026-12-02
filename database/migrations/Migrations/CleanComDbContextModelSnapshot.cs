@@ -1655,6 +1655,91 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("contacts", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Crm.CrmSnapshot", b =>
+                {
+                    b.Property<int>("InvitadoId")
+                        .HasColumnType("int")
+                        .HasColumnName("invitado_id");
+
+                    b.Property<DateTimeOffset>("EvaluatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("evaluated_at");
+
+                    b.Property<DateOnly>("EvaluatedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("evaluated_on");
+
+                    b.Property<int?>("FrequencyDays")
+                        .HasColumnType("int")
+                        .HasColumnName("frequency_days");
+
+                    b.Property<DateOnly?>("LastService")
+                        .HasColumnType("date")
+                        .HasColumnName("last_service");
+
+                    b.Property<DateOnly?>("LeTocaDate")
+                        .HasColumnType("date")
+                        .HasColumnName("le_toca_date");
+
+                    b.Property<string>("Neighborhood")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("neighborhood");
+
+                    b.Property<DateOnly?>("NextRecoleccion")
+                        .HasColumnType("date")
+                        .HasColumnName("next_recoleccion");
+
+                    b.Property<string>("RutaCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("ruta_code");
+
+                    b.Property<int?>("RutaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_id");
+
+                    b.Property<int>("ServiceCount")
+                        .HasColumnType("int")
+                        .HasColumnName("service_count");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly?>("SuggestedVisit")
+                        .HasColumnType("date")
+                        .HasColumnName("suggested_visit");
+
+                    b.Property<int>("VisitDays")
+                        .HasColumnType("int")
+                        .HasColumnName("visit_days");
+
+                    b.Property<string>("Why")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("why");
+
+                    b.Property<string>("ZonaCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("zona_code");
+
+                    b.HasKey("InvitadoId")
+                        .HasName("pk_crm_snapshots");
+
+                    b.HasIndex("EvaluatedOn")
+                        .HasDatabaseName("ix_crm_snapshots_evaluated_on");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_crm_snapshots_status");
+
+                    b.ToTable("crm_snapshots", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Fleet.FleetAlertRule", b =>
                 {
                     b.Property<int>("Id")
@@ -5050,6 +5135,16 @@ namespace CleanCom.Migrations.Migrations
                         .HasConstraintName("fk_contacts_invitados_invitado_id");
 
                     b.Navigation("Invitado");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Crm.CrmSnapshot", b =>
+                {
+                    b.HasOne("CleanCom.Domain.People.Invitado", null)
+                        .WithOne()
+                        .HasForeignKey("CleanCom.Domain.Crm.CrmSnapshot", "InvitadoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_crm_snapshots_invitados_invitado_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Fleet.RecurringPayment", b =>

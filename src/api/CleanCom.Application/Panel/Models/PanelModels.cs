@@ -92,3 +92,10 @@ public record PanelLoadDto(IReadOnlyList<BoardRutaDto> Rutas, IReadOnlyList<Boar
 
 public record PanelVisitDto(int ParadaId, int? PedidoId, string RutaCode, string? Name, ParadaKind Kind, ParadaState State,
     DateTimeOffset ClosedAt, int Photos, bool Signed);
+
+/// <summary>Today's rutas for the office home: the same cards, indicators and pending tray as <see cref="PanelDto"/>.</summary>
+public record PanelSummaryDto(
+    string? NonWorkingReason,
+    PanelIndicatorsDto Indicators,
+    IReadOnlyList<PanelRutaDto> Rutas,
+    PanelPendingDto Pending);

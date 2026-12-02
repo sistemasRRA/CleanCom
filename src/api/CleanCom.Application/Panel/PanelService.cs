@@ -34,7 +34,44 @@ public class PanelService(
     {
         var today = clock.Today;
         var day = date ?? today;
-        var isToday = day == today;
+        var (plans, cards, indicators) = await RutasOfDayAsync(day, ct);
+
+        var board = await agenda.BoardAsync(today, LoadDays, ct);
+        var fleet = await unidades.ListAsync(false, ct);
+        return new PanelDto(
+            day, AgendaCalculator.Format(day), day == today, plans.NonWorkingReason,
+            await settings.GetTimeAsync(SettingKeys.RutaBaseDeparture, ct),
+            await settings.GetTimeAsync(day.DayOfWeek == DayOfWeek.Saturday ? SettingKeys.RutaMaxReturnTimeSaturday : SettingKeys.RutaMaxReturnTime, ct),
+            indicators,
+            await PendingAsync(today, ct),
+            fleet.WithPending,
+            cards,
+            new PanelLoadDto(board.Rutas, board.Days),
+            await LatestVisitsAsync(day, ct),
+            plans.BaseLat, plans.BaseLng,
+            await db.Operadores.AsNoTracking().Where(o => o.Active).OrderBy(o => o.Name)
+                .Select(o => new PanelChoiceDto(o.Id, o.Name, null)).ToListAsync(ct),
+            fleet.Unidades.Where(u => u.Active).Select(u => new PanelChoiceDto(u.Id, $"{u.Plate} · {u.Brand} {u.Model}",
+                u.Pending ? string.Join(" ", u.Alerts.Where(a => a.Level != FleetAlertLevel.PorVencer).Select(a => a.Message)) : null)).ToList());
+    }
+
+    /// <summary>
+    /// Today's rutas and pending tray only, for the office home: the same cards and counts as the Panel, without the
+    /// 7 days' load, the latest visits and the choices of chofer and unidad, which the home does not show.
+    /// </summary>
+    public async Task<PanelSummaryDto> SummaryAsync(CancellationToken ct)
+    {
+        var today = clock.Today;
+        var (plans, cards, indicators) = await RutasOfDayAsync(today, ct);
+        var pending = await PendingAsync(today, ct);
+        return new PanelSummaryDto(plans.NonWorkingReason, indicators, cards, pending);
+    }
+
+    /// <summary>A card per ruta of the day and the indicators that add them up.</summary>
+    private async Task<(RutasDiaDto Plans, IReadOnlyList<PanelRutaDto> Cards, PanelIndicatorsDto Indicators)> RutasOfDayAsync(
+        DateOnly day, CancellationToken ct)
+    {
+        var isToday = day == clock.Today;
         var plans = await rutas.DayAsync(day, ct);
         var tolerance = await settings.GetIntegerAsync(SettingKeys.ParadaArrivalToleranceMinutes, ct);
         var noSignal = await settings.GetIntegerAsync(SettingKeys.GpsNoSignalMinutes, ct);
@@ -112,24 +149,7 @@ public class PanelService(
             cards.Sum(c => c.Collected),
             PanelRules.Percent(onTime, arrivals),
             await db.Pedidos.CountAsync(p => p.Active && (p.Etapa == PedidoEtapa.EnPlanta || p.Etapa == PedidoEtapa.Listo), ct));
-
-        var board = await agenda.BoardAsync(today, LoadDays, ct);
-        var fleet = await unidades.ListAsync(false, ct);
-        return new PanelDto(
-            day, AgendaCalculator.Format(day), isToday, plans.NonWorkingReason,
-            await settings.GetTimeAsync(SettingKeys.RutaBaseDeparture, ct),
-            await settings.GetTimeAsync(day.DayOfWeek == DayOfWeek.Saturday ? SettingKeys.RutaMaxReturnTimeSaturday : SettingKeys.RutaMaxReturnTime, ct),
-            indicators,
-            await PendingAsync(today, ct),
-            fleet.WithPending,
-            cards,
-            new PanelLoadDto(board.Rutas, board.Days),
-            await LatestVisitsAsync(day, ct),
-            plans.BaseLat, plans.BaseLng,
-            await db.Operadores.AsNoTracking().Where(o => o.Active).OrderBy(o => o.Name)
-                .Select(o => new PanelChoiceDto(o.Id, o.Name, null)).ToListAsync(ct),
-            fleet.Unidades.Where(u => u.Active).Select(u => new PanelChoiceDto(u.Id, $"{u.Plate} · {u.Brand} {u.Model}",
-                u.Pending ? string.Join(" ", u.Alerts.Where(a => a.Level != FleetAlertLevel.PorVencer).Select(a => a.Message)) : null)).ToList());
+        return (plans, cards, indicators);
     }
 
     /// <summary>The pending tray, always as of today: these are things to fix now, whatever day is on screen.</summary>

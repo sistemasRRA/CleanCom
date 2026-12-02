@@ -272,6 +272,23 @@ internal class InvitadoConfig : IEntityTypeConfiguration<Invitado>
     }
 }
 
+internal class CrmSnapshotConfig : IEntityTypeConfiguration<CrmSnapshot>
+{
+    public void Configure(EntityTypeBuilder<CrmSnapshot> e)
+    {
+        e.ToTable("CrmSnapshots");
+        e.HasKey(x => x.InvitadoId);
+        e.Property(x => x.InvitadoId).ValueGeneratedNever();
+        e.HasOne<Invitado>().WithOne().HasForeignKey<CrmSnapshot>(x => x.InvitadoId).OnDelete(DeleteBehavior.Restrict);
+        e.Property(x => x.Why).HasMaxLength(500);
+        e.Property(x => x.RutaCode).HasMaxLength(10);
+        e.Property(x => x.ZonaCode).HasMaxLength(20);
+        e.Property(x => x.Neighborhood).HasMaxLength(150);
+        e.HasIndex(x => x.Status);
+        e.HasIndex(x => x.EvaluatedOn);
+    }
+}
+
 internal class AddressConfig : IEntityTypeConfiguration<Address>
 {
     public void Configure(EntityTypeBuilder<Address> e)

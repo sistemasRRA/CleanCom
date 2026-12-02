@@ -26,6 +26,9 @@ public class InicioTests(ApiFactory api)
         Assert.Equal(panel.GetProperty("fleetWithPending").GetInt32(), all.GetProperty("unidadesConPendientes").GetInt32());
         var bell = await admin.GetOkAsync("/avisos-oficina");
         Assert.Equal(bell.GetProperty("pending").GetInt32(), all.GetProperty("avisosSinAtender").GetInt32());
+        // The home counts "Llamar hoy" without evaluating every invitado: it must match the CRM's list.
+        var crm = await admin.GetOkAsync("/invitados/llamar-hoy?porPagina=1");
+        Assert.Equal(crm.GetProperty("callTodayCount").GetInt32(), all.GetProperty("llamarHoy").GetInt32());
 
         // Planta: Tickets en planta and Pedidos (view) only.
         await admin.PostOkAsync("/usuarios", new

@@ -26,6 +26,7 @@ Primera pantalla al entrar a la web de oficina: cómo va el día para el rol que
 
 - Cada número sale del mismo cálculo que la pantalla a la que lleva (Panel del día, agenda, campana, CRM, Unidades), para que nunca cuenten distinto.
 - El API no manda los bloques de pantallas que el rol no ve (llegan en `null`), así que el Inicio no muestra datos de más.
+- Se calcula ligero: del Panel del día solo las rutas de hoy y la bandeja de pendientes (sin la carga de 7 días, las últimas visitas ni la flota); de la campana y de "Llamar hoy" solo el conteo. "Llamar hoy" filtra en SQL a quienes podrían estar en la lista (sin "no contactar", sin fecha de contacto futura, y su zona se visita mañana o se mandó a llamar) y aplica la regla del CRM solo a esos. Con 2 rutas pasó de 84 consultas a 30.
 
 ## Endpoints
 
