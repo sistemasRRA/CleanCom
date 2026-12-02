@@ -1,0 +1,261 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+using CleanCom.IntegrationTests.Infrastructure;
+
+namespace CleanCom.IntegrationTests;
+
+/// <summary>
+/// The whole cycle of a service through the real endpoints, as the pilot will run it: the office registers the
+/// invitado and schedules the recolección with the agenda; on that day the chofer works it in the app; planta captures
+/// the ticket and marks it ready; the office schedules the entrega; on that day the chofer delivers it and closes the
+/// shift. Then the corte de caja, the CRM and Clientes y fuentes see it. The API's clock moves from day to day.
+/// </summary>
+[Collection("api")]
+public class EndToEndTests(ApiFactory api)
+{
+    private const string Code = "E2E";
+    private const string Fuente = "Prueba de punta a punta";
+    // Inside the zona of this test only (Centro), away from the shared scenario.
+    private const double Lat = 19.432;
+    private const double Lng = -99.133;
+
+    [Fact]
+    public async Task A_service_goes_from_the_agenda_to_the_entrega_and_reaches_caja_crm_and_fuentes()
+    {
+        try
+        {
+            await RunAsync();
+        }
+        finally
+        {
+            api.Clock.Reset();
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        // Day 0, in the evening: the office schedules (past the cortes, so the agenda offers a later day).
+        var today = DateOnly.FromDateTime(BusinessToday());
+        api.Clock.MoveTo(today, new TimeOnly(18, 0));
+        var admin = await api.AdminNowAsync();
+        var (rutaId, unidadId) = await RutaAsync(admin);
+        var lineaId = (await admin.GetOkAsync("/lineas-servicio")).EnumerateArray().First(l => l.GetProperty("active").GetBoolean()).GetProperty("id").GetInt32();
+
+        var invitado = await admin.PostOkAsync("/invitados", new
+        {
+            name = "Paula Punta a Punta",
+            whatsAppPhone = "5532000101",
+            otherPhone = (string?)null,
+            email = (string?)null,
+            type = "ClienteFinal",
+            howFoundUs = Fuente,
+            campaign = (string?)null,
+            notes = (string?)null,
+            receivesWhatsApp = true,
+            address = new
+            {
+                label = "Casa", street = "República de Uruguay", exteriorNumber = "45", interiorNumber = (string?)null, postalCode = "06000",
+                neighborhood = "Centro", borough = "Cuauhtémoc", references = (string?)null, lat = Lat, lng = Lng, zonaId = (int?)null,
+            },
+        });
+        var invitadoId = invitado.GetProperty("id").GetInt32();
+        var addressId = invitado.GetProperty("addresses")[0].GetProperty("id").GetInt32();
+
+        var availability = await admin.PostOkAsync("/agenda/disponibilidad", new { addressId, turno = "CualquierHora" });
+        Assert.False(availability.GetProperty("outOfCoverage").GetBoolean());
+        var recoleccionDay = DateOnly.Parse(availability.GetProperty("date").GetString()!);
+        Assert.True(recoleccionDay > today);
+        var scheduled = await admin.PostOkAsync("/agenda/agendar", new
+        {
+            invitadoId, addressId, turno = "CualquierHora", specificTime = (string?)null, priority = false, garmentsApprox = 6,
+            driverNotes = "Tocar en el 2.", lineaServicioIds = new[] { lineaId }, registeredAt = (string?)null, date = recoleccionDay.ToString("yyyy-MM-dd"),
+        });
+        var pedidoId = scheduled.GetProperty("pedidoId").GetInt32();
+        Assert.Equal("Agendado", await EtapaAsync(admin, pedidoId));
+
+        // Day of the recolección: the office assigns the unidad and the chofer works the visit.
+        api.Clock.MoveTo(recoleccionDay, new TimeOnly(8, 30));
+        admin = await api.AdminNowAsync();
+        await admin.PutOkAsync($"/rutas/{rutaId}/dias/{recoleccionDay:yyyy-MM-dd}/unidad", new { unidadId, confirm = true });
+        var chofer = await ChoferAsync();
+        var paradaId = await ParadaAsync(chofer, pedidoId, "Recoleccion");
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 30_010, localId = "e2e-inicio-1" });
+        await WorkVisitAsync(chofer, paradaId, signs: false, new { localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng });
+        Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
+
+        // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.
+        api.Clock.MoveTo(recoleccionDay, new TimeOnly(18, 0));
+        admin = await api.AdminNowAsync();
+        await admin.PostOkAsync("/planta/tickets", new { folio = "E2E-0001", pedidoId, lineaServicioId = lineaId, garments = 6, amount = 480m });
+        Assert.Equal("EnPlanta", await EtapaAsync(admin, pedidoId));
+        await admin.PostOkAsync("/planta/tickets/E2E-0001/listo");
+        Assert.Equal("Listo", await EtapaAsync(admin, pedidoId));
+
+        // The office schedules the entrega on the first day the agenda offers.
+        await admin.PostOkAsync($"/pedidos/{pedidoId}/programar-entrega", new { date = (string?)null, turno = "CualquierHora" });
+        var card = (await admin.GetOkAsync($"/pedidos/{pedidoId}")).GetProperty("card");
+        var entregaDay = DateOnly.Parse(card.GetProperty("entregaDate").GetString()!);
+        Assert.True(entregaDay > recoleccionDay);
+
+        // Day of the entrega: the chofer delivers with the signature and closes the shift declaring the cash.
+        api.Clock.MoveTo(entregaDay, new TimeOnly(8, 30));
+        admin = await api.AdminNowAsync();
+        await admin.PutOkAsync($"/rutas/{rutaId}/dias/{entregaDay:yyyy-MM-dd}/unidad", new { unidadId, confirm = true });
+        chofer = await ChoferAsync();
+        paradaId = await ParadaAsync(chofer, pedidoId, "Entrega");
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 30_070, localId = "e2e-inicio-2" });
+        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 280m, lat = Lat, lng = Lng });
+        Assert.Equal("Entregado", await EtapaAsync(admin, pedidoId));
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 30_120, declared = new[] { new { method = "Efectivo", amount = 280m } }, localId = "e2e-fin-2" });
+
+        // The invitado was told at every step, once each (prendas en proceso is off by default).
+        var avisos = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()
+            .Select(a => a.GetProperty("evento").GetString()).ToList();
+        Assert.Equal(["RecoleccionAgendada", "ChoferEnCamino", "RecoleccionRealizada", "EntregaConfirmada", "EntregaEnCamino", "Entregado"], EventOrder(avisos));
+
+        // Evidencias y caja: both visits done at the address, with their photo; the entrega signed.
+        var visitas = await admin.GetOkAsync($"/visitas?desde={recoleccionDay:yyyy-MM-dd}&hasta={entregaDay:yyyy-MM-dd}&ruta={rutaId}");
+        var rows = visitas.GetProperty("rows").EnumerateArray().ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, v =>
+        {
+            Assert.Equal("Realizada", v.GetProperty("state").GetString());
+            Assert.False(v.GetProperty("arrivedOutsideRadius").GetBoolean());
+            Assert.Single(v.GetProperty("photos").EnumerateArray());
+            Assert.Equal(pedidoId, v.GetProperty("pedidoId").GetInt32());
+        });
+        var entregaRow = rows.Single(v => v.GetProperty("kind").GetString() == "Entrega");
+        Assert.NotEqual(JsonValueKind.Null, entregaRow.GetProperty("signatureId").ValueKind);
+        Assert.Contains("E2E-0001", entregaRow.GetProperty("tickets").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(480m, visitas.GetProperty("totals").GetProperty("collected").GetDecimal());
+
+        // Caja: the corte of the day, with the cash recorded in the visit and declared at the end of the shift.
+        var corte = (await admin.GetOkAsync($"/cortes?fecha={entregaDay:yyyy-MM-dd}")).GetProperty("cortes").EnumerateArray()
+            .Single(c => c.GetProperty("rutaCode").GetString() == Code);
+        Assert.Equal("PorRevisar", corte.GetProperty("state").GetString());
+        var efectivo = corte.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("method").GetString() == "Efectivo");
+        Assert.Equal(0m, efectivo.GetProperty("vsRegistered").GetDecimal());
+
+        // Panel del día of the entrega: the ruta delivered its one entrega.
+        var panel = (await admin.GetOkAsync($"/panel?fecha={entregaDay:yyyy-MM-dd}")).GetProperty("rutas").EnumerateArray()
+            .Single(r => r.GetProperty("code").GetString() == Code);
+        Assert.Equal(1, panel.GetProperty("entregas").GetInt32());
+        Assert.Equal(1, panel.GetProperty("entregasPlanned").GetInt32());
+        Assert.Equal(280m, panel.GetProperty("collected").GetDecimal());
+
+        // KPIs: the pedido counts in each indicator of its day (the month of the recolección or of the entrega).
+        async Task<JsonElement[]> KpiAsync(string key, DateOnly day) =>
+            [.. (await admin.GetOkAsync($"/kpis/{key}/detalle?periodo=Mes&fecha={day:yyyy-MM-dd}")).GetProperty("rows").EnumerateArray()
+                .Where(r => r.GetProperty("pedidoId").ValueKind == JsonValueKind.Number && r.GetProperty("pedidoId").GetInt32() == pedidoId)];
+        Assert.Equal("Primer servicio", Assert.Single(await KpiAsync("clientes-nuevos", recoleccionDay)).GetProperty("text").GetString());
+        Assert.Equal("Recolección realizada", Assert.Single(await KpiAsync("recolecciones-por-ruta-dia", recoleccionDay)).GetProperty("text").GetString());
+        Assert.Equal("Cobrado en la recolección", Assert.Single(await KpiAsync("cobro-anticipado", recoleccionDay)).GetProperty("text").GetString());
+        Assert.Equal(480m, Assert.Single(await KpiAsync("facturacion-sin-convenios", recoleccionDay)).GetProperty("numerator").GetDecimal());
+        Assert.Equal(6m, Assert.Single(await KpiAsync("prendas-por-ticket", recoleccionDay)).GetProperty("numerator").GetDecimal());
+        Assert.Equal("Entrega con firma", Assert.Single(await KpiAsync("tickets-firmados", entregaDay)).GetProperty("text").GetString());
+        var conFoto = (await KpiAsync("visitas-con-foto", recoleccionDay)).Concat(await KpiAsync("visitas-con-foto", entregaDay))
+            .Select(r => r.ToString()).Distinct().Count();
+        Assert.Equal(2, conFoto);
+
+        // CRM: a new client with one service, the one of the recolección day.
+        var crm = await admin.GetOkAsync($"/invitados?q={Uri.EscapeDataString("Paula Punta")}");
+        var row = Assert.Single(crm.GetProperty("rows").EnumerateArray());
+        Assert.Equal("Nuevo", row.GetProperty("status").GetString());
+        Assert.Equal(1, row.GetProperty("serviceCount").GetInt32());
+        Assert.Equal(recoleccionDay.ToString("yyyy-MM-dd"), row.GetProperty("lastService").GetString());
+
+        // Clientes y fuentes: one new client from this source, with the sale of its ticket.
+        var fuentes = await admin.GetOkAsync($"/gerencia/clientes?periodo=Mes&fecha={recoleccionDay:yyyy-MM-dd}");
+        var fuente = fuentes.GetProperty("fuentes").EnumerateArray().Single(f => f.GetProperty("fuente").GetString() == Fuente);
+        Assert.Equal(1, fuente.GetProperty("nuevos").GetInt32());
+        Assert.Equal(480m, fuente.GetProperty("venta").GetDecimal());
+    }
+
+    /// <summary>En camino, llegué at the address, the photo (and the signature on an entrega), and the close.</summary>
+    private static async Task WorkVisitAsync(HttpClient chofer, int paradaId, bool signs, object close)
+    {
+        await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/en-camino", new { lat = 19.44, lng = -99.14, localId = $"e2e-camino-{paradaId}" });
+        await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/llegue", new { lat = Lat, lng = Lng, confirmOutsideRadius = false, localId = $"e2e-llegue-{paradaId}" });
+        await (await chofer.PostAsync("/chofer/evidencias", PhotoForm(paradaId))).ReadOkAsync();
+        if (signs)
+        {
+            await chofer.PostOkAsync("/chofer/evidencias/firma", new
+            {
+                paradaId, localId = $"e2e-firma-{paradaId}", width = 300.0, height = 150.0,
+                strokes = new[] { new[] { 10.0, 10.0, 120.0, 80.0, 200.0, 40.0 } }, takenAt = (string?)null,
+            });
+        }
+        await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/cerrar", close);
+    }
+
+    private static async Task<int> ParadaAsync(HttpClient chofer, int pedidoId, string kind)
+    {
+        var ruta = await chofer.GetOkAsync("/chofer/ruta");
+        return ruta.GetProperty("paradas").EnumerateArray()
+            .Single(p => p.TryGetProperty("pedidoId", out var id) && id.ValueKind == JsonValueKind.Number && id.GetInt32() == pedidoId
+                && p.GetProperty("kind").GetString() == kind)
+            .GetProperty("id").GetInt32();
+    }
+
+    private static async Task<string?> EtapaAsync(HttpClient admin, int pedidoId) =>
+        (await admin.GetOkAsync($"/pedidos/{pedidoId}")).GetProperty("card").GetProperty("etapa").GetString();
+
+    private async Task<HttpClient> ChoferAsync() =>
+        api.WithToken(await api.SignInOfficeAsync("chofer.e2e", "Chofer.Pruebas2026", "Chofer.Pruebas2026"));
+
+    /// <summary>Ruta E2E with its zona (Centro) visited every day, its chofer and a unidad.</summary>
+    private async Task<(int RutaId, int UnidadId)> RutaAsync(HttpClient admin)
+    {
+        var ruta = await admin.PostOkAsync("/rutas", new { code = Code, name = "Ruta punta a punta", color = "#00897b", cupoParadas = (int?)null, recoleccionGoal = (int?)null, maxReturnTime = (string?)null, maxReturnTimeSaturday = (string?)null, active = true });
+        var rutaId = ruta.GetProperty("id").GetInt32();
+        var zona = await admin.PostOkAsync("/zonas", new
+        {
+            code = "E2E1", rutaId, zonaNucleoId = (int?)null, active = true,
+            polygon = new[] { new { lat = 19.445, lng = -99.145 }, new { lat = 19.445, lng = -99.120 }, new { lat = 19.420, lng = -99.120 }, new { lat = 19.420, lng = -99.145 } },
+        });
+        await admin.PutOkAsync($"/zonas/{zona.GetProperty("id").GetInt32()}/dias", new { days = Enum.GetNames<DayOfWeek>() });
+        await admin.PostOkAsync("/usuarios", new
+        {
+            fullName = "Chofer Punta a Punta", userName = "chofer.e2e", email = (string?)null, phone = (string?)null, role = "Chofer",
+            initialPassword = "Chofer.Inicial2026", operadorId = (int?)null, createOperador = true, usualRutaId = rutaId,
+        });
+        await api.SignInOfficeAsync("chofer.e2e", "Chofer.Inicial2026", "Chofer.Pruebas2026");
+        var unidad = await admin.PostOkAsync("/unidades", new
+        {
+            plate = "NY9E2E1", brand = "Nissan", model = "NV200", year = 2023, garmentCapacity = (int?)null, km = 30_000,
+            serviceEveryKm = (int?)null, serviceEveryMonths = (int?)null, state = "Activa", notes = (string?)null,
+        });
+        return (rutaId, unidad.GetProperty("card").GetProperty("id").GetInt32());
+    }
+
+    /// <summary>A 1×1 PNG taken at the address.</summary>
+    private static MultipartFormDataContent PhotoForm(int paradaId)
+    {
+        var png = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+        png.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        return new MultipartFormDataContent
+        {
+            { new StringContent(paradaId.ToString()), "ParadaId" },
+            { new StringContent($"e2e-foto-{paradaId}"), "LocalId" },
+            { new StringContent(Lat.ToString(System.Globalization.CultureInfo.InvariantCulture)), "Lat" },
+            { new StringContent(Lng.ToString(System.Globalization.CultureInfo.InvariantCulture)), "Lng" },
+            { png, "File", "visita.png" },
+        };
+    }
+
+    /// <summary>The events in the order the steps happen, to compare with the expected list.</summary>
+    private static List<string?> EventOrder(IEnumerable<string?> events)
+    {
+        string[] order = ["RecoleccionAgendada", "ChoferEnCamino", "RecoleccionRealizada", "EntregaConfirmada", "EntregaEnCamino", "Entregado"];
+        return events.OrderBy(e => Array.IndexOf(order, e)).ToList();
+    }
+
+    private static DateTime BusinessToday() =>
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "America/Mexico_City").Date;
+}
+
+file static class JsonArray
+{
+    public static JsonElement First(this JsonElement.ArrayEnumerator items, Func<JsonElement, bool> predicate) => Enumerable.First(items, predicate);
+}
