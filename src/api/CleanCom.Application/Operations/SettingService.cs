@@ -1,4 +1,5 @@
 using CleanCom.Application.Common;
+using CleanCom.Domain.Catalogs;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Time;
@@ -72,16 +73,27 @@ public class SettingService(
         };
         db.Settings.Add(row);
         await db.SaveChangesAsync(ct);
+        cache = null;
         return ToHistory(row);
     }
 
     public async Task<string> GetAsync(string key, int? rutaId, CancellationToken ct)
     {
-        var history = await db.Settings.AsNoTracking().Where(s => s.Key == key).ToListAsync(ct);
-        var ruta = rutaId is null ? null : await db.Rutas.AsNoTracking().FirstOrDefaultAsync(r => r.Id == rutaId, ct)
-            ?? throw new NotFoundException($"La ruta {rutaId} no existe.");
-        return SettingResolver.Resolve(history, key, clock.UtcNow, ruta);
+        // The service lives for one request (scoped): the table and the rutas are read once, not once per value.
+        // A screen reads dozens of values (cortes, cupos, metas per ruta), and each query is a round trip.
+        cache ??= (await db.Settings.AsNoTracking().ToListAsync(ct)).ToLookup(s => s.Key);
+        Ruta? ruta = null;
+        if (rutaId is { } id)
+        {
+            rutas ??= await db.Rutas.AsNoTracking().ToDictionaryAsync(r => r.Id, ct);
+            ruta = rutas.GetValueOrDefault(id) ?? throw new NotFoundException($"La ruta {rutaId} no existe.");
+        }
+        return SettingResolver.Resolve(cache[key], key, clock.UtcNow, ruta);
     }
+
+    private ILookup<string, Setting>? cache;
+
+    private Dictionary<int, Ruta>? rutas;
 
     private static SettingHistoryDto ToHistory(Setting s) =>
         new(s.Id, s.Key, s.Value, s.EffectiveFrom, s.CreatedAt, s.CreatedBy, s.Note);

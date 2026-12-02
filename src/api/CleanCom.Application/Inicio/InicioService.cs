@@ -35,10 +35,11 @@ public class InicioService(
         bool Sees(params string[] screens) => screens.Any(s => Permissions.Allows(permissions, s, AccessLevel.View));
         var today = clock.Today;
 
+        // Only the Panel's rutas and pending tray (not its 7 days' load, latest visits or fleet).
+        var day = Sees(Screens.PanelDelDia, Screens.Rutas) ? await panel.SummaryAsync(ct) : null;
         InicioOperacionDto? operacion = null;
-        if (Sees(Screens.PanelDelDia, Screens.Rutas))
+        if (day is not null)
         {
-            var day = await panel.GetAsync(today, ct);
             var i = day.Indicators;
             operacion = new InicioOperacionDto(
                 day.Rutas.Count(r => r.Paradas > 0),
@@ -58,8 +59,16 @@ public class InicioService(
                 .ToList();
         }
 
-        var nonWorking = await db.NonWorkingDays.AsNoTracking()
-            .Where(d => d.Active && d.Date == today).Select(d => d.Reason).FirstOrDefaultAsync(ct);
+        // What the Panel's summary already brings is not asked again.
+        var nonWorking = day is not null
+            ? day.NonWorkingReason
+            : await db.NonWorkingDays.AsNoTracking().Where(d => d.Active && d.Date == today).Select(d => d.Reason).FirstOrDefaultAsync(ct);
+        int? inPlanta = null;
+        if (Sees(Screens.Pedidos, Screens.TicketsEnPlanta))
+        {
+            inPlanta = day?.Indicators.InPlanta
+                ?? await db.Pedidos.CountAsync(p => p.Active && (p.Etapa == PedidoEtapa.EnPlanta || p.Etapa == PedidoEtapa.Listo), ct);
+        }
 
         return new InicioDto(
             today,
@@ -67,11 +76,9 @@ public class InicioService(
             nonWorking,
             operacion,
             cupo,
-            avisosScope is { } scope ? (await avisos.OficinaListAsync(scope, ct)).Pending : null,
-            Sees(Screens.ClientesCrm) ? (await crm.ListAsync(true, null, null, null, ct, 1, 1)).CallTodayCount : null,
+            avisosScope is { } scope ? await avisos.OficinaPendingCountAsync(scope, ct) : null,
+            Sees(Screens.ClientesCrm) ? await crm.CallTodayCountAsync(ct) : null,
             Sees(Screens.Unidades) ? (await unidades.ListAsync(false, ct)).WithPending : null,
-            Sees(Screens.Pedidos, Screens.TicketsEnPlanta)
-                ? await db.Pedidos.CountAsync(p => p.Active && (p.Etapa == PedidoEtapa.EnPlanta || p.Etapa == PedidoEtapa.Listo), ct)
-                : null);
+            inPlanta);
     }
 }

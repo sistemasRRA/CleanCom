@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using CleanCom.Application.Common;
 using CleanCom.Application.Invitados;
 using CleanCom.Application.Operations;
@@ -41,13 +42,7 @@ public class CrmService(
     {
         var today = clock.Today;
         var all = await EvaluateAsync(null, ct);
-        var nonWorkingTomorrow = await db.NonWorkingDays.AnyAsync(d => d.Active && d.Date == today.AddDays(1), ct);
-        // Le toca or en riesgo whose ruta comes tomorrow, or sent to reactivation from Clientes y fuentes.
-        bool InCallToday(Row r) =>
-            !r.Dto.DoNotContact && r.Dto.Type != InvitadoType.TiendaInterna
-            && (r.Dto.NextContactOn is null || r.Dto.NextContactOn <= today)
-            && ((CallStatuses.Contains(r.Dto.Status) && !nonWorkingTomorrow && r.VisitDays.Contains(today.AddDays(1).DayOfWeek))
-                || (r.CallRequestedOn is { } requested && requested <= today));
+        var InCallToday = await CallTodayRuleAsync(today, ct);
 
         var counted = all.Where(r => r.Dto.Type != InvitadoType.TiendaInterna).ToList();
         var counts = Enum.GetValues<CrmStatus>().Select(s => new CrmStatusCountDto(s, counted.Count(r => r.Dto.Status == s))).ToList();
@@ -74,6 +69,39 @@ public class CrmService(
         return new CrmListDto(today, counted.Count, all.Count(InCallToday), counts, pageRows, rows.Count, currentPage, size);
     }
 
+    /// <summary>
+    /// How many are in "Llamar hoy" (the office home), with the same rule as the list but without evaluating every
+    /// invitado: SQL keeps only who could be in it (not "do not contact", no future contact date, and their zona is
+    /// visited tomorrow or they were sent to call), and the rule runs on those.
+    /// </summary>
+    public async Task<int> CallTodayCountAsync(CancellationToken ct)
+    {
+        var today = clock.Today;
+        var tomorrow = today.AddDays(1);
+        var visitTomorrow = tomorrow.DayOfWeek;
+        var working = !await db.NonWorkingDays.AnyAsync(d => d.Active && d.Date == tomorrow, ct);
+        var candidates = await EvaluateAsync(i =>
+            !i.DoNotContact && i.Type != InvitadoType.TiendaInterna
+            && (i.NextContactOn == null || i.NextContactOn <= today)
+            && ((i.CallRequestedOn != null && i.CallRequestedOn <= today)
+                || (working && i.Addresses.Any(d => d.Active && d.Zona != null
+                    && (d.Zona.VisitDays.Any(v => v.Active && v.DayOfWeek == visitTomorrow)
+                        || (d.Zona.ZonaNucleo != null && d.Zona.ZonaNucleo.VisitDays.Any(v => v.Active && v.DayOfWeek == visitTomorrow)))))), ct);
+        var inCallToday = await CallTodayRuleAsync(today, ct);
+        return candidates.Count(inCallToday);
+    }
+
+    /// <summary>Le toca or en riesgo whose ruta comes tomorrow, or sent to reactivation from Clientes y fuentes.</summary>
+    private async Task<Func<Row, bool>> CallTodayRuleAsync(DateOnly today, CancellationToken ct)
+    {
+        var nonWorkingTomorrow = await db.NonWorkingDays.AnyAsync(d => d.Active && d.Date == today.AddDays(1), ct);
+        return r =>
+            !r.Dto.DoNotContact && r.Dto.Type != InvitadoType.TiendaInterna
+            && (r.Dto.NextContactOn is null || r.Dto.NextContactOn <= today)
+            && ((CallStatuses.Contains(r.Dto.Status) && !nonWorkingTomorrow && r.VisitDays.Contains(today.AddDays(1).DayOfWeek))
+                || (r.CallRequestedOn is { } requested && requested <= today));
+    }
+
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 200;
 
@@ -90,7 +118,7 @@ public class CrmService(
     {
         var invitado = await db.Invitados.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id && i.Active, ct)
             ?? throw new NotFoundException($"El invitado {id} no existe.");
-        var row = (await EvaluateAsync(id, ct)).Single();
+        var row = (await EvaluateAsync(i => i.Id == id, ct)).Single();
         var contacts = await db.Contacts.AsNoTracking()
             .Where(c => c.InvitadoId == id && c.Active)
             .OrderByDescending(c => c.ContactedAt)
@@ -163,8 +191,8 @@ public class CrmService(
 
     private sealed record Row(CrmRowDto Dto, int? RutaId, IReadOnlyCollection<DayOfWeek> VisitDays, DateOnly? CallRequestedOn);
 
-    /// <summary>Evaluates every active invitado, or one.</summary>
-    private async Task<IReadOnlyList<Row>> EvaluateAsync(int? onlyId, CancellationToken ct)
+    /// <summary>Evaluates every active invitado, or only those of <paramref name="filter"/> (translated to SQL).</summary>
+    private async Task<IReadOnlyList<Row>> EvaluateAsync(Expression<Func<Invitado, bool>>? filter, CancellationToken ct)
     {
         var today = clock.Today;
         var thresholds = new CrmThresholds(
@@ -172,8 +200,12 @@ public class CrmService(
             await settings.GetIntegerAsync(SettingKeys.CrmInactiveDays, ct),
             await settings.GetDecimalAsync(SettingKeys.CrmAtRiskFactor, ct));
 
-        var people = await db.Invitados.AsNoTracking()
-            .Where(i => i.Active && (onlyId == null || i.Id == onlyId))
+        var invitadosQuery = db.Invitados.AsNoTracking().Where(i => i.Active);
+        if (filter is not null)
+        {
+            invitadosQuery = invitadosQuery.Where(filter);
+        }
+        var people = await invitadosQuery
             .Select(i => new
             {
                 i.Id,
@@ -199,8 +231,14 @@ public class CrmService(
             .Include(z => z.ZonaNucleo!).ThenInclude(n => n.VisitDays)
             .ToDictionaryAsync(z => z.Id, ct);
 
-        var services = await db.Pedidos.AsNoTracking()
-            .Where(p => p.Active && p.Etapa != PedidoEtapa.Cancelado && (onlyId == null || p.InvitadoId == onlyId))
+        // Only the pedidos of the evaluated invitados (one parameter: EF sends the ids as JSON, whatever their number).
+        var ids = people.Select(p => p.Id).ToList();
+        var pedidosQuery = db.Pedidos.AsNoTracking().Where(p => p.Active && p.Etapa != PedidoEtapa.Cancelado);
+        if (filter is not null)
+        {
+            pedidosQuery = pedidosQuery.Where(p => ids.Contains(p.InvitadoId));
+        }
+        var services = await pedidosQuery
             .Select(p => new { p.InvitadoId, p.RecoleccionDate })
             .ToListAsync(ct);
         var byInvitado = services.ToLookup(s => s.InvitadoId, s => s.RecoleccionDate);

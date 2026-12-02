@@ -144,6 +144,10 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         return new AvisosOficinaDto(rows.Count(a => a.AttendedAt is null), rows);
     }
 
+    /// <summary>The bell's count (notices not attended that the user sees), without loading them.</summary>
+    public Task<int> OficinaPendingCountAsync(AvisosOficinaScope scope, CancellationToken ct) =>
+        db.AvisosOficina.CountAsync(a => a.AttendedAt == null && (a.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados), ct);
+
     public async Task<AvisosOficinaDto> AttendAsync(int id, AvisosOficinaScope scope, CancellationToken ct)
     {
         var aviso = await db.AvisosOficina.FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new NotFoundException("El aviso no existe.");
