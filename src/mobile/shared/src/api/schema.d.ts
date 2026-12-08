@@ -7843,7 +7843,7 @@ export interface components {
             attendedAt: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */

@@ -1,4 +1,5 @@
 using CleanCom.Application.Crm;
+using CleanCom.Application.Fleet;
 using CleanCom.Application.Kpis;
 using CleanCom.Application.ParadasFijas;
 using Hangfire;
@@ -35,6 +36,21 @@ public class ParadasFijasJob(ParadaFijaService fijas, ILogger<ParadasFijasJob> l
     {
         var result = await fijas.GenerateAheadAsync(ct);
         logger.LogInformation("Paradas fijas: {Message}", result.Message);
+    }
+}
+
+/// <summary>
+/// The fleet notices whose day is today (verificación, seguro, tarjeta, recurring payments, service) go to the office
+/// bell (docs/03-reglas-de-negocio.md, Flota). A second run the same day adds nothing.
+/// </summary>
+[AutomaticRetry(Attempts = 3)]
+[DisableConcurrentExecution(timeoutInSeconds: 600)]
+public class AvisosFlotaJob(UnidadService unidades, ILogger<AvisosFlotaJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var added = await unidades.NotifyDueTodayAsync(ct);
+        logger.LogInformation("Fleet notices: {Count} added to the office bell", added);
     }
 }
 

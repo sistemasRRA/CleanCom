@@ -21,13 +21,15 @@ public static class RecurringJobs
 {
     public const string CrmStatus = "estatus-crm";
     public const string ParadasFijas = "paradas-fijas";
+    public const string AvisosFlota = "avisos-flota";
     public const string Kpis = "kpis";
 
-    /// <summary>In the order they run. The CRM and the paradas fijas also run when the API starts.</summary>
+    /// <summary>In the order they run. All but the KPIs also run when the API starts.</summary>
     public static readonly IReadOnlyList<RecurringJobDefinition> All =
     [
         new(CrmStatus, "Estatus del CRM", "Calcula el estatus de cada invitado para el día que empieza.", new(0, 5), true, typeof(CrmStatusJob)),
         new(ParadasFijas, "Paradas fijas", "Genera las paradas fijas de los próximos días.", new(0, 15), true, typeof(ParadasFijasJob)),
+        new(AvisosFlota, "Avisos de flota", "Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy.", new(0, 30), true, typeof(AvisosFlotaJob)),
         new(Kpis, "KPIs", "Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos.", new(1, 0), false, typeof(KpisJob)),
     ];
 

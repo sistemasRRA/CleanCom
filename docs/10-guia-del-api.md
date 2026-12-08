@@ -30,7 +30,7 @@ src/api/
 ├── CleanCom.Application/      Servicios (casos de uso), modelos de entrada y salida, validadores
 ├── CleanCom.Domain/           Entidades (tablas) y reglas puras, sin base de datos ni HTTP
 ├── CleanCom.Infrastructure/   EF Core, SQL Server, Identity, JWT, reloj; después Google, WhatsApp, POS
-├── CleanCom.Jobs/             Procesos nocturnos de Hangfire (estatus del CRM, paradas fijas, KPIs) y envío de avisos
+├── CleanCom.Jobs/             Procesos nocturnos de Hangfire (estatus del CRM, paradas fijas, avisos de flota, KPIs) y envío de avisos
 ├── CleanCom.Tests/            Pruebas unitarias xUnit (reglas)
 └── CleanCom.IntegrationTests/ Pruebas de integración: el API completo sobre SQL Server real
 database/migrations/           Migraciones de EF Core (proyecto CleanCom.Migrations)

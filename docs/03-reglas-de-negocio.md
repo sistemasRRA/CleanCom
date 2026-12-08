@@ -309,7 +309,7 @@ Cómo funciona (semana 6, modo de prueba):
 4. **Bandeja de salida:** el aviso se registra con el texto ya armado en la misma operación que lo dispara y un proceso lo envía cada 10 segundos; un proveedor lento nunca frena al chofer ni a oficina.
 5. **Repetidos:** el mismo aviso del mismo pedido con los mismos datos dentro de 10 minutos no se repite (doble clic, reenvío). Una fecha distinta sí avisa.
 6. **Modo de prueba** (sin cuenta de Meta ni proyecto de Expo): el WhatsApp queda "Por mandar a mano" con el botón "Abrir WhatsApp" (texto escrito) y "Ya lo mandé"; el push queda "Simulado". Al conectar Meta o Expo cambia solo el remitente. Si un envío real de WhatsApp falla, también queda para mandar a mano.
-7. **Avisos a oficina (campana):** cuando el invitado pide un servicio, cambia el día o cancela desde la app, aparece en la campana del menú para quien ve Agendar, Pedidos o Clientes (CRM). Cuando el chofer reporta una falla de la unidad desde la app, aparece para quien ve Unidades, Rutas o Panel del día, con su gravedad, la unidad, la ruta y quién la reportó. Cada quien ve solo los suyos y cualquiera lo marca como atendido para todos.
+7. **Avisos a oficina (campana):** cuando el invitado pide un servicio, cambia el día o cancela desde la app, aparece en la campana del menú para quien ve Agendar, Pedidos o Clientes (CRM). Cuando el chofer reporta una falla de la unidad desde la app, aparece para quien ve Unidades, Rutas o Panel del día, con su gravedad, la unidad, la ruta y quién la reportó. Los vencimientos, pagos y servicios de las unidades llegan igual, cada noche (ver [Flota](#flota), punto 9). Cada quien ve solo los suyos y cualquiera lo marca como atendido para todos.
 
 ## KPIs
 
@@ -422,6 +422,11 @@ Cómo se calcula (semana 5, en el API):
 6. **Recordatorio:** pasada la fecha, el aviso se repite cada 7 días hasta que se registra algo. El servicio vencido por kilometraje (sin fecha) se recuerda los lunes.
 7. **Gasto del año y costo por km:** suma de los montos de la bitácora del año, entre los kilómetros recorridos en el año (del primer kilometraje registrado del año al actual).
 8. **Asignar una unidad a una ruta** fuera de servicio, con falla abierta o con seguro, tarjeta o verificación vencidos pide confirmar. Una unidad no puede estar en dos rutas el mismo día.
+9. **Aviso en la campana (hecho, proceso "Avisos de flota"):** cada noche a las 00:30 (y al arrancar el API) se revisa cada unidad activa. Cada fecha que avisa hoy según los puntos 2 a 6 manda un aviso a la campana del menú, solo si su regla tiene el canal Web. El aviso lleva la placa y el mensaje de la tarjeta. Ejemplos: "Seguro vence el lun 14 dic (en 7 días)." o "Tenencia: pago el vie 11 dic (en 3 días).". Lo ven quienes ven Unidades, Rutas o Panel del día, y cualquiera lo marca como atendido para todos.
+   - Correr el proceso otra vez el mismo día no repite avisos.
+   - Una fecha sin registro (sin seguro capturado, sin servicio) se ve en la tarjeta pero no avisa, porque no tiene día de aviso.
+   - Ejemplo: seguro que vence el 20 de diciembre, con regla "30,7,0" y canal Web → avisos el 20 de noviembre, el 13 y el 20 de diciembre. Si pasa la fecha sin registrar la renovación, se repite el 27 de diciembre, el 3 de enero, y así cada 7 días.
+   - Destinatarios de la regla: la campana no se filtra por ellos (la ve quien tiene las pantallas de flota); sirven para el correo, que llega con las notificaciones.
 
 ## Bitácora de cambios
 

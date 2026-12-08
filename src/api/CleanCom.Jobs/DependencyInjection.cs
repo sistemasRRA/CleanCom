@@ -9,6 +9,7 @@ public static class DependencyInjection
     {
         services.AddScoped<CrmStatusJob>();
         services.AddScoped<ParadasFijasJob>();
+        services.AddScoped<AvisosFlotaJob>();
         services.AddScoped<KpisJob>();
         return services;
     }

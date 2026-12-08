@@ -11,7 +11,7 @@ Cómo está organizado el código, el recorrido de una petición, la diferencia 
 | `CleanCom.Domain` | Entidades y reglas puras: configuración, catálogos, zonas, permisos, hora de negocio, geografía |
 | `CleanCom.Application` | Casos de uso, DTOs y validaciones (FluentValidation) |
 | `CleanCom.Infrastructure` | EF Core + SQL Server (`geography`, nombres en `snake_case`), Identity, JWT, auditoría, reloj |
-| `CleanCom.Jobs` | Procesos nocturnos en Hangfire: estatus del CRM (00:05), paradas fijas (00:15) y KPIs (1:00). El envío de avisos (cada 10 s) es un servicio aparte. `Jobs__Run=false` apaga los procesos en esa instancia del API (pruebas de integración) |
+| `CleanCom.Jobs` | Procesos nocturnos en Hangfire: estatus del CRM (00:05), paradas fijas (00:15), avisos de flota (00:30) y KPIs (1:00). El envío de avisos (cada 10 s) es un servicio aparte. `Jobs__Run=false` apaga los procesos en esa instancia del API (pruebas de integración) |
 | `CleanCom.Api` | Controladores (`Controllers/`), autorización por pantalla, errores, OpenAPI y Swagger UI |
 | `CleanCom.Tests` | Pruebas unitarias (xUnit) de las reglas de `docs/03-reglas-de-negocio.md` |
 | `CleanCom.IntegrationTests` | Pruebas de integración: el API completo (`WebApplicationFactory`) sobre SQL Server real, con flujos de punta a punta |
