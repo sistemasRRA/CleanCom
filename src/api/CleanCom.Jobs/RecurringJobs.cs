@@ -1,0 +1,59 @@
+using CleanCom.Domain.Time;
+using Hangfire;
+using Hangfire.Common;
+using Microsoft.Extensions.Hosting;
+
+namespace CleanCom.Jobs;
+
+/// <summary>
+/// A nightly job: its id in Hangfire, what the office sees, when it runs (Mexico City time) and the class whose
+/// <c>RunAsync(CancellationToken)</c> runs.
+/// </summary>
+public sealed record RecurringJobDefinition(string Id, string Name, string Description, TimeOnly RunAt, bool RunOnStart, Type JobType)
+{
+    public string Schedule => $"Todos los días a las {RunAt:HH\\:mm}";
+
+    /// <summary>The call Hangfire stores; it replaces the token with the server's.</summary>
+    public Job Call() => new(JobType, JobType.GetMethod("RunAsync")!, CancellationToken.None);
+}
+
+public static class RecurringJobs
+{
+    public const string CrmStatus = "estatus-crm";
+    public const string ParadasFijas = "paradas-fijas";
+    public const string Kpis = "kpis";
+
+    /// <summary>In the order they run. The CRM and the paradas fijas also run when the API starts.</summary>
+    public static readonly IReadOnlyList<RecurringJobDefinition> All =
+    [
+        new(CrmStatus, "Estatus del CRM", "Calcula el estatus de cada invitado para el día que empieza.", new(0, 5), true, typeof(CrmStatusJob)),
+        new(ParadasFijas, "Paradas fijas", "Genera las paradas fijas de los próximos días.", new(0, 15), true, typeof(ParadasFijasJob)),
+        new(Kpis, "KPIs", "Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos.", new(1, 0), false, typeof(KpisJob)),
+    ];
+
+    public static RecurringJobDefinition? Find(string id) => All.FirstOrDefault(j => j.Id == id);
+}
+
+/// <summary>
+/// On start: registers (or updates) the nightly jobs in Hangfire and queues once the ones that also run on start, as
+/// the API did before Hangfire. Only where jobs run (Jobs:Run), never in the integration tests.
+/// </summary>
+public sealed class RecurringJobsSetup(IRecurringJobManager recurring) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        var options = new RecurringJobOptions { TimeZone = BusinessTime.TimeZone };
+        foreach (var job in RecurringJobs.All)
+        {
+            recurring.AddOrUpdate(job.Id, job.Call(), Cron.Daily(job.RunAt.Hour, job.RunAt.Minute), options);
+            if (job.RunOnStart)
+            {
+                // As a run of the recurring job, so Usuarios › Procesos shows it as its last run.
+                recurring.Trigger(job.Id);
+            }
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

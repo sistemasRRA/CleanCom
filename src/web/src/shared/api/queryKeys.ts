@@ -29,4 +29,6 @@ export const keys = {
   profilePhoto: (version: string | null) => ['perfil', 'foto', version] as const,
   /** The office home's numbers (GET /inicio). */
   inicio: ['inicio'] as const,
+  /** The nightly jobs of Usuarios › Procesos. */
+  procesos: ['procesos'] as const,
 };

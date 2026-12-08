@@ -5,7 +5,7 @@ using CleanCom.Application.Common;
 using CleanCom.Application;
 using CleanCom.Infrastructure;
 using CleanCom.Infrastructure.Persistence;
-using CleanCom.Jobs;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 using Serilog;
@@ -23,7 +23,7 @@ try
 
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
-    builder.Services.AddJobs();
+    builder.Services.AddBackgroundJobs(builder.Configuration);
     builder.Services.AddSecurity();
     builder.Services.AddRateLimits();
     builder.Services.AddSignalR().AddJsonProtocol(o =>
@@ -110,6 +110,7 @@ try
     app.MapControllers();
     app.MapHealthChecks("/health").AllowAnonymous();
     app.MapHub<OperacionHub>(OperacionHub.Path);
+    app.MapProcesosDashboard();
 
     await app.Services.SeedAdministratorAsync(app.Configuration);
     await app.Services.SeedCatalogsAsync();

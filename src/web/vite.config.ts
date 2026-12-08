@@ -30,6 +30,11 @@ export default defineConfig({
         // SignalR (/api/hubs/...) uses WebSockets.
         ws: true,
       },
+      // The dashboard of Usuarios › Procesos: its link goes through /api and redirects to /hangfire, without prefix.
+      '/hangfire': {
+        target: 'http://localhost:5111',
+        changeOrigin: true,
+      },
     },
   },
 });

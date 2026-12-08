@@ -1,0 +1,54 @@
+using CleanCom.Application.Crm;
+using CleanCom.Application.Kpis;
+using CleanCom.Application.ParadasFijas;
+using Hangfire;
+using Microsoft.Extensions.Logging;
+
+namespace CleanCom.Jobs;
+
+// The nightly jobs run in Hangfire (stored in SQL Server, schema "hangfire"): a failure is retried and every run, with
+// its error, is seen in Usuarios › Procesos and in the dashboard. Hangfire creates each job in its own scope.
+// DisableConcurrentExecution: the run on start and the nightly one never overlap (the API may also restart mid-run).
+
+/// <summary>
+/// Evaluates the CRM status of every invitado for the new day (docs/03-reglas-de-negocio.md, CRM), so the first one to
+/// open the CRM or the home does not wait for it. The CRM also evaluates on read whatever is stale, so a missed run only
+/// makes that first read slower.
+/// </summary>
+[AutomaticRetry(Attempts = 3)]
+[DisableConcurrentExecution(timeoutInSeconds: 600)]
+public class CrmStatusJob(CrmSnapshotService crm, ILogger<CrmStatusJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var evaluated = await crm.RefreshAsync(null, ct);
+        logger.LogInformation("CRM status: {Count} invitados evaluated", evaluated);
+    }
+}
+
+/// <summary>Generates the paradas fijas for the days ahead (Fijas.DiasAnticipacion). Idempotent: a second run creates nothing.</summary>
+[AutomaticRetry(Attempts = 3)]
+[DisableConcurrentExecution(timeoutInSeconds: 600)]
+public class ParadasFijasJob(ParadaFijaService fijas, ILogger<ParadasFijasJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var result = await fijas.GenerateAheadAsync(ct);
+        logger.LogInformation("Paradas fijas: {Message}", result.Message);
+    }
+}
+
+/// <summary>
+/// Calculates and saves the KPIs of the open week, month and quarter (and the ones before), after the day's operations
+/// closed. The KPIs screen calculates whatever is missing, so a missed run only makes it slower.
+/// </summary>
+[AutomaticRetry(Attempts = 3)]
+[DisableConcurrentExecution(timeoutInSeconds: 1800)]
+public class KpisJob(KpiService kpis, ILogger<KpisJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var periods = await kpis.RecalculateOpenAsync(ct);
+        logger.LogInformation("KPIs: {Periods} periods calculated", periods);
+    }
+}

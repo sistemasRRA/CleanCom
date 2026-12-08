@@ -7,7 +7,7 @@ namespace CleanCom.Jobs;
 
 /// <summary>
 /// Sends the pending avisos (the outbox) every <see cref="Every"/>, so a slow provider never slows down the chofer or
-/// the office. Moves to Hangfire with the other jobs.
+/// the office. It stays a hosted service, not a Hangfire job: polling every few seconds would fill Hangfire's history.
 /// </summary>
 public class AvisosJob(IServiceScopeFactory scopes, ILogger<AvisosJob> logger) : BackgroundService
 {

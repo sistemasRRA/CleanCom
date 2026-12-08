@@ -4,7 +4,7 @@ import { useSession } from '../../../shared/session/Session';
 
 export function Users() {
   const role = useSession().user?.role;
-  // The general bitácora is for SuperUser and Administración (the API checks it again).
+  // The general bitácora and the procesos are for SuperUser and Administración (the API checks it again).
   const isAdmin = role === 'SuperUser' || role === 'Administracion';
   return (
     <>
@@ -13,6 +13,7 @@ export function Users() {
         <NavLink to="lista">Usuarios</NavLink>
         <NavLink to="operadores">Operadores</NavLink>
         {isAdmin && <NavLink to="bitacora">Bitácora</NavLink>}
+        {isAdmin && <NavLink to="procesos">Procesos</NavLink>}
       </nav>
       <Outlet />
     </>

@@ -7,6 +7,9 @@
   <ItemGroup>
     <!-- Hosting and logging abstractions; the API already runs on this framework. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The nightly jobs and their schedule; storage, server and dashboard are set up by the API. -->
+    <PackageReference Include="Hangfire.Core" />
+    <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
 
 </Project>
