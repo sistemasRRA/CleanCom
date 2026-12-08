@@ -1,5 +1,6 @@
 using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
+using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Fleet;
 using CleanCom.Domain.Operations;
@@ -342,16 +343,52 @@ public class UnidadService(
             clock.Today);
     }
 
-    private static UnidadCardDto Card(Unidad u, FleetContext c)
+    /// <summary>
+    /// The nightly job "avisos-flota" (docs/03-reglas-de-negocio.md, Flota): one notice in the office bell for each date
+    /// of an active unidad whose notice day is today (FleetAlert.NotifyToday), when its rule has the Web channel. Running
+    /// it again the same day adds nothing. Returns how many notices it added.
+    /// </summary>
+    public async Task<int> NotifyDueTodayAsync(CancellationToken ct)
+    {
+        var context = await ContextAsync(ct);
+        var web = (await db.FleetAlertRules.AsNoTracking().ToListAsync(ct))
+            .Where(r => Split(r.Channels).Contains("Web", StringComparer.OrdinalIgnoreCase))
+            .Select(r => r.Event)
+            .ToHashSet();
+        var unidades = await Loaded().Where(u => u.Active).OrderBy(u => u.Plate).ToListAsync(ct);
+        var due = unidades
+            .SelectMany(u => Alerts(u, context).Where(a => a.NotifyToday && web.Contains(a.Event)).Select(a => (UnidadId: u.Id, Text: Truncate(a.Message))))
+            .ToList();
+        if (due.Count == 0) return 0;
+
+        var startOfToday = BusinessTime.ToUtc(context.Today, TimeOnly.MinValue);
+        var sentToday = (await db.AvisosOficina.AsNoTracking()
+                .Where(a => a.Kind == AvisoOficinaKind.VencimientoUnidad && a.CreatedAt >= startOfToday)
+                .Select(a => new { a.UnidadId, a.Text })
+                .ToListAsync(ct))
+            .Select(a => (a.UnidadId, a.Text))
+            .ToHashSet();
+        var added = 0;
+        foreach (var (unidadId, text) in due.Where(d => !sentToday.Contains((d.UnidadId, d.Text))).Distinct())
+        {
+            db.AvisosOficina.Add(new AvisoOficina { Kind = AvisoOficinaKind.VencimientoUnidad, UnidadId = unidadId, Text = text });
+            added++;
+        }
+        await db.SaveChangesAsync(ct);
+        return added;
+
+        static string Truncate(string text) => text.Length > 500 ? text[..499] + "…" : text;
+    }
+
+    /// <summary>Every notice of the unidad today: its dates (by the rules' days), open fallas and "fuera de servicio".</summary>
+    private static List<FleetAlert> Alerts(Unidad u, FleetContext c)
     {
         IReadOnlyList<int> Days(FleetAlertEvent e) => c.Days.GetValueOrDefault(e) ?? [];
 
         var insurance = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Seguro).Max(d => d.ValidUntil);
         var card = u.Documents.Where(d => d.Kind == UnidadDocumentKind.TarjetaCirculacion).Max(d => d.ValidUntil);
         var verified = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Verificacion).Max(d => d.ValidFrom);
-        var photo = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Foto && d.FilePath != null).OrderByDescending(d => d.Id).FirstOrDefault();
-        var lastService = u.Events.Where(e => e.Kind == UnidadEventKind.Servicio).OrderByDescending(e => e.Date).ThenByDescending(e => e.Id).FirstOrDefault();
-        var due = FleetRules.NextService(lastService?.Date, lastService?.Km, u.ServiceEveryKm ?? c.EveryKm, u.ServiceEveryMonths ?? c.EveryMonths);
+        var due = NextService(u, c);
         var openFailures = u.Events.Where(e => e.Kind == UnidadEventKind.Falla && e.ResolvedOn is null).OrderByDescending(e => e.Date).ToList();
 
         var alerts = new List<FleetAlert?>
@@ -368,7 +405,25 @@ public class UnidadService(
         {
             alerts.Insert(0, new FleetAlert(FleetAlertEvent.Falla, FleetAlertLevel.Falla, "Fuera de servicio.", null, false));
         }
-        var list = alerts.OfType<FleetAlert>().Select(a => new FleetAlertDto(a.Event, a.Level, a.Message, a.DueDate)).ToList();
+        return alerts.OfType<FleetAlert>().ToList();
+    }
+
+    private static UnidadEvent? LastService(Unidad u) =>
+        u.Events.Where(e => e.Kind == UnidadEventKind.Servicio).OrderByDescending(e => e.Date).ThenByDescending(e => e.Id).FirstOrDefault();
+
+    private static FleetRules.ServiceDue? NextService(Unidad u, FleetContext c) =>
+        LastService(u) is { } last ? FleetRules.NextService(last.Date, last.Km, u.ServiceEveryKm ?? c.EveryKm, u.ServiceEveryMonths ?? c.EveryMonths) : null;
+
+    private static UnidadCardDto Card(Unidad u, FleetContext c)
+    {
+        var insurance = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Seguro).Max(d => d.ValidUntil);
+        var card = u.Documents.Where(d => d.Kind == UnidadDocumentKind.TarjetaCirculacion).Max(d => d.ValidUntil);
+        var verified = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Verificacion).Max(d => d.ValidFrom);
+        var photo = u.Documents.Where(d => d.Kind == UnidadDocumentKind.Foto && d.FilePath != null).OrderByDescending(d => d.Id).FirstOrDefault();
+        var lastService = LastService(u);
+        var due = NextService(u, c);
+        var openFailures = u.Events.Count(e => e.Kind == UnidadEventKind.Falla && e.ResolvedOn is null);
+        var list = Alerts(u, c).Select(a => new FleetAlertDto(a.Event, a.Level, a.Message, a.DueDate)).ToList();
 
         var yearStart = new DateOnly(c.Today.Year, 1, 1);
         var thisYear = u.Events.Where(e => e.Date >= yearStart).ToList();
@@ -380,7 +435,7 @@ public class UnidadService(
             list.Any(a => a.Level != FleetAlertLevel.PorVencer),
             lastService?.Date, lastService?.Km, due?.Date, due?.Km,
             spent, FleetRules.CostPerKm(spent, kmAtStart, u.Km),
-            insurance, card, verified, openFailures.Count, u.VerificationExempt, u.Type, photo?.Id);
+            insurance, card, verified, openFailures, u.VerificationExempt, u.Type, photo?.Id);
     }
 
     /// <summary>"abc-123 4" → "ABC1234": the plate without spaces or dashes, in capitals.</summary>

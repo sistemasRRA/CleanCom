@@ -159,7 +159,7 @@ export function TuDia({ data }: { data: Inicio }) {
       <Tile
         key="avisos"
         icon="avisos"
-        label="Avisos de la app"
+        label="Avisos"
         value={n}
         detail={n === 0 ? 'Nada sin atender.' : plural(n, 'aviso sin atender', 'avisos sin atender')}
         tone={n > 0 ? 'warn' : 'good'}

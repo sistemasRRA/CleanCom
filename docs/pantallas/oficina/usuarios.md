@@ -64,10 +64,11 @@ Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la B
 | --- | --- | --- |
 | Estatus del CRM (`estatus-crm`) | 00:05 y al arrancar el API | Calcula el estatus de cada invitado para el día que empieza |
 | Paradas fijas (`paradas-fijas`) | 00:15 y al arrancar el API | Genera las paradas fijas de los próximos días (`Fijas.DiasAnticipacion`) |
+| Avisos de flota (`avisos-flota`) | 00:30 y al arrancar el API | Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy ([Flota](../../03-reglas-de-negocio.md#flota), punto 9) |
 | KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos |
 
 - Por cada proceso: cuándo corrió la última vez, cómo terminó (Terminó bien, Falló, Por reintentar, Corriendo, En espera), y cuándo toca la siguiente. La lista se actualiza sola cada 10 segundos.
-- **Ejecutar ahora** lo pone en fila al momento, por ejemplo después de corregir lo que lo hizo fallar. Los tres se pueden repetir sin duplicar nada.
+- **Ejecutar ahora** lo pone en fila al momento, por ejemplo después de corregir lo que lo hizo fallar. Todos se pueden repetir sin duplicar nada.
 - Un proceso que falla se reintenta solo hasta 3 veces. Dos corridas del mismo proceso nunca se enciman.
 - **Abrir panel de procesos** abre en otra pestaña el panel de Hangfire, con el detalle de cada ejecución y el error completo. La web pide al API una liga de un minuto (`POST /procesos/panel`); al abrirla, el API la cambia por una cookie que solo sirve para el panel, dura 30 minutos y se revisa contra la base en cada petición: un usuario desactivado o que cambia de rol lo pierde al momento.
 - Endpoints: `GET /procesos`, `POST /procesos/{id}/ejecutar` (409 si el API todavía no programó los procesos), `POST /procesos/panel`.

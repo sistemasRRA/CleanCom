@@ -14,7 +14,7 @@ export const avisosOficinaKey = ['avisos-oficina'] as const;
 
 const OPEN_EVENT = 'cleancom:abrir-avisos-oficina';
 
-/** Opens the bell's dialog from elsewhere (the home's "Avisos de la app"). */
+/** Opens the bell's dialog from elsewhere (the home's "Avisos"). */
 export function openAvisosOficina() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
@@ -24,6 +24,7 @@ const KIND: Record<Schemas['AvisoOficinaKind'], string> = {
   CambioDeDia: 'Cambio de día',
   Cancelacion: 'Cancelación',
   FallaUnidad: 'Falla de unidad',
+  VencimientoUnidad: 'Vencimiento de unidad',
 };
 
 function BellIcon() {
@@ -46,13 +47,14 @@ function BellIcon() {
 }
 
 /**
- * The office bell (menu): what the invitado did in the app (new pedido, day change, cancellation) and the fallas the
- * chofer reported from the app, so the office sees it without opening each pedido or unidad. Anyone marks one as
+ * The office bell (menu): what the invitado did in the app (new pedido, day change, cancellation), the fallas the
+ * chofer reported from the app and the unidades' dates that notify today (seguro, verificación, payments, service), so
+ * the office sees it without opening each pedido or unidad. Anyone marks one as
  * attended for everyone. Reloads every minute.
  */
 export function AvisosOficinaBell() {
   const { can } = useSession();
-  // Invitado notices for Agendar, Pedidos or CRM; fallas of the chofer app for Unidades, Rutas or Panel del día.
+  // Invitado notices for Agendar, Pedidos or CRM; flota (fallas and dates) for Unidades, Rutas or Panel del día.
   const allowed = can('agendar') || can('pedidos') || can('clientes-crm') || can('unidades') || can('rutas') || can('panel-del-dia');
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -68,13 +70,13 @@ export function AvisosOficinaBell() {
   });
   if (!allowed) return null;
   const pending = avisos.data?.pending ?? 0;
-  const label = pending > 0 ? `Avisos de la app (${pending} sin atender)` : 'Avisos de la app';
+  const label = pending > 0 ? `Avisos (${pending} sin atender)` : 'Avisos';
 
   return (
     <>
       <button type="button" className="menu__theme menu__bell" onClick={() => setOpen(true)} aria-label={label} data-tooltip={label}>
         <BellIcon />
-        <span className="menu__theme-label">Avisos de la app</span>
+        <span className="menu__theme-label">Avisos</span>
         {pending > 0 && <span className="menu__bell-count">{pending}</span>}
       </button>
       {/* Outside the menu, so the menu styles do not reach its buttons. */}
@@ -90,9 +92,9 @@ function AvisosOficinaDialog({ data, onClose }: { data?: Schemas['AvisosOficinaD
   });
   const list = data?.avisos ?? [];
   return (
-    <Dialog title="Avisos de las apps" onClose={onClose} onSubmit={onClose} submitText="Cerrar" hideCancel error={attend.error}>
+    <Dialog title="Avisos" onClose={onClose} onSubmit={onClose} submitText="Cerrar" hideCancel error={attend.error}>
       {list.length === 0 && (
-        <p className="muted">Sin avisos. Aquí aparece lo que los invitados hacen en la app (pedidos nuevos, cambios de día y cancelaciones) y las fallas que reportan los choferes.</p>
+        <p className="muted">Sin avisos. Aquí aparece lo que los invitados hacen en la app (pedidos nuevos, cambios de día y cancelaciones), las fallas que reportan los choferes y los vencimientos, pagos y servicios de las unidades.</p>
       )}
       <ul className="plain-list">
         {list.map((a) => (

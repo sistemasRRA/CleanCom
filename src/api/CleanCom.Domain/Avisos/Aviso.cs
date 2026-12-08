@@ -106,6 +106,11 @@ public enum AvisoOficinaKind
     Cancelacion,
     /// <summary>The chofer reported a falla of the unidad from the app (flota).</summary>
     FallaUnidad,
+    /// <summary>
+    /// A date of the unidad (verificación, seguro, tarjeta, recurring payment or service) is near or passed, on one of its
+    /// notice days (flota; the nightly job "avisos-flota").
+    /// </summary>
+    VencimientoUnidad,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>
@@ -120,4 +125,7 @@ public class AvisoOficina : Entity
     public string Text { get; set; } = "";
     public DateTimeOffset? AttendedAt { get; set; }
     public int? AttendedBy { get; set; }
+
+    /// <summary>The notices of flota (seen with Unidades, Rutas or Panel del día); the others are of the invitado app.</summary>
+    public static readonly AvisoOficinaKind[] FlotaKinds = [AvisoOficinaKind.FallaUnidad, AvisoOficinaKind.VencimientoUnidad];
 }

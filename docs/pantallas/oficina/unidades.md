@@ -24,6 +24,8 @@ Flota: verificación, seguro, tarjeta de circulación, servicios, reparaciones y
 
 Por correo y notificación en la web (y push si el usuario tiene app). Calendario de avisos en [reglas de negocio · Flota](../../03-reglas-de-negocio.md#flota). Destinatarios configurables por evento, resumen semanal y recordatorio hasta que se registre el comprobante.
 
+Hecho: la notificación en la web. Cada noche (00:30) los avisos que tocan hoy llegan a la campana del menú como "Vencimiento de unidad", con liga a la unidad; las fallas del chofer llegan al momento. Pendiente: correo, push y resumen semanal.
+
 ## Endpoints
 
 API y pantalla hechos en la semana 5 (`/unidades`): tarjetas con la foto de la unidad (o el ícono de su tipo: furgoneta, pickup, trimoto u otro) y sus avisos, ficha con bitácora, documentos (subir y ver archivo) y pagos recurrentes ("Registrar pago" mueve la fecha), alta y edición, fuera de servicio, baja lógica y las reglas de aviso.

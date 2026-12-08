@@ -132,7 +132,7 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         var since = clock.UtcNow.AddDays(-2);
         var rows = await db.AvisosOficina.AsNoTracking()
             .Where(a => a.AttendedAt == null || a.AttendedAt >= since)
-            .Where(a => a.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados)
+            .Where(a => AvisoOficina.FlotaKinds.Contains(a.Kind) ? scope.Flota : scope.Invitados)
             .OrderByDescending(a => a.Id).Take(100)
             .Select(a => new AvisoOficinaDto(
                 a.Id, a.Kind, a.InvitadoId,
@@ -146,12 +146,12 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
 
     /// <summary>The bell's count (notices not attended that the user sees), without loading them.</summary>
     public Task<int> OficinaPendingCountAsync(AvisosOficinaScope scope, CancellationToken ct) =>
-        db.AvisosOficina.CountAsync(a => a.AttendedAt == null && (a.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados), ct);
+        db.AvisosOficina.CountAsync(a => a.AttendedAt == null && (AvisoOficina.FlotaKinds.Contains(a.Kind) ? scope.Flota : scope.Invitados), ct);
 
     public async Task<AvisosOficinaDto> AttendAsync(int id, AvisosOficinaScope scope, CancellationToken ct)
     {
         var aviso = await db.AvisosOficina.FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw new NotFoundException("El aviso no existe.");
-        if (!(aviso.Kind == AvisoOficinaKind.FallaUnidad ? scope.Flota : scope.Invitados))
+        if (!(AvisoOficina.FlotaKinds.Contains(aviso.Kind) ? scope.Flota : scope.Invitados))
         {
             throw new NotFoundException("El aviso no existe.");
         }

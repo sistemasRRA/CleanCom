@@ -25,7 +25,7 @@ public sealed record ProcesoDto(
 public sealed record ProcesosPanelDto(string Path);
 
 /// <summary>
-/// Usuarios › Procesos: the nightly jobs that run in Hangfire (CRM status, paradas fijas, KPIs). SuperUser and
+/// Usuarios › Procesos: the nightly jobs that run in Hangfire (CRM status, paradas fijas, fleet notices, KPIs). SuperUser and
 /// Administración only, like the dashboard.
 /// </summary>
 [ApiController]

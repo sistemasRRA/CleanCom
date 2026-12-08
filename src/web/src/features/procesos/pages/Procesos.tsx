@@ -10,7 +10,7 @@ import { procesosApi } from '../services/procesosApi';
 import { STATE_BADGE } from '../types/procesos';
 
 /**
- * Usuarios › Procesos (SuperUser and Administración): the nightly jobs (CRM status, paradas fijas, KPIs), how their
+ * Usuarios › Procesos (SuperUser and Administración): the nightly jobs (CRM status, paradas fijas, fleet notices, KPIs), how their
  * last run went, running one now and the Hangfire dashboard with the detail and the errors.
  */
 export function Procesos() {

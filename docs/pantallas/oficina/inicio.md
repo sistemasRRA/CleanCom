@@ -14,7 +14,7 @@ Primera pantalla al entrar a la web de oficina: cómo va el día para el rol que
 | Visitas de hoy | Panel del día o Rutas | Visitas cerradas contra programadas, con barra de avance; recolecciones y entregas | Panel del día (o Rutas) |
 | Por resolver | Panel del día o Rutas | Pendientes de la bandeja del Panel del día (paradas de días pasados abiertas, listos sin entrega, mucho tiempo en planta) y rutas con alerta (atraso, horas extra, sin GPS, sin unidad) | Panel del día (o Rutas) |
 | Cupo de la agenda | Agendar | Ocupado contra cupo de todas las rutas hoy y los 2 días siguientes; ámbar desde 85 % y rojo lleno | Agendar |
-| Avisos de la app | Los mismos que la campana del menú | Avisos sin atender | Abre la campana |
+| Avisos | Los mismos que la campana del menú | Avisos sin atender | Abre la campana |
 | Llamar hoy | Clientes (CRM) | Invitados en "Llamar hoy" | Clientes (CRM) |
 | Flota | Unidades | Unidades con algo por atender | Unidades |
 | En planta | Pedidos o Tickets en planta | Pedidos en planta o listos | Pedidos (o Tickets en planta) |
