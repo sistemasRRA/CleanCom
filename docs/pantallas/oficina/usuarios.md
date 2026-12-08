@@ -35,6 +35,7 @@ Dos caminos, siempre ligados a la ficha del CRM:
 - `GET /usuarios?role=`, `GET /usuarios/roles`, `POST /usuarios`, `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` (contraseña temporal que se cambia al entrar).
 - `GET /operadores?includeInactive=`, `POST /operadores`, `PUT /operadores/{id}`.
 - `GET /bitacora?entidad=&id=&usuario=&desde=&hasta=&pagina=&porPagina=` (solo SuperUser y Administración, hecho): bitácora general, pestaña Usuarios › Bitácora. `entidad`: Invitado, Address, Pedido, Ruta, Zona, KpiGoal, User, UserRole, RolePermission o Role; con `id` trae también lo que le pertenece. Ver [Bitácora de cambios](../../03-reglas-de-negocio.md#bitácora-de-cambios).
+- `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (solo SuperUser y Administración): pestaña Usuarios › Procesos, ver [Procesos](#procesos).
 - `GET /invitados/cuentas?estado=` (pendiente, semana 5).
 
 ## Implementado (semana 1)
@@ -55,6 +56,21 @@ Pantalla de cada usuario (`/mi-perfil`, sin permiso de pantalla: basta la sesió
 - **Datos:** nombre completo, correo y teléfono. Usuario y rol se ven pero solo los cambia Administración en Usuarios.
 - **Contraseña:** contraseña actual, nueva (mínimo 8) y confirmación.
 - Endpoints: `GET /perfil`, `PUT /perfil`, `POST /perfil/foto` (multipart, campo `file`), `GET /perfil/foto`, `DELETE /perfil/foto`. `/auth/yo` trae `photoVersion`, que cambia con cada foto nueva para que el menú la recargue.
+## Procesos
+
+Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la Bitácora). Muestra lo que el sistema hace solo cada noche, en hora de Ciudad de México:
+
+| Proceso | Cuándo | Qué hace |
+| --- | --- | --- |
+| Estatus del CRM (`estatus-crm`) | 00:05 y al arrancar el API | Calcula el estatus de cada invitado para el día que empieza |
+| Paradas fijas (`paradas-fijas`) | 00:15 y al arrancar el API | Genera las paradas fijas de los próximos días (`Fijas.DiasAnticipacion`) |
+| KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos |
+
+- Por cada proceso: cuándo corrió la última vez, cómo terminó (Terminó bien, Falló, Por reintentar, Corriendo, En espera), y cuándo toca la siguiente. La lista se actualiza sola cada 10 segundos.
+- **Ejecutar ahora** lo pone en fila al momento, por ejemplo después de corregir lo que lo hizo fallar. Los tres se pueden repetir sin duplicar nada.
+- Un proceso que falla se reintenta solo hasta 3 veces. Dos corridas del mismo proceso nunca se enciman.
+- **Abrir panel de procesos** abre en otra pestaña el panel de Hangfire, con el detalle de cada ejecución y el error completo. La web pide al API una liga de un minuto (`POST /procesos/panel`); al abrirla, el API la cambia por una cookie que solo sirve para el panel, dura 30 minutos y se revisa contra la base en cada petición: un usuario desactivado o que cambia de rol lo pierde al momento.
+- Endpoints: `GET /procesos`, `POST /procesos/{id}/ejecutar` (409 si el API todavía no programó los procesos), `POST /procesos/panel`.
 
 ## Roles y permisos
 

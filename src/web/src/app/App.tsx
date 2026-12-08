@@ -27,6 +27,7 @@ const UserList = screen(usuarios, 'UserList');
 const Operadores = screen(usuarios, 'Operadores');
 const RolesPermissions = screen(usuarios, 'RolesPermissions');
 const Bitacora = screen(() => import('../features/bitacora'), 'Bitacora');
+const Procesos = screen(() => import('../features/procesos'), 'Procesos');
 const MiPerfil = screen(() => import('../features/perfil'), 'MiPerfil');
 const Agendar = screen(() => import('../features/agenda'), 'Agendar');
 const Clientes = screen(() => import('../features/crm'), 'Clientes');
@@ -55,7 +56,7 @@ export const queryClient = new QueryClient({
 /** Browser paths are user-visible, so they stay in Spanish. */
 export function App() {
   const { user, can } = useSession();
-  // The general bitácora is for SuperUser and Administración (the API checks it again).
+  // The general bitácora and the procesos are for SuperUser and Administración (the API checks it again).
   const isAdmin = user?.role === 'SuperUser' || user?.role === 'Administracion';
 
   if (!user) return <SignIn />;
@@ -89,6 +90,7 @@ export function App() {
             <Route path="lista" element={<UserList />} />
             <Route path="operadores" element={<Operadores />} />
             {isAdmin && <Route path="bitacora" element={<Bitacora />} />}
+            {isAdmin && <Route path="procesos" element={<Procesos />} />}
           </Route>
         )}
 

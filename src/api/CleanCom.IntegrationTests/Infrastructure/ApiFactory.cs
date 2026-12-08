@@ -6,14 +6,12 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using CleanCom.Application.Common;
 using CleanCom.Infrastructure.Persistence;
-using CleanCom.Jobs;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 
 namespace CleanCom.IntegrationTests.Infrastructure;
 
@@ -59,6 +57,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("Seed__Admin__UserName", AdminUser);
         Environment.SetEnvironmentVariable("Seed__Admin__Password", AdminInitialPassword);
         Environment.SetEnvironmentVariable("AccessCodes__LogToConsole", "false");
+        // Hangfire is set up (Usuarios › Procesos reads it) but no job runs: no server, no schedule, no sending of avisos.
+        Environment.SetEnvironmentVariable("Jobs__Run", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -77,10 +77,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 });
             services.RemoveAll<IAccessCodeSender>();
             services.AddSingleton<IAccessCodeSender>(AccessCodes);
-            foreach (var job in services.Where(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType?.Assembly == typeof(AvisosJob).Assembly).ToList())
-            {
-                services.Remove(job);
-            }
             services.AddSingleton<IStartupFilter, TestClientIpFilter>();
         });
     }

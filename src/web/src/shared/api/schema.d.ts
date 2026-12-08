@@ -5511,6 +5511,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/procesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProcesoDto"][];
+                        "application/json": components["schemas"]["ProcesoDto"][];
+                        "text/json": components["schemas"]["ProcesoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/procesos/{id}/ejecutar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/procesos/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProcesosPanelDto"];
+                        "application/json": components["schemas"]["ProcesosPanelDto"];
+                        "text/json": components["schemas"]["ProcesosPanelDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfil": {
         parameters: {
             query?: never;
@@ -9536,6 +9645,21 @@ export interface components {
             states: components["schemas"]["PostalCodeStateDto"][];
             /** Format: date-time */
             lastImportAt: null | string;
+        };
+        ProcesoDto: {
+            id: string;
+            name: string;
+            description: string;
+            schedule: string;
+            /** Format: date-time */
+            lastRun: null | string;
+            lastState: null | string;
+            lastStateLabel: null | string;
+            /** Format: date-time */
+            nextRun: null | string;
+        };
+        ProcesosPanelDto: {
+            path: string;
         };
         ProfileDto: {
             /** Format: int32 */

@@ -22,7 +22,7 @@ El API, la web, los procesos programados y la base de datos se alojan en el VPS 
 | Proxy inverso | Nginx o Caddy, con HTTPS de Let's Encrypt; WebSockets habilitados para SignalR |
 | SQL Server Express | Servicio en el mismo VPS (o contenedor oficial) |
 | Archivos | Carpeta en disco configurada en el API (`Archivos__Ruta`; por omisión `archivos` junto al API). Fotos y firmas en `evidencias/aaaa/mm` |
-| Hangfire | Dentro del proceso del API, con su panel protegido para Administración |
+| Hangfire | Dentro del proceso del API, en la misma base (esquema `hangfire`, que Hangfire crea y actualiza solo, fuera de las migraciones de EF Core). Panel en `api.<dominio>/hangfire`, solo SuperUser y Administración, abierto desde Usuarios › Procesos. Si se corren dos instancias del API, una sola con `Jobs__Run=true` |
 
 ## Dominios sugeridos
 

@@ -30,7 +30,7 @@ src/api/
 ├── CleanCom.Application/      Servicios (casos de uso), modelos de entrada y salida, validadores
 ├── CleanCom.Domain/           Entidades (tablas) y reglas puras, sin base de datos ni HTTP
 ├── CleanCom.Infrastructure/   EF Core, SQL Server, Identity, JWT, reloj; después Google, WhatsApp, POS
-├── CleanCom.Jobs/             Procesos en segundo plano (paradas fijas, avisos, KPIs); pasan a Hangfire
+├── CleanCom.Jobs/             Procesos nocturnos de Hangfire (estatus del CRM, paradas fijas, KPIs) y envío de avisos
 ├── CleanCom.Tests/            Pruebas unitarias xUnit (reglas)
 └── CleanCom.IntegrationTests/ Pruebas de integración: el API completo sobre SQL Server real
 database/migrations/           Migraciones de EF Core (proyecto CleanCom.Migrations)
@@ -247,6 +247,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
 | Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` | Usuarios: View para leer, Edit para cambiar |
 | Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` | Usuarios |
+| Procesos | `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (liga de un minuto al panel de Hangfire, `/hangfire`) | Solo SuperUser y Administración |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
 | Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |
 | Agenda | `GET /agenda/tablero` (`?from=&days=`) | Agendar: View |
