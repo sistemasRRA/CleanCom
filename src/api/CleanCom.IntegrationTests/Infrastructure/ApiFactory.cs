@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
@@ -35,6 +36,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public CapturingAccessCodeSender AccessCodes { get; } = new();
 
+    /// <summary>The API's clock: real time unless a test moves it.</summary>
+    public TestClock Clock { get; } = new();
+
     public async Task InitializeAsync()
     {
         await database.StartAsync();
@@ -62,6 +66,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+            // The token's lifetime is checked against the system time; with the clock on another day, against the clock.
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+                o.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, parameters) =>
+                {
+                    var now = Clock.GetUtcNow().UtcDateTime;
+                    return (notBefore is null || notBefore <= now + parameters.ClockSkew) && (expires is null || expires >= now - parameters.ClockSkew);
+                });
             services.RemoveAll<IAccessCodeSender>();
             services.AddSingleton<IAccessCodeSender>(AccessCodes);
             foreach (var job in services.Where(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType?.Assembly == typeof(AvisosJob).Assembly).ToList())
@@ -127,6 +140,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             adminLock.Release();
         }
+    }
+
+    /// <summary>
+    /// The SuperUser signed in again, not the session kept by <see cref="AdminAsync"/>: after moving <see cref="Clock"/> to
+    /// another day, a session from the real day has expired for the API.
+    /// </summary>
+    public async Task<HttpClient> AdminNowAsync()
+    {
+        await AdminAsync();
+        return WithToken(await SignInOfficeAsync(AdminUser, AdminPassword, AdminPassword));
     }
 
     /// <summary>Office sign-in; when the password is initial or temporary, it is changed to <paramref name="newPassword"/>.</summary>
