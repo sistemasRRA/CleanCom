@@ -35,7 +35,7 @@ internal class SettingConfig : IEntityTypeConfiguration<Setting>
         e.Property(x => x.Note).HasMaxLength(500);
         e.HasIndex(x => new { x.Key, x.EffectiveFrom });
 
-        e.HasData(SettingCatalog.Definitions.Select((d, i) => new Setting
+        e.HasData(SettingCatalog.Definitions.Take(SettingCatalog.SeededCount).Select((d, i) => new Setting
         {
             Id = i + 1,
             Key = d.Key,

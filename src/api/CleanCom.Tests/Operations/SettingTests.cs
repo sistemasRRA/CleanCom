@@ -36,6 +36,8 @@ public class SettingCatalogTests
     [InlineData(CrmInactiveDays, "120")]
     [InlineData(CrmAtRiskFactor, "2")]
     [InlineData(BaseLocation, "19.3608092,-99.1968494")]
+    [InlineData(RutaLateWeight, "10")]
+    [InlineData(RutaSlackWeight, "0.2")]
     public void Initial_values_match_the_business_rules_document(string key, string expected)
     {
         var definition = SettingCatalog.Find(key);
@@ -60,6 +62,16 @@ public class SettingCatalogTests
         {
             Assert.Equal(d.InitialValue, SettingValue.Normalize(d.Type, d.InitialValue));
         }
+    }
+
+    [Fact]
+    public void The_seeded_keys_do_not_change()
+    {
+        // The seed gives the first SeededCount keys the ids 1..47; moving the count or those keys would change the
+        // seeded rows of every database. New keys go after them, without a seeded row.
+        Assert.Equal(47, SettingCatalog.SeededCount);
+        Assert.Equal(AppInvitadoInvitation, SettingCatalog.Definitions[SettingCatalog.SeededCount - 1].Key);
+        Assert.Equal(RutaLateWeight, SettingCatalog.Definitions[SettingCatalog.SeededCount].Key);
     }
 }
 
@@ -111,6 +123,14 @@ public class SettingResolverTests
             Row(2, "16", Now.AddDays(-1)),
         };
         Assert.Equal("16", SettingResolver.Resolve(history, RutaCupoParadas, Now));
+    }
+
+    [Fact]
+    public void A_key_without_rows_takes_its_initial_value_until_it_is_changed()
+    {
+        Assert.Equal("0.2", SettingResolver.Resolve([], RutaSlackWeight, Now));
+        var changed = Row(60, "0.5", Now.AddDays(-1), RutaSlackWeight);
+        Assert.Equal("0.5", SettingResolver.Resolve([changed], RutaSlackWeight, Now));
     }
 
     [Fact]

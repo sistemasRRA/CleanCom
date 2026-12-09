@@ -296,7 +296,9 @@ public class RutaDiaService(
             await settings.GetIntegerAsync(SettingKeys.LunchMinutes, ct),
             (double)await settings.GetDecimalAsync(SettingKeys.RutaAverageSpeed, ct),
             (double)await settings.GetDecimalAsync(SettingKeys.RutaDistanceFactor, ct),
-            await settings.GetIntegerAsync(SettingKeys.UnidadGarmentCapacity, ct));
+            await settings.GetIntegerAsync(SettingKeys.UnidadGarmentCapacity, ct),
+            (double)await settings.GetDecimalAsync(SettingKeys.RutaLateWeight, ct),
+            (double)await settings.GetDecimalAsync(SettingKeys.RutaSlackWeight, ct));
         return new DayContext(
             morning,
             await settings.GetTimeRangeAsync(SettingKeys.TurnoAfternoon, ct),

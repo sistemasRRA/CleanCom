@@ -40,7 +40,7 @@ public static class SettingCatalog
         new(CrmAtRiskFactor, T.Decimal, "2", "Veces su frecuencia sin pedir para estar en riesgo"),
         new(BaseAddress, T.Text, "Calz. de los Leones 165, Los Alpes, Álvaro Obregón, 01710", "Dirección de la base, inicio y fin de ruta"),
         new(BaseLocation, T.Coordinate, "19.3608092,-99.1968494", "Coordenadas de la base"),
-        // New keys go last: the seed gives each definition the id of its position.
+        // New keys go last: the seed gives each of the first SeededCount definitions the id of its position.
         new(CrmNoAnswerDays, T.Integer, "1", "Días para volver a llamar si no contestó"),
         new(CrmCallLaterDays, T.Integer, "3", "Días para volver a llamar si pidió que le llamaran después"),
         new(CrmNotNowDays, T.Integer, "21", "Días para volver a llamar si dijo que no por ahora"),
@@ -62,7 +62,20 @@ public static class SettingCatalog
         new(PromocionesSelloCap, T.Integer, "30", "Porcentaje máximo de los sellos otorgados que puede tener un solo sello antes de avisar"),
         new(UnidadMaxKmPerShift, T.Integer, "400", "Kilómetros en un turno a partir de los cuales la app del chofer pide confirmar el kilometraje"),
         new(AppInvitadoInvitation, T.Text, "Hola {nombre}, ya puedes pedir tu recolección y seguir a tu chofer desde la app de CleanCom. Búscala como CleanCom en App Store o Google Play.", "Mensaje de WhatsApp para invitar a un invitado a la app; {nombre} es su primer nombre. Agrega el link de descarga cuando la app esté publicada"),
+        // From here on, no seeded row (see SeededCount).
+        new(RutaLateWeight, T.Decimal, "10", "Al optimizar una ruta, cuántos minutos de manejo vale cada minuto que se llegaría tarde a una parada, mientras no se conecta Google"),
+        new(RutaSlackWeight, T.Decimal, "0.2", "Al optimizar una ruta, cuánto pesa cada minuto que le sobra a una parada antes de que cierre su horario: entre más alto, antes va la que cierra primero, aunque quede más lejos. Mientras no se conecta Google"),
     ];
+
+    /// <summary>
+    /// The first definitions, seeded as rows with the id of their position. Keys added later have no seeded row: until
+    /// the office changes them in Operación, their value is <see cref="SettingDefinition.InitialValue"/>. A seeded row
+    /// would take an id that a change saved in Operación may already have (each change is a new row).
+    /// </summary>
+    public const int SeededCount = 47;
+
+    /// <summary>Since when the initial values apply (the same date as the seeded rows).</summary>
+    public static readonly DateTimeOffset InitialEffectiveFrom = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly Dictionary<string, SettingDefinition> ByKey =
         Definitions.ToDictionary(d => d.Key, StringComparer.Ordinal);

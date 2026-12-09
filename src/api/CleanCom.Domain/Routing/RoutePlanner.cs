@@ -26,6 +26,8 @@ public record PlanStop(
 /// <param name="MaxReturn">Ruta.RegresoMaximo (or the Saturday one), minutes since midnight.</param>
 /// <param name="SpeedKmh">Average speed to estimate travel until Google computes it.</param>
 /// <param name="DistanceFactor">Street distance over straight-line distance.</param>
+/// <param name="LateWeight">Ruta.PesoRetraso: minutes of driving that each minute late at a parada is worth when optimizing.</param>
+/// <param name="SlackWeight">Ruta.PesoHolgura: weight of each minute left before a parada's window closes when optimizing.</param>
 public record PlanSettings(
     GeoPoint Base,
     int Departure,
@@ -34,7 +36,9 @@ public record PlanSettings(
     int LunchMinutes,
     double SpeedKmh,
     double DistanceFactor,
-    int Capacity);
+    int Capacity,
+    double LateWeight,
+    double SlackWeight);
 
 /// <param name="Arrival">When the chofer starts the visit, after waiting for its window to open.</param>
 /// <param name="LunchAfter">The lunch break goes right after this parada.</param>
@@ -174,6 +178,11 @@ public static class RoutePlanner
         return ProvisionalOrder.KeepViajeOrder(order, x => x.ViajeId, x => x.ViajeStep);
     }
 
+    /// <summary>
+    /// Cost of going to <paramref name="stop"/> next (the lowest goes): minutes until the visit can start (travel and
+    /// waiting for the window), plus each minute late times <see cref="PlanSettings.LateWeight"/>, plus each minute left
+    /// before the window closes times <see cref="PlanSettings.SlackWeight"/> (so the one that closes sooner goes first).
+    /// </summary>
     private static double Score(PlanStop stop, GeoPoint? here, int now, PlanSettings s)
     {
         var (_, minutes) = Travel(here, stop.Location, s);
@@ -181,7 +190,7 @@ public static class RoutePlanner
         var arrival = Math.Max(reach, stop.WindowStart);
         var late = Math.Max(0, arrival - stop.WindowEnd);
         var slack = Math.Max(0, stop.WindowEnd - arrival);
-        return (arrival - now) + late * 10 + slack * 0.2;
+        return (arrival - now) + late * s.LateWeight + slack * s.SlackWeight;
     }
 
     private static (GeoPoint? Here, int Now) After(PlanStop stop, GeoPoint? here, int now, PlanSettings s)

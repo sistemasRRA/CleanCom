@@ -29,7 +29,7 @@ public class SettingService(
                     d.Type,
                     d.PerRuta,
                     current?.Value ?? d.InitialValue,
-                    current?.EffectiveFrom ?? DateTimeOffset.MinValue,
+                    current?.EffectiveFrom ?? SettingCatalog.InitialEffectiveFrom,
                     scheduled is null ? null : new ScheduledChangeDto(scheduled.Value, scheduled.EffectiveFrom));
             })
             .ToList();
