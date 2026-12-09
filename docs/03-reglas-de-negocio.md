@@ -46,6 +46,8 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Base.Ubicacion` | 19.3608092,-99.1968494 | Coordenadas de la base |
 | `Ruta.VelocidadPromedio` | 18 | km/h para estimar traslados mientras no se conecta Google |
 | `Ruta.FactorDistancia` | 1.4 | Distancia en calle respecto a la línea recta, mientras no se conecta Google |
+| `Ruta.PesoRetraso` | 10 | Al optimizar, minutos de manejo que vale cada minuto que se llegaría tarde a una parada, mientras no se conecta Google |
+| `Ruta.PesoHolgura` | 0.2 | Al optimizar, peso de cada minuto que le sobra a una parada antes de que cierre su ventana, mientras no se conecta Google |
 | `Parada.VentanaHoraEspecifica` | 30 | Minutos antes y después de una hora específica |
 | `Promociones.MetaCanjeSellos` | 40 | Meta de canje de los sellos, en % |
 | `Promociones.MetaCanjeCuponera` | 30 | Meta de canje de la cuponera, en % |
@@ -57,6 +59,7 @@ Notas de implementación:
 - Cada cambio es un registro nuevo con `VigenteDesde`; aplica el más reciente que ya empezó. Un cambio programado a futuro no aplica hasta su fecha, y no se aceptan fechas pasadas.
 - Si la ruta tiene valor propio en una clave (R), gana el de la ruta.
 - Formatos: hora `HH:mm`, rango `HH:mm-HH:mm`, coordenada `latitud,longitud`, sí/no como `true`/`false`.
+- Las claves agregadas después de la carga inicial (desde `Ruta.PesoRetraso`) no tienen registro hasta que se cambian en Operación: mientras tanto vale su valor inicial de esta tabla.
 - `Pedido.DiasPermitidosPorEtapa` todavía no tiene clave: falta confirmar los días por etapa (ver pendientes).
 
 ## Zonas
@@ -108,6 +111,11 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 3. **Viajes:** los pasos de un viaje (por ejemplo Florida → Del Valle → Florida) se visitan en orden. No tienen que ir seguidos: Operadora carga en Leones antes de las 12:00 y entrega en Cuautitlán por la tarde antes de las 14:00. Cada paso tiene su propio qué se hace, turno y hora límite ("Antes: a las 9:30 a.m."), que cierra su ventana.
 4. **Posición fija:** una parada movida a mano o marcada como primera o última queda fija; el recálculo acomoda las demás.
 5. El orden se calcula con Google Route Optimization (una ruta a la vez). Se recalcula solo ante cambios relevantes: parada nueva o cancelada, cambio manual, inicio de turno o retraso del chofer mayor a 15 minutos. Nunca por cada lectura de GPS.
+   - **Mientras no se conecta Google**, el orden lo calcula el API al presionar Optimizar: lo iniciado queda al frente, lo movido a mano en su lugar, luego Primera, Automática y Última. Dentro de cada grupo va primero la parada de **menor costo** desde donde está el chofer, y se repite desde ahí:
+
+     costo = minutos hasta poder atenderla (traslado + espera a que abra su ventana) + `Ruta.PesoRetraso` × minutos que llegaría tarde + `Ruta.PesoHolgura` × minutos que le sobran antes de que cierre su ventana
+
+     Ejemplo, a las 9:00 en Leones: una parada de mañana a 6 km (llega 9:28, le sobran 212 min) cuesta 28 + 0.2 × 212 = 70; una de cualquier hora a 2 km (llega 9:10, le sobran 530 min) cuesta 10 + 0.2 × 530 = 116. Va primero la de mañana; con `Ruta.PesoHolgura` en 0 iría primero la más cercana. Los valores iniciales (10 y 0.2) son de criterio y falta validarlos con rutas reales (ver pendientes).
 6. **Alertas antes de guardar:** regreso estimado posterior a `RegresoMaximo` (horas extra), parada fuera de su ventana, prendas estimadas mayores a la capacidad de la unidad, unidad con seguro o verificación vencidos o falla abierta.
 7. **Solo oficina reordena.** El chofer puede solicitar un cambio desde la app; oficina lo aprueba.
 

@@ -7,8 +7,8 @@ public class RoutePlannerTests
 {
     private static readonly GeoPoint Leones = new(19.3608092, -99.1968494);
 
-    // 09:00 departure, 18:00 return, lunch 60 min from 13:00, 18 km/h, factor 1.4, 140 prendas.
-    private static readonly PlanSettings Settings = new(Leones, 9 * 60, 18 * 60, 13 * 60, 60, 18, 1.4, 140);
+    // 09:00 departure, 18:00 return, lunch 60 min from 13:00, 18 km/h, factor 1.4, 140 prendas, weights 10 (late) and 0.2 (slack).
+    private static readonly PlanSettings Settings = new(Leones, 9 * 60, 18 * 60, 13 * 60, 60, 18, 1.4, 140, 10, 0.2);
 
     private static int H(int hour, int minute = 0) => hour * 60 + minute;
 
@@ -157,5 +157,30 @@ public class RoutePlannerTests
         var stops = new[] { Stop(1, 2), Stop(2, 3, H(9), H(13)) };
         var order = RoutePlanner.Optimize(stops, Settings).Select(s => s.Id).ToList();
         Assert.Equal([2, 1], order);
+    }
+
+    [Theory]
+    // Ruta.PesoHolgura 0.2: the morning parada at 6 km goes before the any time one at 2 km (its window closes sooner).
+    [InlineData(0.2, new[] { 2, 1 })]
+    // 0: only travel and waiting count, so the nearest goes first.
+    [InlineData(0.0, new[] { 1, 2 })]
+    public void The_slack_weight_comes_from_the_settings(double slackWeight, int[] expected)
+    {
+        var stops = new[] { Stop(1, 2), Stop(2, 6, H(9), H(13)) };
+        var order = RoutePlanner.Optimize(stops, Settings with { SlackWeight = slackWeight }).Select(s => s.Id).ToList();
+        Assert.Equal(expected, order);
+    }
+
+    [Theory]
+    // At 9:00, the any time parada is 3 km away (14 min) and the other, 1.5 km away (7 min), closes at 9:05 (2 min late).
+    // Ruta.PesoRetraso 10: being late costs 20, more than the 7 minutes saved, so the any time one goes first.
+    [InlineData(10, new[] { 1, 2 })]
+    // 1: being late costs only 2, so the nearer one goes first even if late.
+    [InlineData(1, new[] { 2, 1 })]
+    public void The_late_weight_comes_from_the_settings(double lateWeight, int[] expected)
+    {
+        var stops = new[] { Stop(1, 3), Stop(2, 1.5, H(8), H(9, 5)) };
+        var order = RoutePlanner.Optimize(stops, Settings with { LateWeight = lateWeight, SlackWeight = 0 }).Select(s => s.Id).ToList();
+        Assert.Equal(expected, order);
     }
 }

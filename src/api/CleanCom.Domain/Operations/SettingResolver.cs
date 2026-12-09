@@ -42,7 +42,7 @@ public static class SettingResolver
             return own;
         }
 
-        return Current(history, key, utcNow)?.Value
-            ?? throw new DomainException($"La configuración \"{key}\" no tiene valor vigente.");
+        // Keys added after the seed have no row until the office changes them (SettingCatalog.SeededCount).
+        return Current(history, key, utcNow)?.Value ?? definition.InitialValue;
     }
 }

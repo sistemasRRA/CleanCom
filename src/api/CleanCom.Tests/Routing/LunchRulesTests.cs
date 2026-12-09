@@ -9,7 +9,7 @@ public class LunchRulesTests
     private static readonly GeoPoint Leones = new(19.3608092, -99.1968494);
 
     // 09:00 departure, 18:00 return, lunch 60 min from 13:00, 18 km/h, factor 1.4, 140 prendas.
-    private static readonly PlanSettings Settings = new(Leones, 9 * 60, 18 * 60, 13 * 60, 60, 18, 1.4, 140);
+    private static readonly PlanSettings Settings = new(Leones, 9 * 60, 18 * 60, 13 * 60, 60, 18, 1.4, 140, 10, 0.2);
 
     private static int H(int hour, int minute = 0) => hour * 60 + minute;
 
