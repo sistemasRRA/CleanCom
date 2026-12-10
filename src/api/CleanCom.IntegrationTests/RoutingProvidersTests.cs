@@ -81,6 +81,57 @@ public class RoutingProvidersTests(ApiFactory api)
         Assert.Null(await Travel(scope, new FakeProvider { Fails = true }).LiveAsync(a, b, 9 * 60, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task The_minutes_of_a_provider_with_free_streets_are_slowed_by_the_traffic_factor()
+    {
+        var admin = await api.AdminAsync();
+        var provider = new FakeProvider { FreeFlow = true };
+        var (a, b) = (Point(8), Point(9));
+        var raw = provider.LegFor(a, b).Minutes;
+        await admin.PutOkAsync("/configuracion", new { key = "Ruta.FactorTrafico", value = "1.5", effectiveFrom = (DateTimeOffset?)null, note = "Prueba del factor de tráfico" });
+        try
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            var result = await Travel(scope, provider).MatrixAsync([(a, b)], 9 * 60, CancellationToken.None);
+            Assert.Equal((int)Math.Ceiling(raw * 1.5), result.Matrix.Travel(a, b, null!).Minutes);
+
+            // Kept as the provider gave it, so a new factor applies at once.
+            var key = TravelLeg.KeyOf(a, b);
+            var kept = await scope.ServiceProvider.GetRequiredService<ICleanComDbContext>().TravelLegs.AsNoTracking().SingleAsync(l => l.PairKey == key);
+            Assert.Equal(raw, kept.Minutes);
+        }
+        finally
+        {
+            await admin.PutOkAsync("/configuracion", new { key = "Ruta.FactorTrafico", value = "1", effectiveFrom = (DateTimeOffset?)null, note = "Fin de la prueba" });
+        }
+    }
+
+    [Fact]
+    public async Task A_trip_the_provider_cannot_route_is_a_straight_line_and_the_ruta_says_so()
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var (a, b, offMap) = (Point(10), Point(11), Point(12));
+        var result = await Travel(scope, new FakeProvider { OffMap = offMap }).MatrixAsync([(a, b), (b, offMap)], 9 * 60, CancellationToken.None);
+        Assert.False(result.Fallback);
+        Assert.Equal(1, result.Unrouted);
+        Assert.Equal(1, result.Matrix.Count);
+
+        var (rutaId, rutaDiaId) = await RutaWithParadasAsync("RPROV3");
+        try
+        {
+            // "Insumos norte" (Leones + 0.03 of latitude) is off the map of the provider.
+            var provider = new FakeProvider { OffMap = new GeoPoint(Leones.Lat + 0.03, Leones.Lng) };
+            var rutas = ActivatorUtilities.CreateInstance<RutaDiaService>(scope.ServiceProvider, Travel(scope, provider));
+            var plan = await rutas.PlanAsync(rutaDiaId, CancellationToken.None);
+            Assert.Contains(TravelTimeService.UnroutedAlert, plan.Alerts);
+            Assert.DoesNotContain(TravelTimeService.FallbackAlert, plan.Alerts);
+        }
+        finally
+        {
+            await DeactivateAsync(rutaId);
+        }
+    }
+
     // ---------------- the ruta ----------------
 
     [Fact]
@@ -197,6 +248,9 @@ public class RoutingProvidersTests(ApiFactory api)
         public string Name => "Prueba";
         public bool Cacheable => true;
         public int Band(int departureMinute) => departureMinute / 60;
+        public bool FreeFlow { get; init; }
+        /// <summary>Trips it cannot route (null), as GraphHopper with a point off its map.</summary>
+        public GeoPoint? OffMap { get; init; }
         public Task<string> DescribeAsync(CancellationToken ct) => Task.FromResult("Motor de prueba.");
 
         public Leg LegFor(GeoPoint a, GeoPoint b)
@@ -205,7 +259,7 @@ public class RoutingProvidersTests(ApiFactory api)
             return new Leg(km * 1.3, (int)Math.Ceiling(km * 2) + ExtraMinutes);
         }
 
-        public async Task<IReadOnlyList<Leg>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct)
+        public async Task<IReadOnlyList<Leg?>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct)
         {
             await Task.Delay(Delay, ct);
             if (Fails)
@@ -213,9 +267,11 @@ public class RoutingProvidersTests(ApiFactory api)
                 throw new HttpRequestException("El motor de prueba no responde.");
             }
             Asked += requests.Count;
-            return requests.Select(r => LegFor(r.From, r.To)).ToList();
+            return requests.Select(r => Near(r.From, OffMap) || Near(r.To, OffMap) ? null : (Leg?)LegFor(r.From, r.To)).ToList();
         }
     }
+
+    private static bool Near(GeoPoint a, GeoPoint? b) => b is { } p && Math.Abs(a.Lat - p.Lat) < 1e-6 && Math.Abs(a.Lng - p.Lng) < 1e-6;
 
     private sealed class FakeOptimizer(Func<IReadOnlyList<int>, IReadOnlyList<int>> order) : IRouteOptimizer
     {

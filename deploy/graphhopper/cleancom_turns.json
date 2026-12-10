@@ -1,0 +1,13 @@
+// Seconds added to each turn (docs/03-reglas-de-negocio.md, Rutas y optimización). In Mexico traffic goes on the
+// right, so turning left crosses the oncoming lanes and costs more. Negative change_angle is left. U-turns cost
+// turn_costs.u_turn_costs in config.yml. Initial values by judgment: calibrate with the real arrivals (docs/09-pendientes.md).
+// A change needs a new import (README.md, "Cambiar el mapa o las vueltas").
+{
+  "turn_penalty": [
+    { "if": "change_angle > -25 && change_angle < 25", "add": "0" },
+    { "else_if": "change_angle >= 25 && change_angle < 80", "add": "2" },
+    { "else_if": "change_angle >= 80 && change_angle <= 180", "add": "4" },
+    { "else_if": "change_angle <= -25 && change_angle > -80", "add": "6" },
+    { "else_if": "change_angle <= -80 && change_angle >= -180", "add": "10" }
+  ]
+}

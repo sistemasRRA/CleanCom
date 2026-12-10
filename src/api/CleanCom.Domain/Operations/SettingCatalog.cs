@@ -65,6 +65,7 @@ public static class SettingCatalog
         // From here on, no seeded row (see SeededCount).
         new(RutaLateWeight, T.Decimal, "10", "Al optimizar una ruta, cuántos minutos de manejo vale cada minuto que se llegaría tarde a una parada. Solo con el optimizador propio"),
         new(RutaSlackWeight, T.Decimal, "0.2", "Al optimizar una ruta, cuánto pesa cada minuto que le sobra a una parada antes de que cierre su horario: entre más alto, antes va la que cierra primero, aunque quede más lejos. Solo con el optimizador propio"),
+        new(RutaTrafficFactor, T.Decimal, "1", "Multiplica los minutos de los motores de rutas que calculan con calles libres (GraphHopper): 1.5 significa que el tráfico alarga 50% los traslados. Se calibra con las llegadas reales"),
     ];
 
     /// <summary>

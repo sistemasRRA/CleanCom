@@ -69,12 +69,13 @@ Los tiempos de traslado y el orden de Optimizar salen del motor elegido en la se
 
 | Clave | Valores hoy | Qué hace |
 | --- | --- | --- |
-| `TravelTimes` | `LineaRecta` | Quién responde "cuánto se tarda de A a B" (`ITravelTimeProvider`) |
+| `TravelTimes` | `LineaRecta`, `GraphHopper` | Quién responde "cuánto se tarda de A a B" (`ITravelTimeProvider`). `GraphHopper` necesita el servidor de `deploy/graphhopper` |
 | `Optimizer` | `Propio` | Quién responde "en qué orden" al presionar Optimizar (`IRouteOptimizer`) |
 | `CacheDays` | 30 | Días que se usa un traslado guardado en `travel_legs` antes de volver a pedirlo (solo motores con costo) |
 | `TimeoutSeconds` | 10 | Espera máxima al motor; después se usan la línea recta y el optimizador propio, y la ruta lo avisa |
+| `GraphHopper:Url`, `Profile`, `Parallelism` | `http://localhost:8989/`, `car`, 8 | El servidor de GraphHopper; trayectos pedidos a la vez (su versión libre no tiene matriz: una petición por trayecto) |
 
-Un valor desconocido detiene el API al arrancar. **Agregar un motor** (OSRM, VROOM, Google): una clase en `CleanCom.Infrastructure/Routing` que implemente la interfaz, registrada con su nombre en `RoutingSetup.AddRouteProviders`, y el nombre en `RoutingOptions.TravelTimesProviders` u `Optimizers`. URLs y llaves van en la configuración (las llaves en variables de entorno o `user-secrets`). Las pruebas de `RoutingProvidersTests` muestran el contrato: cada parada una vez, respaldo cuando falla y traslados guardados.
+Un valor desconocido detiene el API al arrancar. **Agregar un motor** (VROOM, Google): una clase en `CleanCom.Infrastructure/Routing` que implemente la interfaz, registrada con su nombre en `RoutingSetup.AddRouteProviders`, y el nombre en `RoutingOptions.TravelTimesProviders` u `Optimizers`. URLs y llaves van en la configuración (las llaves en variables de entorno o `user-secrets`). Las pruebas de `RoutingProvidersTests` muestran el contrato: cada parada una vez, respaldo cuando falla y traslados guardados.
 
 ## Salud
 

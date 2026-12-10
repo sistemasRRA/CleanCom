@@ -13,10 +13,22 @@ Cada integración vive en `CleanCom.Infrastructure` detrás de una interfaz, par
 | Routes API (Compute Routes) | Tiempos con tráfico, regreso estimado, trazo por calles | API |
 | Route Optimization API (`optimizeTours`, un vehículo) | Orden de paradas con ventanas, viajes encadenados, comida, inicio y fin en la base | API |
 
+- **Routes API y Route Optimization son opcionales** (etapa 3, solo si se solicitan). La primera versión usa el motor de rutas libre (ver abajo).
 - Se optimiza **una ruta a la vez** (SKU Single Vehicle Routing, el más barato).
 - Restricciones que se envían: ventanas por turno u hora específica, duración de servicio por tipo de parada, pasos de viaje en orden, posiciones fijas, comida como pausa, regreso máximo.
 - Navegación del chofer: se abre Google Maps o Waze con un deep link; no se usa la Navigation SDK.
 - Poner tope de gasto mensual y alertas de facturación en Google Cloud.
+
+### Motor de rutas
+
+Los tiempos de traslado y el orden de Optimizar salen del motor elegido en la sección `Routing` del API (`ITravelTimeProvider`, `IRouteOptimizer`; ver `docs/03-reglas-de-negocio.md`, Rutas y optimización):
+
+| Pieza | Primera versión | Opcional |
+| --- | --- | --- |
+| Tiempos por calle | GraphHopper con el mapa de OpenStreetMap, en el mismo servidor (`deploy/graphhopper`) | Google Routes API |
+| Orden de paradas | Optimizador propio | VROOM o Google Route Optimization |
+
+Si el motor falla, el API usa la línea recta y el optimizador propio, y la ruta lo avisa.
 
 ### Mientras no estén las llaves: OpenStreetMap
 

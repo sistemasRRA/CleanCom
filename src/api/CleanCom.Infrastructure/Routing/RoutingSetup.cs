@@ -21,9 +21,21 @@ public static class RoutingSetup
             .Validate(o => RoutingOptions.Optimizers.Contains(o.Optimizer),
                 $"Routing:Optimizer must be one of: {string.Join(", ", RoutingOptions.Optimizers)}.")
             .Validate(o => o.CacheDays >= 1 && o.TimeoutSeconds >= 1, "Routing:CacheDays and Routing:TimeoutSeconds must be 1 or more.")
+            .Validate(o => o.TravelTimes != RoutingOptions.GraphHopperProvider
+                    || (Uri.TryCreate(o.GraphHopper.Url, UriKind.Absolute, out _) && !string.IsNullOrWhiteSpace(o.GraphHopper.Profile) && o.GraphHopper.Parallelism >= 1),
+                "Routing:GraphHopper needs an absolute Url, a Profile and a Parallelism of 1 or more.")
             .ValidateOnStart();
 
         services.AddKeyedScoped<ITravelTimeProvider, StraightLineTravelTimes>(RoutingOptions.StraightLine);
+
+        // GraphHopper next to the API (deploy/graphhopper). Its own timeout is the Routing one, applied per plan.
+        services.AddHttpClient<GraphHopperTravelTimes>((sp, http) =>
+        {
+            var url = sp.GetRequiredService<IOptions<RoutingOptions>>().Value.GraphHopper.Url;
+            http.BaseAddress = new Uri(url.EndsWith('/') ? url : url + "/");
+            http.Timeout = Timeout.InfiniteTimeSpan;
+        });
+        services.AddKeyedScoped<ITravelTimeProvider>(RoutingOptions.GraphHopperProvider, (sp, _) => sp.GetRequiredService<GraphHopperTravelTimes>());
         services.AddKeyedScoped<IRouteOptimizer, OwnRouteOptimizer>(RoutingOptions.Own);
 
         services.AddScoped(sp => sp.GetRequiredKeyedService<ITravelTimeProvider>(sp.GetRequiredService<IOptions<RoutingOptions>>().Value.TravelTimes));

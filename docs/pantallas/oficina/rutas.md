@@ -18,7 +18,7 @@ Planeación del día por ruta: chofer, unidad y paradas en orden, con horas esti
 
 ## Mejora
 
-- Optimización con Google Route Optimization respetando ventanas, pasos en orden, comida, inicio y fin en la base y posiciones fijas.
+- Optimización con el motor de rutas (primera versión: tiempos por calle de GraphHopper y optimizador propio; Google Route Optimization si se solicita) respetando ventanas, pasos en orden, comida, inicio y fin en la base y posiciones fijas.
 - Bloqueo o aviso antes de guardar: horas extra (hoy la Ruta F regresa a las 19:36) y paradas fuera de ventana (hoy Wildress Roma queda a las 18:24 con límite a las 4:00 p.m.).
 - Tablero de planeación: columna por ruta más paradas sin asignar; arrastrar entre rutas y ver el efecto en horas y km al momento.
 - Vista de línea de tiempo por ruta con las ventanas.

@@ -416,6 +416,10 @@ public class RutaDiaService(
         {
             alerts.Add(TravelTimeService.FallbackAlert);
         }
+        else if (times.Unrouted > 0)
+        {
+            alerts.Add(TravelTimeService.UnroutedAlert);
+        }
         if (paradas.Count > 0 && operadorId is null)
         {
             alerts.Add("Sin chofer asignado.");

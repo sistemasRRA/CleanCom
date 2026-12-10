@@ -37,6 +37,7 @@ public static class SettingKeys
     public const string RutaDistanceFactor = "Ruta.FactorDistancia";
     public const string RutaLateWeight = "Ruta.PesoRetraso";
     public const string RutaSlackWeight = "Ruta.PesoHolgura";
+    public const string RutaTrafficFactor = "Ruta.FactorTrafico";
     public const string ParadaSpecificTimeWindow = "Parada.VentanaHoraEspecifica";
     public const string BaseAddress = "Base.Direccion";
     public const string BaseLocation = "Base.Ubicacion";

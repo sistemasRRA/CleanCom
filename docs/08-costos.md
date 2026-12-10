@@ -47,12 +47,13 @@ Uso gratuito mensual por servicio: 10,000 solicitudes en los básicos, 5,000 en 
 | --- | --- |
 | Places Autocomplete y Geocoding | Dentro del uso gratuito |
 | Mapas en web y apps | Dentro del uso gratuito al volumen actual |
-| Routes | Dentro del uso gratuito |
-| Route Optimization (una ruta a la vez) | Unos 10 USD por cada 1,000 paradas optimizadas ([precios](https://blog.afi.io/blog/gmpro-google-maps-platform-route-optimization-api/)); de 0 a 100 USD al mes según cuántas veces se recalcule |
+| Routes (solo si se elige Google como motor de rutas) | Dentro del uso gratuito sin tráfico; unos 37 USD al mes con tráfico para la hora del invitado |
+| Route Optimization (solo si se elige Google; una ruta a la vez) | Unos 10 USD por cada 1,000 paradas optimizadas ([precios](https://blog.afi.io/blog/gmpro-google-maps-platform-route-optimization-api/)); de 0 a 100 USD al mes según cuántas veces se recalcule |
 
 ## Servidor
 
 - VPS propio: sin costo adicional.
+- Motor de rutas (GraphHopper y mapa de OpenStreetMap): gratuito, corre en el mismo servidor.
 - SQL Server Express: gratuito (10 GB por base de datos).
 - Certificado SSL: gratuito con Let's Encrypt.
 - Respaldo externo: almacenamiento de pocos dólares al mes.
