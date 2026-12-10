@@ -10,6 +10,9 @@ export type LiveLocation = Schemas['LiveLocationDto'];
  */
 export type ParadaChanged = { rutaDiaId: number; date: string; paradaId: number; state: Schemas['ParadaState'] };
 
+/** RutasChangedDto of the API (same note as ParadaChanged): rutas del día whose plan was saved with changes, by anyone. */
+export type RutasChanged = { dates: string[]; rutaDiaIds: number[] };
+
 export type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
 /**
@@ -31,10 +34,15 @@ export function useNow(ms = 30_000) {
 }
 
 /**
- * The hub "operacion" (docs/pantallas/oficina/panel-del-dia.md): choferes' positions and paradas that change state,
- * pushed by the API. Reconnects by itself; the screens also reload on their own, so a missed event is not lost.
+ * The hub "operacion" (docs/pantallas/oficina/panel-del-dia.md): choferes' positions, paradas that change state and
+ * rutas del día whose plan changed, pushed by the API. Reconnects by itself; the screens also reload on their own, so a
+ * missed event is not lost.
  */
-export function useOperacion(handlers: { onLocation?: (l: LiveLocation) => void; onParada?: (p: ParadaChanged) => void }) {
+export function useOperacion(handlers: {
+  onLocation?: (l: LiveLocation) => void;
+  onParada?: (p: ParadaChanged) => void;
+  onRutas?: (r: RutasChanged) => void;
+}) {
   const [status, setStatus] = useState<LiveStatus>('connecting');
   // The latest handlers, so the connection is not rebuilt on every render.
   const current = useRef(handlers);
@@ -54,6 +62,9 @@ export function useOperacion(handlers: { onLocation?: (l: LiveLocation) => void;
     });
     connection.on('parada', (p: ParadaChanged) => {
       current.current.onParada?.(p);
+    });
+    connection.on('rutas', (r: RutasChanged) => {
+      current.current.onRutas?.(r);
     });
     connection.onreconnecting(() => setStatus('reconnecting'));
     connection.onreconnected(() => setStatus('live'));

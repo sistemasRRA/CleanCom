@@ -1,4 +1,4 @@
-import type { LiveStatus } from '../../../shared/api/realtime';
+import type { LiveStatus } from '../api/realtime';
 
 export function LiveBadge({ status }: { status: LiveStatus }) {
   const text: Record<LiveStatus, string> = {

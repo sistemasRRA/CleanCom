@@ -6,7 +6,7 @@ import '../../../shared/api/client';
 import { keys } from '../../../shared/api/queryKeys';
 import { useOperacion } from '../../../shared/api/realtime';
 import { PageHeader, QueryState } from '../../../shared/components/Page';
-import { LiveBadge } from '../components/LiveBadge';
+import { LiveBadge } from '../../../shared/components/LiveBadge';
 import { Indicators } from '../components/Indicators';
 import { PendingTray } from '../components/PendingTray';
 import { RutaCard } from '../components/RutaCard';
@@ -40,18 +40,19 @@ export function PanelDelDia() {
   });
   const live = useLiveLocations(date);
 
-  // A parada that changed: reload the panel and the map (several events together count once).
+  // A parada or a ruta of this day that changed: reload the panel and the map (several events together count once).
   const reloadTimer = useRef<number | undefined>(undefined);
+  const reload = () => {
+    window.clearTimeout(reloadTimer.current);
+    reloadTimer.current = window.setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: panelKey });
+      void queryClient.invalidateQueries({ queryKey: keys.rutasDia });
+    }, 800);
+  };
   const status = useOperacion({
     onLocation: live.receive,
-    onParada: (p) => {
-      if (p.date !== date) return;
-      window.clearTimeout(reloadTimer.current);
-      reloadTimer.current = window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: panelKey });
-        void queryClient.invalidateQueries({ queryKey: keys.rutasDia });
-      }, 800);
-    },
+    onParada: (p) => p.date === date && reload(),
+    onRutas: (r) => r.dates.includes(date) && reload(),
   });
   useEffect(() => () => window.clearTimeout(reloadTimer.current), []);
 

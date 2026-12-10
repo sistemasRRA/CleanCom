@@ -316,6 +316,32 @@ public class RutaDiaService(
         return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, await ContextAsync(rutaDia.Date, ct), ct);
     }
 
+    /// <summary>
+    /// Keeps the estimated arrival of the plan as it is now (<see cref="Parada.EstimatedArrival"/>) in the paradas of a
+    /// ruta day that have none: all of them when the shift starts, or only <paramref name="paradaId"/> (one added later)
+    /// when the chofer leaves for it or arrives. Read before the change it goes with; the caller saves.
+    /// </summary>
+    public async Task KeepEstimatesAsync(int rutaDiaId, int? paradaId, CancellationToken ct)
+    {
+        var paradas = await db.Paradas
+            .Where(p => p.RutaDiaId == rutaDiaId && p.Active && p.EstimatedArrival == null && (paradaId == null || p.Id == paradaId))
+            .ToListAsync(ct);
+        if (paradas.Count == 0)
+        {
+            return;
+        }
+        var rutaDia = await db.RutaDias.AsNoTracking().Include(d => d.Ruta).FirstAsync(d => d.Id == rutaDiaId, ct);
+        var plan = await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, await ContextAsync(rutaDia.Date, ct), ct);
+        var arrivals = plan.Paradas.ToDictionary(p => p.Id, p => p.Arrival);
+        foreach (var parada in paradas)
+        {
+            if (arrivals.TryGetValue(parada.Id, out var arrival))
+            {
+                parada.EstimatedArrival = BusinessTime.ToUtc(rutaDia.Date, arrival);
+            }
+        }
+    }
+
     // ---------------- plan ----------------
 
     /// <summary>General values for a day, read once.</summary>
@@ -415,6 +441,10 @@ public class RutaDiaService(
         if (times.Fallback)
         {
             alerts.Add(TravelTimeService.FallbackAlert);
+        }
+        else if (times.Unrouted > 0)
+        {
+            alerts.Add(TravelTimeService.UnroutedAlert);
         }
         if (paradas.Count > 0 && operadorId is null)
         {

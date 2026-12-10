@@ -26,6 +26,15 @@ public class RoutingSetupTests
         Assert.Equal(RoutingOptions.Own, options.Optimizer);
     }
 
+    [Fact]
+    public void GraphHopper_is_chosen_with_its_server()
+    {
+        var options = Options(("TravelTimes", "GraphHopper"));
+        Assert.Equal(RoutingOptions.GraphHopperProvider, options.TravelTimes);
+        Assert.Equal("http://localhost:8989/", options.GraphHopper.Url);
+        Assert.Throws<OptionsValidationException>(() => Options(("TravelTimes", "GraphHopper"), ("GraphHopper:Url", "localhost")));
+    }
+
     [Theory]
     [InlineData("TravelTimes", "Waze")]
     [InlineData("Optimizer", "Google")]

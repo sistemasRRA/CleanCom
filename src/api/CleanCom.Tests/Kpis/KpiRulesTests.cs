@@ -13,7 +13,7 @@ public class KpiRulesTests
     [Fact]
     public void Every_indicator_of_the_rules_is_in_the_catalog_once()
     {
-        Assert.Equal(16, KpiCatalog.All.Count);
+        Assert.Equal(17, KpiCatalog.All.Count);
         Assert.Equal(KpiCatalog.All.Count, KpiCatalog.All.Select(k => k.Key).Distinct().Count());
         Assert.Equal(3, KpiCatalog.All.Select(k => k.Area).Distinct().Count());
     }

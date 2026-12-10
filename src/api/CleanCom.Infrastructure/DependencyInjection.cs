@@ -34,13 +34,14 @@ public static class DependencyInjection
 
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<ChangeLogInterceptor>();
+        services.AddScoped<RutaChangeInterceptor>();
         services.AddDbContext<CleanComDbContext>((sp, options) => options
             .UseSqlServer(connectionString, sql => sql
                 .UseNetTopologySuite()
                 // Migrations live in database/migrations (CleanCom.Migrations project).
                 .MigrationsAssembly("CleanCom.Migrations")
                 .MigrationsHistoryTable("__ef_migrations_history"))
-            .AddInterceptors(sp.GetRequiredService<AuditInterceptor>(), sp.GetRequiredService<ChangeLogInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<AuditInterceptor>(), sp.GetRequiredService<ChangeLogInterceptor>(), sp.GetRequiredService<RutaChangeInterceptor>()));
         services.AddScoped<ICleanComDbContext>(sp => sp.GetRequiredService<CleanComDbContext>());
         services.AddScoped<IAgendaLock, AgendaLock>();
         services.AddScoped<IBulkInserter, BulkInserter>();

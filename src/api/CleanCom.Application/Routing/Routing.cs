@@ -9,12 +9,13 @@ namespace CleanCom.Application.Routing;
 public class RoutingOptions
 {
     public const string StraightLine = "LineaRecta";
+    public const string GraphHopperProvider = "GraphHopper";
     public const string Own = "Propio";
 
-    /// <summary>Values of <see cref="TravelTimes"/> with a provider registered (stage 2 adds Osrm, stage 3 Google).</summary>
-    public static readonly string[] TravelTimesProviders = [StraightLine];
+    /// <summary>Values of <see cref="TravelTimes"/> with a provider registered (stage 3 adds Google).</summary>
+    public static readonly string[] TravelTimesProviders = [StraightLine, GraphHopperProvider];
 
-    /// <summary>Values of <see cref="Optimizer"/> with an optimizer registered (stage 2 adds Vroom, stage 3 Google).</summary>
+    /// <summary>Values of <see cref="Optimizer"/> with an optimizer registered (VROOM or Google later).</summary>
     public static readonly string[] Optimizers = [Own];
 
     /// <summary>Who answers "how long from A to B".</summary>
@@ -28,6 +29,21 @@ public class RoutingOptions
 
     /// <summary>Seconds to wait for the provider before falling back to the straight line and the own optimizer.</summary>
     public int TimeoutSeconds { get; set; } = 10;
+
+    /// <summary>The GraphHopper server (deploy/graphhopper), used when <see cref="TravelTimes"/> is "GraphHopper".</summary>
+    public GraphHopperOptions GraphHopper { get; set; } = new();
+}
+
+/// <summary>Section Routing:GraphHopper.</summary>
+public class GraphHopperOptions
+{
+    public string Url { get; set; } = "http://localhost:8989/";
+
+    /// <summary>Profile of deploy/graphhopper/config.yml.</summary>
+    public string Profile { get; set; } = "car";
+
+    /// <summary>Routes asked at the same time (the open-source server has no matrix: one request per trip).</summary>
+    public int Parallelism { get; set; } = 8;
 }
 
 /// <param name="DepartureMinute">Minutes since midnight (Mexico City) when the trip starts, for providers with traffic.</param>
@@ -50,11 +66,20 @@ public interface ITravelTimeProvider
     /// <summary>The time band of a departure, for the kept answers (0 when the provider has no traffic).</summary>
     int Band(int departureMinute);
 
+    /// <summary>
+    /// True when its minutes are with free streets (GraphHopper): they are multiplied by Ruta.FactorTrafico when used.
+    /// The kept answers stay as the provider gave them, so a new factor applies at once.
+    /// </summary>
+    bool FreeFlow { get; }
+
     /// <summary>What the Rutas screen says about the estimated times, in Spanish.</summary>
     Task<string> DescribeAsync(CancellationToken ct);
 
-    /// <summary>One leg per request, in the same order.</summary>
-    Task<IReadOnlyList<Leg>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct);
+    /// <summary>
+    /// One leg per request, in the same order; null when the provider cannot route that trip (a point off its map): that
+    /// trip is estimated in a straight line. A provider that does not answer at all throws.
+    /// </summary>
+    Task<IReadOnlyList<Leg?>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct);
 }
 
 /// <summary>
@@ -70,4 +95,5 @@ public interface IRouteOptimizer
 }
 
 /// <param name="Fallback">The provider failed or did not answer in time: the missing legs are the straight line.</param>
-public record TravelResult(TravelMatrix Matrix, bool Fallback);
+/// <param name="Unrouted">Trips the provider could not route (a point off its map), estimated in a straight line.</param>
+public record TravelResult(TravelMatrix Matrix, bool Fallback, int Unrouted = 0);

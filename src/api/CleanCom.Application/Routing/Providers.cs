@@ -17,16 +17,19 @@ public class StraightLineTravelTimes(ISettingService settings) : ITravelTimeProv
 
     public int Band(int departureMinute) => 0;
 
+    /// <summary>Ruta.VelocidadPromedio is already an average with traffic.</summary>
+    public bool FreeFlow => false;
+
     public async Task<string> DescribeAsync(CancellationToken ct)
     {
         var (speed, factor) = await ValuesAsync(ct);
         return string.Format(CultureInfo.InvariantCulture, "Horas y km estimados en línea recta × {0:0.##} a {1:0.#} km/h.", factor, speed);
     }
 
-    public async Task<IReadOnlyList<Leg>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct)
+    public async Task<IReadOnlyList<Leg?>> LegsAsync(IReadOnlyList<LegRequest> requests, CancellationToken ct)
     {
         var (speed, factor) = await ValuesAsync(ct);
-        return requests.Select(r => RoutePlanner.StraightLine(r.From, r.To, speed, factor)).ToList();
+        return requests.Select(r => (Leg?)RoutePlanner.StraightLine(r.From, r.To, speed, factor)).ToList();
     }
 
     private async Task<(double Speed, double Factor)> ValuesAsync(CancellationToken ct) =>

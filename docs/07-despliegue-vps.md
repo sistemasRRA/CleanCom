@@ -11,7 +11,7 @@ El API, la web, los procesos programados y la base de datos se alojan en el VPS 
 | Disco | 100 GB SSD |
 | Sistema | Linux (Ubuntu 22.04 o 24.04 LTS) o Windows Server |
 
-**Pendiente:** confirmar las características y el sistema operativo del VPS actual.
+**Servidor actual:** AWS EC2 con Windows Server 2022 Datacenter, 16 GB de RAM, Intel Xeon Platinum 8259CL a 2.5 GHz (confirmado el 9 de diciembre de 2026).
 
 ## Componentes
 
@@ -22,6 +22,7 @@ El API, la web, los procesos programados y la base de datos se alojan en el VPS 
 | Proxy inverso | Nginx o Caddy, con HTTPS de Let's Encrypt; WebSockets habilitados para SignalR |
 | SQL Server Express | Servicio en el mismo VPS (o contenedor oficial) |
 | Archivos | Carpeta en disco configurada en el API (`Archivos__Ruta`; por omisión `archivos` junto al API). Fotos y firmas en `evidencias/aaaa/mm` |
+| GraphHopper (motor de rutas) | Java 21 y GraphHopper 11.1 en el mismo servidor, solo en `localhost:8989`. Tarea programada "CleanCom GraphHopper" que arranca con Windows; el mapa de OpenStreetMap se actualiza cada cuatro semanas. Usa unos 4 GB. Instalación en `deploy/graphhopper/README.md`. El API lo usa con `Routing__TravelTimes=GraphHopper` |
 | Hangfire | Dentro del proceso del API, en la misma base (esquema `hangfire`, que Hangfire crea y actualiza solo, fuera de las migraciones de EF Core). Panel en `api.<dominio>/hangfire`, solo SuperUser y Administración, abierto desde Usuarios › Procesos. Si se corren dos instancias del API, una sola con `Jobs__Run=true` |
 
 ## Dominios sugeridos

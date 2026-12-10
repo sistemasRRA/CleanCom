@@ -38,6 +38,7 @@ public class SettingCatalogTests
     [InlineData(BaseLocation, "19.3608092,-99.1968494")]
     [InlineData(RutaLateWeight, "10")]
     [InlineData(RutaSlackWeight, "0.2")]
+    [InlineData(RutaTrafficFactor, "1")]
     public void Initial_values_match_the_business_rules_document(string key, string expected)
     {
         var definition = SettingCatalog.Find(key);
