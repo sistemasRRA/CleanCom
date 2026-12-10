@@ -44,8 +44,8 @@ public static class SettingCatalog
         new(CrmNoAnswerDays, T.Integer, "1", "Días para volver a llamar si no contestó"),
         new(CrmCallLaterDays, T.Integer, "3", "Días para volver a llamar si pidió que le llamaran después"),
         new(CrmNotNowDays, T.Integer, "21", "Días para volver a llamar si dijo que no por ahora"),
-        new(RutaAverageSpeed, T.Decimal, "18", "Velocidad promedio en km/h para estimar traslados mientras no se conecta Google"),
-        new(RutaDistanceFactor, T.Decimal, "1.4", "Distancia en calle respecto a la línea recta, para estimar traslados mientras no se conecta Google"),
+        new(RutaAverageSpeed, T.Decimal, "18", "Velocidad promedio en km/h para estimar traslados en línea recta (motor LineaRecta o cuando el motor de rutas no responde)"),
+        new(RutaDistanceFactor, T.Decimal, "1.4", "Distancia en calle respecto a la línea recta, para estimar traslados en línea recta (motor LineaRecta o cuando el motor de rutas no responde)"),
         new(ParadaSpecificTimeWindow, T.Integer, "30", "Minutos antes y después de una hora específica que forman su ventana"),
         new(GpsHistorySeconds, T.Integer, "120", "Cada cuántos segundos se guarda la ubicación del chofer en el historial del recorrido"),
         new(GpsHistoryMeters, T.Integer, "100", "Metros que debe moverse el chofer para guardar su ubicación antes de tiempo"),
@@ -63,8 +63,8 @@ public static class SettingCatalog
         new(UnidadMaxKmPerShift, T.Integer, "400", "Kilómetros en un turno a partir de los cuales la app del chofer pide confirmar el kilometraje"),
         new(AppInvitadoInvitation, T.Text, "Hola {nombre}, ya puedes pedir tu recolección y seguir a tu chofer desde la app de CleanCom. Búscala como CleanCom en App Store o Google Play.", "Mensaje de WhatsApp para invitar a un invitado a la app; {nombre} es su primer nombre. Agrega el link de descarga cuando la app esté publicada"),
         // From here on, no seeded row (see SeededCount).
-        new(RutaLateWeight, T.Decimal, "10", "Al optimizar una ruta, cuántos minutos de manejo vale cada minuto que se llegaría tarde a una parada, mientras no se conecta Google"),
-        new(RutaSlackWeight, T.Decimal, "0.2", "Al optimizar una ruta, cuánto pesa cada minuto que le sobra a una parada antes de que cierre su horario: entre más alto, antes va la que cierra primero, aunque quede más lejos. Mientras no se conecta Google"),
+        new(RutaLateWeight, T.Decimal, "10", "Al optimizar una ruta, cuántos minutos de manejo vale cada minuto que se llegaría tarde a una parada. Solo con el optimizador propio"),
+        new(RutaSlackWeight, T.Decimal, "0.2", "Al optimizar una ruta, cuánto pesa cada minuto que le sobra a una parada antes de que cierre su horario: entre más alto, antes va la que cierra primero, aunque quede más lejos. Solo con el optimizador propio"),
     ];
 
     /// <summary>

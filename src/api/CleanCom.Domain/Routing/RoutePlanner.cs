@@ -47,9 +47,10 @@ public record PlannedStop(int Id, int Order, int Arrival, int Leave, int WaitMin
 public record RoutePlan(IReadOnlyList<PlannedStop> Stops, int? LunchStart, double Km, int ReturnAt, bool Overtime, int Garments, bool OverCapacity);
 
 /// <summary>
-/// Estimated times of a ruta and an order of its own while Google Route Optimization is not connected
-/// (docs/03-reglas-de-negocio.md, Rutas y optimización). Leaves the base at <see cref="PlanSettings.Departure"/>,
-/// waits for each window to open, takes lunch once past <see cref="PlanSettings.LunchFrom"/> and returns to the base.
+/// Estimated times of a ruta and the own optimizer (Routing:Optimizer "Propio"), docs/03-reglas-de-negocio.md, Rutas y
+/// optimización. Leaves the base at <see cref="PlanSettings.Departure"/>, waits for each window to open, takes lunch once
+/// past <see cref="PlanSettings.LunchFrom"/> and returns to the base. The travel between points comes from a
+/// <see cref="TravelMatrix"/> (the routing provider); without one, or for a pair it lacks, it is the straight line.
 /// </summary>
 public static class RoutePlanner
 {
@@ -65,15 +66,49 @@ public static class RoutePlanner
         return 2 * EarthRadiusKm * Math.Asin(Math.Sqrt(h));
     }
 
-    /// <summary>Street km and minutes between two points; unknown points count as zero.</summary>
+    /// <summary>Straight-line estimate of street km and minutes between two points; unknown points count as zero.</summary>
     public static (double Km, int Minutes) Travel(GeoPoint? from, GeoPoint? to, PlanSettings s)
     {
         if (from is not { } a || to is not { } b)
         {
             return (0, 0);
         }
-        var km = Km(a, b) * s.DistanceFactor;
-        return (km, (int)Math.Ceiling(km / s.SpeedKmh * 60));
+        var leg = StraightLine(a, b, s.SpeedKmh, s.DistanceFactor);
+        return (leg.Km, leg.Minutes);
+    }
+
+    /// <summary>Straight line times Ruta.FactorDistancia, at Ruta.VelocidadPromedio.</summary>
+    public static Leg StraightLine(GeoPoint from, GeoPoint to, double speedKmh, double distanceFactor)
+    {
+        var km = Km(from, to) * distanceFactor;
+        return new Leg(km, (int)Math.Ceiling(km / speedKmh * 60));
+    }
+
+    /// <summary>
+    /// The trips <see cref="Schedule"/> takes for the paradas in this order: from the base to each parada with
+    /// coordinates, one after the other, and back to the base. A parada without coordinates is skipped (it adds none).
+    /// </summary>
+    public static IReadOnlyList<(GeoPoint From, GeoPoint To)> Trips(IReadOnlyList<PlanStop> ordered, PlanSettings s)
+    {
+        var trips = new List<(GeoPoint, GeoPoint)>();
+        var here = s.Base;
+        foreach (var stop in ordered)
+        {
+            if (stop.Location is { } next)
+            {
+                trips.Add((here, next));
+                here = next;
+            }
+        }
+        trips.Add((here, s.Base));
+        return trips;
+    }
+
+    /// <summary>Every trip between the base and the paradas, both ways: what <see cref="Optimize"/> may compare.</summary>
+    public static IReadOnlyList<(GeoPoint From, GeoPoint To)> AllTrips(IReadOnlyList<PlanStop> stops, PlanSettings s)
+    {
+        var points = stops.Where(x => x.Location is not null).Select(x => x.Location!.Value).Prepend(s.Base).Distinct().ToList();
+        return points.SelectMany(a => points.Where(b => b != a).Select(b => (a, b))).ToList();
     }
 
     /// <summary>Times for the paradas in the given order.</summary>
@@ -81,8 +116,10 @@ public static class RoutePlanner
     /// The lunch the chofer really took (LunchRules.Real): it goes where it was taken and the paradas after it are
     /// timed from the moment the chofer is back. Without it, lunch goes after the parada that ends past LunchFrom.
     /// </param>
-    public static RoutePlan Schedule(IReadOnlyList<PlanStop> ordered, PlanSettings s, RealLunch? realLunch = null)
+    /// <param name="travel">Travel between points; null is the straight line.</param>
+    public static RoutePlan Schedule(IReadOnlyList<PlanStop> ordered, PlanSettings s, RealLunch? realLunch = null, TravelMatrix? travel = null)
     {
+        travel ??= TravelMatrix.StraightLine;
         var stops = new List<PlannedStop>(ordered.Count);
         GeoPoint? here = s.Base;
         var now = s.Departure;
@@ -98,7 +135,7 @@ public static class RoutePlanner
         for (var i = 0; i < ordered.Count; i++)
         {
             var stop = ordered[i];
-            var (legKm, legMinutes) = Travel(here, stop.Location, s);
+            var (legKm, legMinutes) = travel.Travel(here, stop.Location, s);
             km += legKm;
             var reach = now + legMinutes;
             var arrival = Math.Max(reach, stop.WindowStart);
@@ -130,7 +167,7 @@ public static class RoutePlanner
             }
         }
 
-        var (backKm, backMinutes) = Travel(here, s.Base, s);
+        var (backKm, backMinutes) = travel.Travel(here, s.Base, s);
         km += backKm;
         var returnAt = now + backMinutes;
         var garments = ordered.Sum(x => x.Garments);
@@ -142,8 +179,10 @@ public static class RoutePlanner
     /// stop (favoring windows that close sooner), and the ones pinned last. The pasos of a viaje keep their order:
     /// a paso can go only after the previous one. A parada moved by hand keeps its position.
     /// </summary>
-    public static IReadOnlyList<PlanStop> Optimize(IReadOnlyList<PlanStop> stops, PlanSettings s)
+    /// <param name="travel">Travel between points; null is the straight line.</param>
+    public static IReadOnlyList<PlanStop> Optimize(IReadOnlyList<PlanStop> stops, PlanSettings s, TravelMatrix? travel = null)
     {
+        travel ??= TravelMatrix.StraightLine;
         var started = stops.Where(x => x.Started).OrderBy(x => x.Position).ToList();
         var pinned = stops.Where(x => !x.Started && x.PositionFixed && x.Position > 0).OrderBy(x => x.Position).ToList();
         var rest = stops.Except(started).Except(pinned).ToList();
@@ -163,10 +202,10 @@ public static class RoutePlanner
                 {
                     ready = pending;
                 }
-                var best = ready.MinBy(x => Score(x, here, now, s))!;
+                var best = ready.MinBy(x => Score(x, here, now, s, travel))!;
                 pending.Remove(best);
                 order.Add(best);
-                (here, now) = After(best, here, now, s);
+                (here, now) = After(best, here, now, s, travel);
             }
         }
 
@@ -183,9 +222,9 @@ public static class RoutePlanner
     /// waiting for the window), plus each minute late times <see cref="PlanSettings.LateWeight"/>, plus each minute left
     /// before the window closes times <see cref="PlanSettings.SlackWeight"/> (so the one that closes sooner goes first).
     /// </summary>
-    private static double Score(PlanStop stop, GeoPoint? here, int now, PlanSettings s)
+    private static double Score(PlanStop stop, GeoPoint? here, int now, PlanSettings s, TravelMatrix travel)
     {
-        var (_, minutes) = Travel(here, stop.Location, s);
+        var (_, minutes) = travel.Travel(here, stop.Location, s);
         var reach = now + minutes;
         var arrival = Math.Max(reach, stop.WindowStart);
         var late = Math.Max(0, arrival - stop.WindowEnd);
@@ -193,9 +232,9 @@ public static class RoutePlanner
         return (arrival - now) + late * s.LateWeight + slack * s.SlackWeight;
     }
 
-    private static (GeoPoint? Here, int Now) After(PlanStop stop, GeoPoint? here, int now, PlanSettings s)
+    private static (GeoPoint? Here, int Now) After(PlanStop stop, GeoPoint? here, int now, PlanSettings s, TravelMatrix travel)
     {
-        var (_, minutes) = Travel(here, stop.Location, s);
+        var (_, minutes) = travel.Travel(here, stop.Location, s);
         now = Math.Max(now + minutes, stop.WindowStart) + stop.ServiceMinutes;
         return (stop.Location ?? here, now);
     }

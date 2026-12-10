@@ -62,7 +62,7 @@ export function Rutas() {
                 <div className="card__header">
                   <h2>Mapa</h2>
                   <span className="muted">
-                    Los números siguen el orden de visita de cada ruta; las líneas van en línea recta hasta conectar Google.
+                    Los números siguen el orden de visita de cada ruta; las líneas unen las paradas en línea recta, no siguen las calles.
                   </span>
                 </div>
                 <div className="card__body">

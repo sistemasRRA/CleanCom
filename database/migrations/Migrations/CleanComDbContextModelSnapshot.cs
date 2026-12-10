@@ -4572,6 +4572,69 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("ruta_dias", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Routing.TravelLeg", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Band")
+                        .HasColumnType("int")
+                        .HasColumnName("band");
+
+                    b.Property<DateTimeOffset>("CalculatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("calculated_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<double>("Km")
+                        .HasColumnType("float")
+                        .HasColumnName("km");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("int")
+                        .HasColumnName("minutes");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("PairKey")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasColumnName("pair_key");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("provider");
+
+                    b.HasKey("Id")
+                        .HasName("pk_travel_legs");
+
+                    b.HasIndex("Provider", "Band", "PairKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_travel_legs_provider_band_pair_key");
+
+                    b.ToTable("travel_legs", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Routing.Viaje", b =>
                 {
                     b.Property<int>("Id")

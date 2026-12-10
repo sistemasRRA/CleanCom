@@ -159,6 +159,45 @@ public class RoutePlannerTests
         Assert.Equal([2, 1], order);
     }
 
+    [Fact]
+    public void Times_come_from_the_travel_matrix_and_a_missing_pair_is_the_straight_line()
+    {
+        var stop = Stop(1, 5);
+        // The provider says 40 min and 12 km from the base; the way back is not in the matrix (straight line: 24 min).
+        var matrix = new TravelMatrix(new Dictionary<(GeoPoint, GeoPoint), Leg> { [(Leones, stop.Location!.Value)] = new(12, 40) });
+        var plan = RoutePlanner.Schedule([stop], Settings, travel: matrix);
+        Assert.Equal(H(9, 40), plan.Stops[0].Arrival);
+        Assert.Equal(12, plan.Stops[0].KmFromPrevious);
+        Assert.Equal(H(9, 55) + 24, plan.ReturnAt);
+    }
+
+    [Fact]
+    public void Optimizing_follows_the_travel_matrix()
+    {
+        // In a straight line 1 is nearer, but by street (the matrix) 2 is: 2 goes first.
+        var near = Stop(1, 1);
+        var far = Stop(2, 3);
+        var matrix = new TravelMatrix(new Dictionary<(GeoPoint, GeoPoint), Leg>
+        {
+            [(Leones, near.Location!.Value)] = new(9, 35),
+            [(Leones, far.Location!.Value)] = new(4, 10),
+        });
+        Assert.Equal([1, 2], RoutePlanner.Optimize([near, far], Settings).Select(s => s.Id));
+        Assert.Equal([2, 1], RoutePlanner.Optimize([near, far], Settings, matrix).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void The_trips_of_a_plan_skip_paradas_without_coordinates_and_end_at_the_base()
+    {
+        var a = Stop(1, 2);
+        var none = Stop(2, 0) with { Location = null };
+        var b = Stop(3, 4);
+        var trips = RoutePlanner.Trips([a, none, b], Settings);
+        Assert.Equal([(Leones, a.Location!.Value), (a.Location!.Value, b.Location!.Value), (b.Location!.Value, Leones)], trips);
+        // Optimizar may compare every pair of the base and the two points, both ways.
+        Assert.Equal(6, RoutePlanner.AllTrips([a, none, b], Settings).Count);
+    }
+
     [Theory]
     // Ruta.PesoHolgura 0.2: the morning parada at 6 km goes before the any time one at 2 km (its window closes sooner).
     [InlineData(0.2, new[] { 2, 1 })]

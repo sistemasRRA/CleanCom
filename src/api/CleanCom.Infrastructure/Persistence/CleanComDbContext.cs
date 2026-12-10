@@ -64,6 +64,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<AvisoOficina> AvisosOficina => Set<AvisoOficina>();
     public DbSet<KpiGoal> KpiGoals => Set<KpiGoal>();
     public DbSet<KpiValue> KpiValues => Set<KpiValue>();
+    public DbSet<TravelLeg> TravelLegs => Set<TravelLeg>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccessCode> AccessCodes => Set<AccessCode>();
 
