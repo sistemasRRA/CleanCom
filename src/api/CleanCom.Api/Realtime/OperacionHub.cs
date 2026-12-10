@@ -7,7 +7,8 @@ namespace CleanCom.Api.Realtime;
 
 /// <summary>
 /// Hub "operacion" (/hubs/operacion): what changes during the day, pushed to the office (Panel del día and Rutas).
-/// Events: "ubicacion" (<see cref="LiveLocationDto"/>) and "parada" (<see cref="ParadaChangedDto"/>). The browser
+/// Events: "ubicacion" (<see cref="LiveLocationDto"/>), "parada" (<see cref="ParadaChangedDto"/>) and "rutas"
+/// (<see cref="RutasChangedDto"/>, sent by CleanCom.Infrastructure.Persistence.RutaChangeInterceptor). The browser
 /// sends the token as access_token in the query string, since WebSockets cannot carry the Authorization header.
 /// </summary>
 [Authorize(Policy = Policies.SeesOperacion)]
@@ -29,6 +30,8 @@ public class SignalROperacionNotifier(IHubContext<OperacionHub> hub, ILogger<Sig
     public Task LocationAsync(LiveLocationDto location, CancellationToken ct) => SendAsync("ubicacion", location, ct);
 
     public Task ParadaAsync(ParadaChangedDto change, CancellationToken ct) => SendAsync("parada", change, ct);
+
+    public Task RutasAsync(RutasChangedDto change, CancellationToken ct) => SendAsync("rutas", change, ct);
 
     private async Task SendAsync(string method, object payload, CancellationToken ct)
     {

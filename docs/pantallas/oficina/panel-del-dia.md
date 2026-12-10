@@ -29,7 +29,7 @@ Resumen operativo del día: alertas, avance de cada ruta, mapa en vivo, carga de
 - `GET /agenda/carga?desde=&dias=7`.
 - `GET /ubicaciones?fecha=` (hecho): última posición conocida de cada ruta del día (`live: false` cuando viene del historial, por ejemplo después de reiniciar el API).
 - `GET /rutas/dia/{id}/recorrido` (hecho): puntos del recorrido en orden, para comparar contra la ruta planeada.
-- Hub SignalR `operacion` en `/hubs/operacion` (hecho): eventos `ubicacion` (misma forma que `GET /ubicaciones`) y `parada` (`rutaDiaId`, `date`, `paradaId`, `state`) cuando el chofer marca en camino, llegué, cerrada o no realizada. El token va en `access_token` de la URL. Permiso: ver Panel del día o Rutas.
+- Hub SignalR `operacion` en `/hubs/operacion` (hecho): eventos `ubicacion` (misma forma que `GET /ubicaciones`) , `parada` (`rutaDiaId`, `date`, `paradaId`, `state`) cuando el chofer marca en camino, llegué, cerrada o no realizada, y `rutas` (`dates`, `rutaDiaIds`) cuando cualquiera guarda un cambio en paradas o rutas del día (orden, Optimizar, agregar, quitar, chofer). El token va en `access_token` de la URL. Permiso: ver Panel del día o Rutas.
 
 ## Criterios de aceptación
 
@@ -43,7 +43,7 @@ Resumen operativo del día: alertas, avance de cada ruta, mapa en vivo, carga de
 - Franja de indicadores: recolecciones y entregas realizadas contra planeadas, cobrado de referencia, % de llegadas a tiempo y pedidos en planta.
 - Bandeja de pendientes: un contador por tipo que abre su lista (con enlace a Rutas, Pedidos o Tickets en planta) y el contador de unidades con pendientes, que lleva a Unidades.
 - Una tarjeta por ruta: zonas, estado, avance contra la meta, entregas, paradas cerradas, km, regreso estimado, cobrado, hora del último GPS, alertas, y selector de chofer y unidad (con permiso de editar el Panel o Rutas). Una unidad con pendientes pide confirmar.
-- Mapa del día con las paradas de cada ruta y el chofer en vivo (`ubicacion` del hub). Cuando un chofer cambia una parada (`parada`), el panel y el mapa se recargan solos; además se refresca cada minuto para el atraso y el "sin GPS".
+- Mapa del día con las paradas de cada ruta y el chofer en vivo (`ubicacion` del hub). Cuando un chofer cambia una parada (`parada`) o alguien cambia una ruta del día (`rutas`), el panel y el mapa se recargan solos; además se refresca cada minuto para el atraso y el "sin GPS".
 - Carga de los próximos 7 días por ruta contra el cupo; el día excedido se resalta y al hacer clic abre Rutas en ese día (`/rutas?fecha=`).
 - Últimas visitas con fotos y firma.
 - Falta: ruta planeada contra recorrida en el mapa y arrastrar paradas sin asignar a una ruta.

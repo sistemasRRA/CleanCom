@@ -4,6 +4,7 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using CleanCom.Api.Realtime;
 using CleanCom.Application.Common;
 using CleanCom.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -18,7 +19,8 @@ namespace CleanCom.IntegrationTests.Infrastructure;
 /// <summary>
 /// The real API (Program) over a throwaway SQL Server database with every migration applied. Only two things are
 /// replaced: the sign-in code is captured instead of sent, and the background jobs do not run (tests send the avisos
-/// themselves, so results do not depend on timing). Shared by every test class of the "api" collection.
+/// themselves, so results do not depend on timing). What is pushed to the office is also kept (<see cref="Pushed"/>),
+/// besides being sent. Shared by every test class of the "api" collection.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -33,6 +35,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private Scenario? scenario;
 
     public CapturingAccessCodeSender AccessCodes { get; } = new();
+
+    /// <summary>What the API pushed to the office (hub "operacion").</summary>
+    public RecordingOperacionNotifier Pushed { get; } = new();
 
     /// <summary>The API's clock: real time unless a test moves it.</summary>
     public TestClock Clock { get; } = new();
@@ -77,6 +82,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 });
             services.RemoveAll<IAccessCodeSender>();
             services.AddSingleton<IAccessCodeSender>(AccessCodes);
+            services.RemoveAll<IOperacionNotifier>();
+            services.AddSingleton<IOperacionNotifier>(sp => Pushed.Around(ActivatorUtilities.CreateInstance<SignalROperacionNotifier>(sp)));
             services.AddSingleton<IStartupFilter, TestClientIpFilter>();
         });
     }
@@ -209,6 +216,32 @@ public sealed record Scenario(int RutaId, int ZonaId)
 }
 
 /// <summary>Keeps the last sign-in code per phone instead of sending it.</summary>
+/// <summary>Keeps what is pushed to the office and sends it on with the real notifier.</summary>
+public sealed class RecordingOperacionNotifier : IOperacionNotifier
+{
+    private readonly ConcurrentQueue<RutasChangedDto> rutas = new();
+    private IOperacionNotifier? inner;
+
+    public IOperacionNotifier Around(IOperacionNotifier real)
+    {
+        inner = real;
+        return this;
+    }
+
+    /// <summary>Every "rutas" event pushed so far.</summary>
+    public IReadOnlyList<RutasChangedDto> Rutas => rutas.ToList();
+
+    public Task LocationAsync(LiveLocationDto location, CancellationToken ct) => inner!.LocationAsync(location, ct);
+
+    public Task ParadaAsync(ParadaChangedDto change, CancellationToken ct) => inner!.ParadaAsync(change, ct);
+
+    public Task RutasAsync(RutasChangedDto change, CancellationToken ct)
+    {
+        rutas.Enqueue(change);
+        return inner!.RutasAsync(change, ct);
+    }
+}
+
 public sealed class CapturingAccessCodeSender : IAccessCodeSender
 {
     private readonly ConcurrentDictionary<string, string> codes = new();

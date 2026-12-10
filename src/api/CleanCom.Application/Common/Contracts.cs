@@ -78,7 +78,16 @@ public interface IOperacionNotifier
 
     /// <summary>A parada changed state (en camino, llegué, cerrada, no realizada).</summary>
     Task ParadaAsync(ParadaChangedDto change, CancellationToken ct);
+
+    /// <summary>
+    /// Saved changes to the plan of some rutas del día (paradas added, moved, optimized or removed, chofer or unidad),
+    /// whoever made them: the office reloads those days.
+    /// </summary>
+    Task RutasAsync(RutasChangedDto change, CancellationToken ct);
 }
+
+/// <summary>Rutas del día whose plan changed, and their days.</summary>
+public record RutasChangedDto(IReadOnlyList<DateOnly> Dates, IReadOnlyList<int> RutaDiaIds);
 
 /// <summary>The chofer's last known position on a RutaDia.</summary>
 /// <param name="Live">Received in this run of the API; false when it comes from the saved history after a restart.</param>
