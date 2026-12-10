@@ -225,6 +225,8 @@ public class ChoferService(
             return await RutaAsync(date, ct);
         }
         ChoferFlow.EnsureCanStart(ordered.First(p => p.Id == paradaId), ordered, orderRequired);
+        // A parada added after the shift started keeps its estimate now, before the plan counts it as started.
+        await plans.KeepEstimatesAsync(parada.RutaDiaId, parada.Id, ct);
         var at = ActionTime(r.At, date);
         // Leaving for a parada ends a lunch the chofer did not mark as over.
         if (parada.RutaDia.LunchStartedAt is { } lunch && parada.RutaDia.LunchEndedAt is null)
@@ -233,6 +235,7 @@ public class ChoferService(
         }
         parada.State = ParadaState.EnCamino;
         parada.EnCaminoAt = at;
+        parada.EnCaminoLocation = r.Lat is { } fromLat && r.Lng is { } fromLng ? Geo.CreatePoint(fromLat, fromLng) : null;
         // EntregaConfirmada → EnCamino when the chofer goes to that entrega (Pedidos › Etapas).
         if (parada.Kind == ParadaKind.Entrega && parada.PedidoId is { } pedidoId
             && await db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId && p.Active, ct) is { } pedido)
@@ -278,6 +281,7 @@ public class ChoferService(
                 $"Estás a {Distance(distance!.Value)} de {target.Name}; la llegada se registra a menos de {tolerance} m. ¿Registrar de todos modos? Oficina lo verá.");
         }
 
+        await plans.KeepEstimatesAsync(parada.RutaDiaId, parada.Id, ct);
         var at = ActionTime(r.At, date);
         parada.State = ParadaState.EnSitio;
         parada.EnCaminoAt ??= at;

@@ -39,11 +39,33 @@ public class TravelTimeService(
     /// <summary>The legs of these trips, kept ones first and the rest from the provider.</summary>
     public async Task<TravelResult> MatrixAsync(IEnumerable<(GeoPoint From, GeoPoint To)> trips, int departureMinute, CancellationToken ct)
     {
+        var (legs, fallback, unrouted) = await LegsAsync(trips, departureMinute, ct);
+        return new TravelResult(new TravelMatrix(await WithTrafficAsync(legs, ct)), fallback, unrouted);
+    }
+
+    /// <summary>
+    /// The minutes of a provider with free streets as it gives them, before Ruta.FactorTrafico (kept ones first): what
+    /// the real driving is compared with to calibrate the factor. Null when the provider is not one with free streets
+    /// (the straight line already carries its traffic) or failed; a trip it cannot route is left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<(GeoPoint From, GeoPoint To), Leg>?> FreeFlowAsync(IEnumerable<(GeoPoint From, GeoPoint To)> trips, int departureMinute, CancellationToken ct)
+    {
+        if (!provider.FreeFlow)
+        {
+            return null;
+        }
+        var (legs, fallback, _) = await LegsAsync(trips, departureMinute, ct);
+        return fallback ? null : legs;
+    }
+
+    private async Task<(Dictionary<(GeoPoint, GeoPoint), Leg> Legs, bool Fallback, int Unrouted)> LegsAsync(
+        IEnumerable<(GeoPoint From, GeoPoint To)> trips, int departureMinute, CancellationToken ct)
+    {
         var wanted = trips.Where(t => t.From != t.To).Distinct().ToList();
         var legs = new Dictionary<(GeoPoint, GeoPoint), Leg>();
         if (wanted.Count == 0)
         {
-            return new TravelResult(new TravelMatrix(legs), false);
+            return (legs, false, 0);
         }
 
         var band = provider.Band(departureMinute);
@@ -94,7 +116,7 @@ public class TravelTimeService(
                 }
             }
         }
-        return new TravelResult(new TravelMatrix(await WithTrafficAsync(legs, ct)), fallback, unrouted);
+        return (legs, fallback, unrouted);
     }
 
     /// <summary>

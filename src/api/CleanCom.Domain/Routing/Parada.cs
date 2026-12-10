@@ -70,6 +70,14 @@ public class Parada : Entity, IActivatable
     public ParadaState State { get; set; } = ParadaState.Pendiente;
     /// <summary>When the chofer marked "en camino" (UTC).</summary>
     public DateTimeOffset? EnCaminoAt { get; set; }
+    /// <summary>Where the phone was when marking "en camino"; null without GPS. Start of the trip in the traffic factor.</summary>
+    public NetTopologySuite.Geometries.Point? EnCaminoLocation { get; set; }
+    /// <summary>
+    /// The estimated arrival of the plan (UTC), kept when the chofer starts the shift, or when they leave for or arrive at
+    /// a parada added later: what "Llegadas a tiempo" compares with, so later changes to the plan or the configuration
+    /// do not move past days.
+    /// </summary>
+    public DateTimeOffset? EstimatedArrival { get; set; }
     /// <summary>When the chofer marked "llegué" (UTC): the real time.</summary>
     public DateTimeOffset? ArrivedAt { get; set; }
     /// <summary>Where the phone was when marking "llegué"; null without GPS.</summary>

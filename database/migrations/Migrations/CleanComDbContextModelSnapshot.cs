@@ -4029,6 +4029,14 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("en_camino_at");
 
+                    b.Property<Point>("EnCaminoLocation")
+                        .HasColumnType("geography")
+                        .HasColumnName("en_camino_location");
+
+                    b.Property<DateTimeOffset?>("EstimatedArrival")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("estimated_arrival");
+
                     b.Property<int?>("GarmentsCollected")
                         .HasColumnType("int")
                         .HasColumnName("garments_collected");

@@ -1,6 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using CleanCom.Application.Common;
 using CleanCom.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CleanCom.IntegrationTests;
 
@@ -82,6 +85,13 @@ public class EndToEndTests(ApiFactory api)
         await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 30_010, localId = "e2e-inicio-1" });
         await WorkVisitAsync(chofer, paradaId, signs: false, new { localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
+        // The arrival promised when the shift started is kept for "Llegadas a tiempo"; the trip starts where the phone was.
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var visit = await scope.ServiceProvider.GetRequiredService<ICleanComDbContext>().Paradas.AsNoTracking().SingleAsync(p => p.Id == paradaId);
+            Assert.NotNull(visit.EstimatedArrival);
+            Assert.Equal(19.44, visit.EnCaminoLocation!.Y, 5);
+        }
         await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
 
         // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.

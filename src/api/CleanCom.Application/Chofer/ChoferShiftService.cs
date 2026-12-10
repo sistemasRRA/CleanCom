@@ -22,6 +22,7 @@ public class ChoferShiftService(
     ISettingService settings,
     IFileStore files,
     ChoferService chofer,
+    Rutas.RutaDiaService plans,
     IValidator<StartShiftRequest> startValidator,
     IValidator<EndShiftRequest> endValidator,
     IValidator<ReportFailureRequest> failureValidator,
@@ -58,6 +59,8 @@ public class ChoferShiftService(
         rutaDia.ShiftStartedAt = at;
         rutaDia.StartKm = r.Km;
         rutaDia.ShiftStartLocalId = r.LocalId;
+        // The arrivals promised for the day: "Llegadas a tiempo" compares with these, whatever changes later.
+        await plans.KeepEstimatesAsync(rutaDia.Id, null, ct);
         UpdateKm(unidad, r.Km, at);
         await db.SaveChangesAsync(ct);
         return await chofer.RutaAsync(day, ct) with { Message = $"Turno iniciado con la unidad {unidad.Plate}." };

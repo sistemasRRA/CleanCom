@@ -93,6 +93,7 @@ public static class KpiCatalog
     public const string TicketPromedio = "ticket-promedio";
     public const string FacturacionSinConvenios = "facturacion-sin-convenios";
     public const string Recurrencia = "recurrencia";
+    public const string FactorTraficoReal = "factor-trafico-real";
 
     private const string WaitsForSurvey = "Llega con la encuesta NPS de la app del invitado.";
     private const string FromPos = "Del POS; mientras no está conectado, de los tickets capturados en Tickets en planta con importe.";
@@ -131,6 +132,10 @@ public static class KpiCatalog
             "Importe de los tickets de clientes finales.", Source: FromPos),
         new(Recurrencia, "Recurrencia", KpiArea.Experiencia, KpiUnit.Numero, true, KpiAggregation.PerDistinct,
             "Servicios (recolecciones realizadas) / invitados distintos atendidos."),
+        new(FactorTraficoReal, "Factor de tráfico real", KpiArea.Logistica, KpiUnit.Numero, false, KpiAggregation.Ratio,
+            "Minutos reales de manejo (de \"En camino\" a \"Llegué\") / minutos del motor de rutas con calles libres para el mismo " +
+            "trayecto, desde donde estaba el chofer al marcar \"En camino\" (o la parada anterior). Es el valor sugerido para Ruta.FactorTrafico.",
+            Source: "Solo con un motor de rutas con calles libres (GraphHopper); con línea recta no hay con qué comparar."),
     ];
 
     public static KpiDefinition? Find(string key) => All.FirstOrDefault(k => k.Key == key);

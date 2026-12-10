@@ -1,5 +1,6 @@
 using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
+using CleanCom.Application.Routing;
 using CleanCom.Application.Rutas;
 using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Crm;
@@ -36,7 +37,7 @@ public record KpiRow(
 /// The rows of each indicator in a range of business dates (docs/03-reglas-de-negocio.md, KPIs). Visits count by the
 /// day of their ruta; tickets, avisos and contacts by when they were registered (Mexico City time).
 /// </summary>
-public class KpiCalculator(ICleanComDbContext db, ISettingService settings, RutaDiaService rutas, IBusinessClock clock)
+public class KpiCalculator(ICleanComDbContext db, ISettingService settings, RutaDiaService rutas, TravelTimeService travel, IBusinessClock clock)
 {
     public async Task<IReadOnlyList<KpiRow>> RowsAsync(string key, DateRange range, CancellationToken ct) => key switch
     {
@@ -70,6 +71,7 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
             .Where(t => t.Amount is not null && t.Type == InvitadoType.ClienteFinal)
             .Select(t => t.Row($"Ticket {t.Folio}: {Money(t.Amount!.Value)}", t.Amount!.Value, 0)).ToList(),
         KpiCatalog.Recurrencia => await ServiciosAsync(range, ct),
+        KpiCatalog.FactorTraficoReal => await TrafficFactorAsync(range, ct),
         _ => throw new NotFoundException($"El indicador {key} no existe."),
     };
 
@@ -168,7 +170,11 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
         return rows;
     }
 
-    /// <summary>Each "Llegué" against the estimated arrival of the plan of that day.</summary>
+    /// <summary>
+    /// Each "Llegué" against the estimated arrival kept when the shift started (<see cref="Parada.EstimatedArrival"/>), so
+    /// later changes to the plan or the configuration do not move it. Visits without one (before it was kept) use the
+    /// plan of that day as it is now.
+    /// </summary>
     private async Task<IReadOnlyList<KpiRow>> LlegadasAsync(DateRange range, CancellationToken ct)
     {
         var arrived = (await VisitsAsync(range, ct)).Where(v => v.ArrivedAt is not null).ToList();
@@ -176,10 +182,18 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
         var rows = new List<KpiRow>();
         foreach (var day in arrived.Select(v => v.Date).Distinct().Order())
         {
-            var estimated = (await rutas.DayAsync(day, ct)).Rutas.SelectMany(r => r.Paradas).ToDictionary(p => p.Id, p => p.Arrival);
-            foreach (var v in arrived.Where(v => v.Date == day))
+            var visits = arrived.Where(v => v.Date == day).ToList();
+            var current = visits.Any(v => v.EstimatedArrival is null)
+                ? (await rutas.DayAsync(day, ct)).Rutas.SelectMany(r => r.Paradas).ToDictionary(p => p.Id, p => p.Arrival)
+                : [];
+            foreach (var v in visits)
             {
-                if (!estimated.TryGetValue(v.Id, out var plan))
+                TimeOnly plan;
+                if (v.EstimatedArrival is { } kept)
+                {
+                    plan = BusinessTime.TimeOfDay(kept);
+                }
+                else if (!current.TryGetValue(v.Id, out plan))
                 {
                     continue;
                 }
@@ -189,6 +203,81 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
             }
         }
         return rows;
+    }
+
+    /// <summary>
+    /// Each trip of a chofer (from "En camino" to "Llegué") against what the routing provider with free streets says
+    /// for it before Ruta.FactorTrafico: the value is the factor that would have matched. The trip starts where the phone
+    /// was at "En camino"; without GPS, at the parada visited before (or the base). Trips marked "Llegué" without
+    /// "En camino" have no driving time and do not count; neither do those the provider cannot route.
+    /// </summary>
+    private async Task<IReadOnlyList<KpiRow>> TrafficFactorAsync(DateRange range, CancellationToken ct)
+    {
+        var arrived = await Visits(range)
+            .Where(p => p.ArrivedAt != null)
+            .Select(p => new
+            {
+                p.Id,
+                p.RutaDiaId,
+                p.RutaDia!.Date,
+                p.RutaDia.RutaId,
+                p.PedidoId,
+                InvitadoId = p.Pedido != null ? (int?)p.Pedido.InvitadoId : null,
+                Name = p.Pedido != null ? p.Pedido.Invitado!.Name : p.Title ?? (p.Lugar != null ? p.Lugar.Name : null),
+                p.EnCaminoAt,
+                ArrivedAt = p.ArrivedAt!.Value,
+                p.EnCaminoLocation,
+                Place = p.Address != null && p.Address.Location != null ? p.Address.Location
+                    : p.Location != null ? p.Location
+                    : p.Lugar != null ? p.Lugar.Location : null,
+            })
+            .ToListAsync(ct);
+        if (arrived.Count == 0)
+        {
+            return [];
+        }
+
+        var (baseLat, baseLng) = SettingValue.AsCoordinate(await settings.GetAsync(SettingKeys.BaseLocation, null, ct));
+        var trips = new List<(KpiRow Row, GeoPoint From, GeoPoint To, double Minutes, DateTimeOffset At)>();
+        foreach (var day in arrived.GroupBy(v => v.RutaDiaId))
+        {
+            GeoPoint? previous = new GeoPoint(baseLat, baseLng);
+            foreach (var v in day.OrderBy(v => v.ArrivedAt))
+            {
+                GeoPoint? to = v.Place is null ? null : new GeoPoint(v.Place.Y, v.Place.X);
+                GeoPoint? from = v.EnCaminoLocation is { } phone ? new GeoPoint(phone.Y, phone.X) : previous;
+                if (v.EnCaminoAt is { } left && v.ArrivedAt > left && from is { } a && to is { } b)
+                {
+                    var row = new KpiRow(v.Date, v.RutaId, v.PedidoId, v.InvitadoId, v.Name, "", 0, 0, v.InvitadoId);
+                    trips.Add((row, a, b, Math.Round((v.ArrivedAt - left).TotalMinutes, 1), left));
+                }
+                previous = to ?? previous;
+            }
+        }
+
+        var rows = new List<KpiRow>();
+        foreach (var hour in trips.GroupBy(t => BusinessTime.TimeOfDay(t.At).Hour))
+        {
+            if (await travel.FreeFlowAsync(hour.Select(t => (t.From, t.To)), hour.Key * 60, ct) is not { } legs)
+            {
+                return [];
+            }
+            foreach (var t in hour)
+            {
+                if (!legs.TryGetValue((t.From, t.To), out var leg) || leg.Minutes <= 0)
+                {
+                    continue;
+                }
+                var real = (decimal)t.Minutes;
+                rows.Add(t.Row with
+                {
+                    Text = $"Salió {BusinessTime.TimeOfDay(t.At):HH\\:mm}: manejo real {real:0.#} min, motor {leg.Minutes} min ({real / leg.Minutes:0.0}×)",
+                    Numerator = real,
+                    Denominator = leg.Minutes,
+                });
+            }
+        }
+        return rows.OrderBy(r => r.Date).ThenBy(r => r.RutaId).ThenBy(r => r.Text, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>WhatsApp avisos that went out (or were sent by hand) and CRM contacts by WhatsApp.</summary>
@@ -248,6 +337,7 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
                 p.Pedido != null ? (int?)p.Pedido.InvitadoId : null,
                 p.Pedido != null ? p.Pedido.Invitado!.Name : p.Title ?? (p.Lugar != null ? p.Lugar.Name : null),
                 p.ArrivedAt,
+                p.EstimatedArrival,
                 p.Evidence.Any(e => e.Active && e.Kind == EvidenceKind.Foto),
                 p.Evidence.Any(e => e.Active && e.Kind == EvidenceKind.Firma)))
             .ToListAsync(ct);
@@ -322,7 +412,7 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
 
     private sealed record Visit(
         int Id, DateOnly Date, int RutaId, ParadaKind Kind, ParadaState State, int? PedidoId, int? InvitadoId, string? Name,
-        DateTimeOffset? ArrivedAt, bool HasPhoto, bool HasSignature)
+        DateTimeOffset? ArrivedAt, DateTimeOffset? EstimatedArrival, bool HasPhoto, bool HasSignature)
     {
         public KpiRow Row(string text, decimal numerator, decimal denominator) =>
             new(Date, RutaId, PedidoId, InvitadoId, Name, text, numerator, denominator, InvitadoId);

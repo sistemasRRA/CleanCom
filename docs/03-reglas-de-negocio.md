@@ -352,6 +352,7 @@ Cada indicador tiene periodo (diario, semanal o mensual), responsable, rojo, ver
 | Venta | Ticket promedio | Del POS |
 | Venta | Facturación rutas sin convenios (total, F, K) | Del POS |
 | Experiencia | Recurrencia | Servicios por invitado en el periodo |
+| Logística | Factor de tráfico real (para calibrar, no está en la hoja de KPIs) | Minutos reales de manejo / minutos del motor de rutas con calles libres |
 
 Fuentes externas (HubSpot, pauta y nómina) no se calculan aquí; en fase 2 se cruzan en BigQuery.
 
@@ -366,7 +367,8 @@ Cómo se calcula (semana 7, en el API):
    - *Clientes atendidos:* invitados distintos con una visita realizada. *Recurrencia:* servicios / invitados distintos que los tuvieron.
    - *Tickets firmados:* entregas realizadas con firma / entregas realizadas. *Visitas con foto:* visitas realizadas con foto / visitas realizadas (sin contar salida, regreso ni comida).
    - *Pedidos entregados fuera de tiempo:* entregados después de la primera fecha de entrega que se les programó (reprogramar no la mueve).
-   - *Llegadas a tiempo:* cada "Llegué" contra la hora estimada del plan de ese día, con ± `Parada.ToleranciaLlegadaMinutos` (igual que el Panel del día).
+   - *Llegadas a tiempo:* cada "Llegué" contra la hora estimada que se guardó al iniciar el turno, con ± `Parada.ToleranciaLlegadaMinutos`. Al iniciar el turno se guarda la hora estimada de cada parada del plan de ese momento; una parada agregada después guarda la suya cuando el chofer marca "En camino" o "Llegué" en ella. Así, reordenar, optimizar o cambiar `Ruta.FactorTrafico` después no mueve los días pasados. Las visitas de antes de este cambio, sin hora guardada, usan el plan del día como está hoy. El Panel del día sigue comparando contra el plan vigente para avisar atrasos en el momento.
+   - *Factor de tráfico real:* para calibrar `Ruta.FactorTrafico`. Cada trayecto del chofer, de "En camino" a "Llegué", contra los minutos que da el motor de rutas con calles libres para ese trayecto, antes del factor. El trayecto empieza donde estaba el celular al marcar "En camino"; sin GPS, en la parada visitada antes (o en Leones). No cuentan los "Llegué" sin "En camino" ni los trayectos que el motor no ubica. El valor es el factor que habría coincidido. Ejemplo: 30 min reales para 10 del motor y 20 para 10 → 50 / 20 = 2.5. En el detalle se ve la hora de salida de cada trayecto, para ver si conviene un factor por franja horaria. Solo hay datos con GraphHopper (con línea recta no hay con qué comparar).
    - *Toques por WhatsApp:* avisos de WhatsApp enviados o mandados a mano, más contactos del CRM por WhatsApp.
    - *Servicios fuera de cobertura:* visitas realizadas a direcciones fuera de todo polígono de zona activo.
    - *NPS y encuestas:* sin datos hasta que la app del invitado mande la encuesta.
