@@ -63,6 +63,19 @@ dotnet run --project src/api/CleanCom.Api --launch-profile http
 - **Qué cubren:** `/health`, entrar y cambiar la contraseña inicial, permisos por pantalla (ver contra editar, la app del invitado contra oficina), baja lógica, y el flujo de la app del invitado: código, perfil, dirección en zona, disponibilidad, agendar, aviso al invitado, campana de oficina e historial del pedido.
 - **Una prueba nueva** usa `ApiFactory` (`AdminAsync`, `InvitadoAsync`, `ScenarioAsync` con una ruta y zona listas) y llama al API como lo hacen la web y las apps.
 
+## Motor de rutas
+
+Los tiempos de traslado y el orden de Optimizar salen del motor elegido en la sección `Routing` de `appsettings.json` (o variables `Routing__TravelTimes`, `Routing__Optimizer`). Cambiar de motor es configuración y reinicio, sin código. Regla en [docs/03-reglas-de-negocio.md](../../docs/03-reglas-de-negocio.md), Rutas y optimización.
+
+| Clave | Valores hoy | Qué hace |
+| --- | --- | --- |
+| `TravelTimes` | `LineaRecta` | Quién responde "cuánto se tarda de A a B" (`ITravelTimeProvider`) |
+| `Optimizer` | `Propio` | Quién responde "en qué orden" al presionar Optimizar (`IRouteOptimizer`) |
+| `CacheDays` | 30 | Días que se usa un traslado guardado en `travel_legs` antes de volver a pedirlo (solo motores con costo) |
+| `TimeoutSeconds` | 10 | Espera máxima al motor; después se usan la línea recta y el optimizador propio, y la ruta lo avisa |
+
+Un valor desconocido detiene el API al arrancar. **Agregar un motor** (OSRM, VROOM, Google): una clase en `CleanCom.Infrastructure/Routing` que implemente la interfaz, registrada con su nombre en `RoutingSetup.AddRouteProviders`, y el nombre en `RoutingOptions.TravelTimesProviders` u `Optimizers`. URLs y llaves van en la configuración (las llaves en variables de entorno o `user-secrets`). Las pruebas de `RoutingProvidersTests` muestran el contrato: cada parada una vez, respaldo cuando falla y traslados guardados.
+
 ## Salud
 
 `GET /health` (sin sesión) responde 200 `Healthy` cuando el API está arriba y llega a SQL Server, y 503 `Unhealthy` si no. Lo usan el proxy y el monitoreo del VPS.

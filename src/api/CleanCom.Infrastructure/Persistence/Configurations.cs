@@ -786,6 +786,18 @@ internal class KpiValueConfig : IEntityTypeConfiguration<KpiValue>
     }
 }
 
+internal class TravelLegConfig : IEntityTypeConfiguration<TravelLeg>
+{
+    public void Configure(EntityTypeBuilder<TravelLeg> e)
+    {
+        e.ToTable("TravelLegs");
+        e.Property(x => x.Provider).HasMaxLength(30);
+        e.Property(x => x.PairKey).HasMaxLength(60);
+        // One kept answer per provider, band and pair: an old one is updated, never duplicated.
+        e.HasIndex(x => new { x.Provider, x.Band, x.PairKey }).IsUnique();
+    }
+}
+
 internal class ChangeLogConfig : IEntityTypeConfiguration<ChangeLog>
 {
     public void Configure(EntityTypeBuilder<ChangeLog> e)

@@ -7,6 +7,7 @@ using CleanCom.Domain.Access;
 using CleanCom.Domain.Time;
 using CleanCom.Infrastructure.Identity;
 using CleanCom.Infrastructure.Persistence;
+using CleanCom.Infrastructure.Routing;
 using CleanCom.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +55,9 @@ public static class DependencyInjection
             http.DefaultRequestHeaders.UserAgent.ParseAdd(configuration["Geocoding:UserAgent"] ?? "CleanCom/1.0");
             http.Timeout = TimeSpan.FromSeconds(10);
         });
+
+        // Routing engine of the rutas (straight line and own optimizer today; OSRM/VROOM or Google by configuration).
+        services.AddRouteProviders(configuration);
 
         services.AddIdentityCore<User>(o =>
             {

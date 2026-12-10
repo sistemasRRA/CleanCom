@@ -4,6 +4,7 @@ using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
 using CleanCom.Application.Pedidos;
 using CleanCom.Application.Promociones;
+using CleanCom.Application.Routing;
 using CleanCom.Application.Tracking;
 using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Agenda;
@@ -28,7 +29,8 @@ public class InvitadoAgendaService(
     ISettingService settings,
     PedidoBoardService pedidos,
     BeneficioService beneficios,
-    AvisoService avisos)
+    AvisoService avisos,
+    TravelTimeService travel)
 {
     private static readonly PedidoEtapa[] Path =
     [
@@ -129,9 +131,14 @@ public class InvitadoAgendaService(
         DateTimeOffset? arrival = null;
         if (live is not null && destination is { } home)
         {
-            arrival = InvitadoTracking.EstimatedArrival(new GeoPoint(live.Lat, live.Lng), live.At, home,
-                (double)await settings.GetDecimalAsync(SettingKeys.RutaAverageSpeed, ct),
-                (double)await settings.GetDecimalAsync(SettingKeys.RutaDistanceFactor, ct));
+            // From the routing provider, asked now; the straight line when it does not answer.
+            var position = new GeoPoint(live.Lat, live.Lng);
+            var minutes = (await travel.LiveAsync(position, home, InvitadoTracking.MinuteOfDay(live.At), ct))?.Minutes;
+            arrival = minutes is { } m
+                ? InvitadoTracking.EstimatedArrival(live.At, m)
+                : InvitadoTracking.EstimatedArrival(position, live.At, home,
+                    (double)await settings.GetDecimalAsync(SettingKeys.RutaAverageSpeed, ct),
+                    (double)await settings.GetDecimalAsync(SettingKeys.RutaDistanceFactor, ct));
         }
         var chofer = new MyChoferDto(InvitadoTracking.FirstName(visit.Operador), visit.Code, visit.Color,
             live?.Lat, live?.Lng, live?.At, live?.SignalLostAt, destination?.Lat, destination?.Lng, arrival);

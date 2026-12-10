@@ -62,6 +62,7 @@ public interface ICleanComDbContext
     DbSet<AvisoOficina> AvisosOficina { get; }
     DbSet<KpiGoal> KpiGoals { get; }
     DbSet<KpiValue> KpiValues { get; }
+    DbSet<TravelLeg> TravelLegs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

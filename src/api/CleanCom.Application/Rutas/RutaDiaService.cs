@@ -2,6 +2,7 @@ using CleanCom.Application.Common;
 using CleanCom.Application.Fleet;
 using CleanCom.Application.Operations;
 using CleanCom.Application.ParadasFijas;
+using CleanCom.Application.Routing;
 using CleanCom.Domain.Agenda;
 using CleanCom.Domain.Catalogs;
 using CleanCom.Domain.Common;
@@ -11,12 +12,16 @@ using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CleanCom.Application.Rutas;
 
 /// <summary>
 /// Planning of the rutas of a day (docs/pantallas/oficina/rutas.md): chofer, order, estimated times, return and alerts.
-/// Times and km are estimated by <see cref="RoutePlanner"/> until Google Route Optimization is connected.
+/// Times and km come from <see cref="RoutePlanner"/> with the travel times of the provider in Routing:TravelTimes; the
+/// order of Optimizar, from the optimizer in Routing:Optimizer. If either fails, the straight line and the own
+/// optimizer take over and the plan says so.
 /// </summary>
 public class RutaDiaService(
     ICleanComDbContext db,
@@ -24,8 +29,15 @@ public class RutaDiaService(
     IBusinessClock clock,
     IValidator<PatchParadaRequest> patchValidator,
     IValidator<AddToRutaRequest> addValidator,
-    UnidadService unidades)
+    UnidadService unidades,
+    TravelTimeService travel,
+    IRouteOptimizer optimizer,
+    IOptions<RoutingOptions> routing,
+    ILogger<RutaDiaService> logger)
 {
+    /// <summary>Alert after Optimizar when the configured optimizer failed and the own one ordered the ruta.</summary>
+    public const string OptimizerFallbackAlert = "El motor de rutas no respondió: el orden se calculó con el algoritmo propio.";
+
     public async Task<RutasDiaDto> DayAsync(DateOnly? date, CancellationToken ct)
     {
         var day = date ?? clock.Today;
@@ -40,7 +52,7 @@ public class RutaDiaService(
         }
         var nonWorking = await db.NonWorkingDays.AsNoTracking().Where(d => d.Active && d.Date == day).Select(d => d.Reason).FirstOrDefaultAsync(ct);
         return new RutasDiaDto(day, AgendaCalculator.Format(day), nonWorking,
-            $"Horas y km estimados en línea recta × {context.Base.DistanceFactor:0.##} a {context.Base.SpeedKmh:0.#} km/h, hasta conectar Google.",
+            await travel.DescribeAsync(ct),
             plans,
             context.Base.Base.Lat,
             context.Base.Base.Lng);
@@ -128,15 +140,48 @@ public class RutaDiaService(
         var paradas = await db.Paradas.Where(p => p.RutaDiaId == rutaDiaId && p.Active).ToListAsync(ct);
         var rows = await RowsAsync(rutaDiaId, ct);
         var planSettings = await PlanSettingsAsync(rutaDia.Ruta!, rutaDia.Date, context, ct);
-        var ordered = Sorted(rows, context);
-        var optimized = RoutePlanner.Optimize(ordered.Select(x => ToStop(x, planSettings, context)).ToList(), planSettings);
+        var stops = Sorted(rows, context).Select(x => ToStop(x, planSettings, context)).ToList();
+        var matrix = (await travel.MatrixAsync(RoutePlanner.AllTrips(stops, planSettings), planSettings.Departure, ct)).Matrix;
+        var notices = new List<string>();
+        var optimized = await OrderAsync(stops, planSettings, matrix, notices, ct);
 
         for (var i = 0; i < optimized.Count; i++)
         {
-            paradas.First(p => p.Id == optimized[i].Id).Position = i + 1;
+            paradas.First(p => p.Id == optimized[i]).Position = i + 1;
         }
         await db.SaveChangesAsync(ct);
-        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct, notices);
+    }
+
+    /// <summary>
+    /// The order from the configured optimizer. One that fails, takes longer than Routing:TimeoutSeconds or does not
+    /// return every parada once gives way to the own optimizer (and <see cref="OptimizerFallbackAlert"/>). The pasos of a
+    /// viaje are put back in order whatever the optimizer did.
+    /// </summary>
+    private async Task<IReadOnlyList<int>> OrderAsync(IReadOnlyList<PlanStop> stops, PlanSettings plan, TravelMatrix matrix, List<string> notices, CancellationToken ct)
+    {
+        if (optimizer.Name != RoutingOptions.Own)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(routing.Value.TimeoutSeconds));
+                var ids = await optimizer.OptimizeAsync(stops, plan, matrix, timeout.Token);
+                if (ids.Order().SequenceEqual(stops.Select(x => x.Id).Order()))
+                {
+                    var byId = stops.ToDictionary(x => x.Id);
+                    return ProvisionalOrder.KeepViajeOrder(ids.Select(id => byId[id]).ToList(), x => x.ViajeId, x => x.ViajeStep)
+                        .Select(x => x.Id).ToList();
+                }
+                logger.LogWarning("Optimizer {Optimizer} did not return every parada once; the own optimizer is used", optimizer.Name);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Optimizer {Optimizer} failed; the own optimizer is used", optimizer.Name);
+            }
+            notices.Add(OptimizerFallbackAlert);
+        }
+        return RoutePlanner.Optimize(stops, plan, matrix).Select(x => x.Id).ToList();
     }
 
     /// <summary>Moves a parada and/or pins it. Moving it by hand pins it; the pasos of a viaje must keep their order.</summary>
@@ -316,7 +361,9 @@ public class RutaDiaService(
         return context.Base with { MaxReturn = Minutes(await settings.GetTimeAsync(maxReturnKey, ct, ruta.Id)) };
     }
 
-    private async Task<RutaPlanDto> PlanAsync(Ruta ruta, DateOnly date, RutaDia? rutaDia, DayContext context, CancellationToken ct)
+    /// <param name="notices">Alerts of the action that led here (Optimizar with the own optimizer as fallback).</param>
+    private async Task<RutaPlanDto> PlanAsync(Ruta ruta, DateOnly date, RutaDia? rutaDia, DayContext context, CancellationToken ct,
+        IReadOnlyList<string>? notices = null)
     {
         var plan = await PlanSettingsAsync(ruta, date, context, ct);
         // The unidad of the day carries its own capacity; Unidad.CapacidadPrendas otherwise.
@@ -345,7 +392,11 @@ public class RutaDiaService(
 
         var rows = rutaDia is null ? [] : await RowsAsync(rutaDia.Id, ct);
         var ordered = Sorted(rows, context);
-        var schedule = RoutePlanner.Schedule(ordered.Select(x => ToStop(x, plan, context)).ToList(), plan, LunchTaken(rutaDia, ordered, plan));
+        var stops = ordered.Select(x => ToStop(x, plan, context)).ToList();
+        var times = stops.Count == 0
+            ? new TravelResult(TravelMatrix.StraightLine, false)
+            : await travel.MatrixAsync(RoutePlanner.Trips(stops, plan), plan.Departure, ct);
+        var schedule = RoutePlanner.Schedule(stops, plan, LunchTaken(rutaDia, ordered, plan), times.Matrix);
 
         var paradas = ordered.Select((x, i) =>
         {
@@ -360,7 +411,11 @@ public class RutaDiaService(
                 x.PedidoId, x.ParadaFijaId, x.Garments, x.Activity, x.Notes, x.EnCaminoAt, x.ArrivedAt, x.ArrivedOutsideRadius);
         }).ToList();
 
-        var alerts = new List<string>();
+        var alerts = new List<string>(notices ?? []);
+        if (times.Fallback)
+        {
+            alerts.Add(TravelTimeService.FallbackAlert);
+        }
         if (paradas.Count > 0 && operadorId is null)
         {
             alerts.Add("Sin chofer asignado.");
