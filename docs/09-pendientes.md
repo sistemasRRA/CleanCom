@@ -85,6 +85,11 @@
 - [ ] Turno del chofer: no hay "reabrir turno" ni corrección del kilometraje desde la app si se capturó mal; oficina corrige el de la unidad en Unidades. Confirmar si oficina necesita corregir también el del turno.
 - [x] Turno del chofer: foto del tablero (opcional) y pausa de comida con recálculo de horas (semana 7; ver `03-reglas-de-negocio.md#comida-del-chofer`).
 - [ ] Comida del chofer: hoy solo cambia la hora estimada de las paradas pendientes; las ya cerradas no ajustan el plan con sus horas reales. Confirmar si oficina necesita que toda la ruta se recalcule con las horas reales del día (atrasos), no solo al regresar de comer.
+- [ ] Checklist del turno: el correo de aviso necesita un servidor de correo (SMTP). Falta que CleanCom elija el proveedor (SendGrid, Amazon SES, Microsoft 365, Google Workspace…) y la cuenta remitente, por ejemplo avisos@cleancom.mx, con SPF y DKIM en su dominio. Mientras tanto, el aviso llega a la campana y en Evidencias y caja › Checklist dice "Correo no enviado: modo de prueba".
+- [ ] Checklist del turno: un punto marcado "Con problemas" (por ejemplo llantas o reporte de desperfectos) hoy solo queda en el checklist y lo ve oficina. Confirmar si debe abrir sola una falla de la unidad (como "Reportar falla") o avisar al momento en la campana.
+- [ ] Checklist del turno: el aviso de inicio se mide contra `Ruta.SalidaBase` (9:00, una sola hora para todas las rutas) y el de cierre contra `Ruta.RegresoMaximo` de cada ruta. Confirmar si alguna ruta sale a otra hora (por ejemplo una que empieza en la tarde) y necesita su propia hora de salida.
+- [ ] Checklist del turno: en algunos Android la app de cámara ignora la petición de abrir la cámara frontal para la selfie; el chofer la cambia con el botón de la cámara. Probarlo en las tabletas reales.
+- [ ] Checklist del turno: 12 fotos al iniciar y 12 al cerrar son unas 24 fotos por ruta al día (unos 5 MB por ruta con la compresión del teléfono), en el disco del servidor. Confirmar cuánto tiempo se guardan.
 - [ ] Corte de caja: mientras no se conecta el POS, oficina captura su monto a mano al cerrar. Con el POS conectado se llenará solo.
 - [ ] Evidencias y caja: "Exportar a Excel" baja hasta 20,000 visitas por archivo (aprox. 4 meses de operación con 2 rutas). Para periodos más largos se exporta por partes.
 

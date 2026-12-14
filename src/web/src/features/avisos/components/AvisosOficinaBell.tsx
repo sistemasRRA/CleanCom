@@ -25,6 +25,7 @@ const KIND: Record<Schemas['AvisoOficinaKind'], string> = {
   Cancelacion: 'Cancelación',
   FallaUnidad: 'Falla de unidad',
   VencimientoUnidad: 'Vencimiento de unidad',
+  ChecklistTurno: 'Checklist de turno',
 };
 
 function BellIcon() {

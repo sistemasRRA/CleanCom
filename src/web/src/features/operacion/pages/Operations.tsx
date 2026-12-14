@@ -10,6 +10,7 @@ const TABS = [
   { path: 'dias-inhabiles', name: 'Días inhábiles' },
   { path: 'cobertura', name: 'Cobertura' },
   { path: 'codigos-postales', name: 'Códigos postales' },
+  { path: 'checklist-chofer', name: 'Checklist del chofer' },
   { path: 'catalogos', name: 'Otros catálogos' },
 ];
 

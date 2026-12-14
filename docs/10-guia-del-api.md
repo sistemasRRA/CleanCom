@@ -296,7 +296,11 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Evidencias y caja | `POST /cortes/{id}/reabrir` (motivo) | Permiso especial `reabrir-cortes`: Edit |
 | Evidencias y caja | `POST /rutas/dia/{id}/turno/cerrar` (oficina cierra el turno del chofer) | Permiso especial `cerrar-turnos`: Edit |
 | Pedidos, Evidencias y caja | `GET /pedidos/{id}/evidencias` (galería), `GET /evidencias/{id}/archivo` | Pedidos o Evidencias y caja: View |
-| App del chofer | `POST /chofer/turno/iniciar`, `POST /chofer/turno/cerrar` (kilometraje y declaración del corte de caja; 409 pide confirmar), `POST /chofer/fallas` (multipart: falla de la unidad con foto opcional). Llevan `localId` y `at`; un reenvío no duplica | App del chofer: Edit |
+| Evidencias y caja | `GET /checklist/turnos?fecha=` (checklist de inicio y cierre de cada ruta del día) | Evidencias y caja: View |
+| Unidades | `GET /unidades/{id}/checklists?dias=` (checklists de los turnos de la unidad) | Unidades: View |
+| Evidencias y caja, Unidades | `GET /checklist/fotos/{id}` (foto de un punto del checklist) | Evidencias y caja o Unidades: View |
+| Operación | `GET /checklist-chofer` (View), `POST /checklist-chofer`, `PUT /checklist-chofer/{id}` (Edit): puntos del checklist del turno | Operación |
+| App del chofer | `POST /chofer/turno/iniciar` (checklist de inicio obligatorio y kilometraje), `POST /chofer/turno/cerrar` (checklist de cierre, kilometraje y declaración del corte de caja; 409 pide confirmar), `POST /chofer/turno/checklist/foto` (multipart: foto de un punto del checklist), `POST /chofer/fallas` (multipart: falla de la unidad con foto opcional). Llevan `localId` y `at`; un reenvío no duplica | App del chofer: Edit |
 | App del chofer | `POST /chofer/evidencias` (multipart: foto JPG, PNG o WebP hasta 8 MB), `POST /chofer/evidencias/firma`, `POST /chofer/paradas/{id}/cerrar`, `POST /chofer/paradas/{id}/no-realizada`. Cada acción lleva `localId` y la hora del teléfono (`at`); un reenvío no duplica. `en-camino` y `llegue` también aceptan `localId` y `at` | App del chofer: Edit |
 | Rutas | `GET /rutas/dia?fecha=` | Panel del día o Rutas: View (política `SeesOperacion`; el Panel lo usa para su mapa) |
 | Rutas | `PUT /rutas/{rutaId}/dias/{fecha}/chofer`, `POST /rutas/dia/{id}/optimizar`, `PATCH /paradas/{id}`, `POST /paradas` (parada de un día), `POST /viajes` (viaje de un día), `DELETE /paradas/{id}` (baja lógica) | Rutas: Edit |

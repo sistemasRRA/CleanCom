@@ -791,6 +791,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checklist-chofer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChecklistItemDto"][];
+                        "application/json": components["schemas"]["ChecklistItemDto"][];
+                        "text/json": components["schemas"]["ChecklistItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveChecklistItemRequest"];
+                    "text/json": components["schemas"]["SaveChecklistItemRequest"];
+                    "application/*+json": components["schemas"]["SaveChecklistItemRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChecklistItemDto"];
+                        "application/json": components["schemas"]["ChecklistItemDto"];
+                        "text/json": components["schemas"]["ChecklistItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklist-chofer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveChecklistItemRequest"];
+                    "text/json": components["schemas"]["SaveChecklistItemRequest"];
+                    "application/*+json": components["schemas"]["SaveChecklistItemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChecklistItemDto"];
+                        "application/json": components["schemas"]["ChecklistItemDto"];
+                        "text/json": components["schemas"]["ChecklistItemDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklist/turnos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    fecha?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShiftChecklistsDto"];
+                        "application/json": components["schemas"]["ShiftChecklistsDto"];
+                        "text/json": components["schemas"]["ShiftChecklistsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/unidades/{id}/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dias?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShiftChecklistDto"][];
+                        "application/json": components["schemas"]["ShiftChecklistDto"][];
+                        "text/json": components["schemas"]["ShiftChecklistDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklist/fotos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FileStreamResult"];
+                        "application/json": components["schemas"]["FileStreamResult"];
+                        "text/json": components["schemas"]["FileStreamResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chofer/turno/iniciar": {
         parameters: {
             query?: never;
@@ -941,6 +1169,55 @@ export interface paths {
                     "application/json": components["schemas"]["LunchRequest"];
                     "text/json": components["schemas"]["LunchRequest"];
                     "application/*+json": components["schemas"]["LunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChoferRutaDto"];
+                        "application/json": components["schemas"]["ChoferRutaDto"];
+                        "text/json": components["schemas"]["ChoferRutaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chofer/turno/checklist/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        Moment?: components["schemas"]["ShiftMoment"];
+                        /** Format: int32 */
+                        ItemId?: number;
+                        File?: components["schemas"]["IFormFile"];
+                        LocalId?: string;
+                        /** Format: date-time */
+                        At?: string;
+                    };
                 };
             };
             responses: {
@@ -7843,7 +8120,7 @@ export interface components {
             attendedAt: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */
@@ -7965,6 +8242,41 @@ export interface components {
             effectiveFrom: null | string;
             note: null | string;
         };
+        ChecklistAnswerDto: {
+            /** Format: int32 */
+            itemId: number;
+            itemName: string;
+            result: components["schemas"]["ChecklistResult"];
+            comment: null | string;
+            requiresPhoto: boolean;
+            /** Format: int32 */
+            photoId: null | number;
+            /** Format: date-time */
+            photoAt: null | string;
+        };
+        ChecklistAnswerRequest: {
+            /** Format: int32 */
+            itemId: number;
+            result: components["schemas"]["ChecklistResult"];
+            comment: null | string;
+        };
+        /** @enum {unknown} */
+        ChecklistCamera: "Trasera" | "Frontal";
+        ChecklistItemDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            hint: null | string;
+            /** Format: int32 */
+            sortOrder: number;
+            requiresPhoto: boolean;
+            camera: components["schemas"]["ChecklistCamera"];
+            atStart: boolean;
+            atEnd: boolean;
+            active: boolean;
+        };
+        /** @enum {unknown} */
+        ChecklistResult: "Bien" | "ConProblemas";
         ChoferBeneficioDto: {
             code: string;
             name: string;
@@ -8098,6 +8410,9 @@ export interface components {
             lunchEndedAt: null | string;
             startPhoto: boolean;
             endPhoto: boolean;
+            checklistItems: components["schemas"]["ChecklistItemDto"][];
+            startChecklist: components["schemas"]["ChecklistAnswerDto"][];
+            endChecklist: components["schemas"]["ChecklistAnswerDto"][];
         };
         ChoferUnidadDto: {
             /** Format: int32 */
@@ -8430,6 +8745,7 @@ export interface components {
             localId?: null | string;
             /** Format: date-time */
             at?: null | string;
+            checklist?: null | components["schemas"]["ChecklistAnswerRequest"][];
         };
         EntityTagHeaderValue: {
             tag?: components["schemas"]["StringSegment"];
@@ -9926,6 +10242,18 @@ export interface components {
             /** Format: int32 */
             zonaId: null | number;
         };
+        SaveChecklistItemRequest: {
+            name: string;
+            hint: null | string;
+            /** Format: int32 */
+            sortOrder: number;
+            requiresPhoto: boolean;
+            camera: components["schemas"]["ChecklistCamera"];
+            atStart: boolean;
+            atEnd: boolean;
+            /** @default true */
+            active: boolean;
+        };
         SaveContactRequest: {
             channel: components["schemas"]["ContactChannel"];
             result: components["schemas"]["ContactResult"];
@@ -10266,7 +10594,44 @@ export interface components {
             note: null | string;
         };
         /** @enum {unknown} */
-        SettingValueType: "Text" | "Integer" | "Decimal" | "Boolean" | "Time" | "TimeRange" | "Coordinate";
+        SettingValueType: "Text" | "Integer" | "Decimal" | "Boolean" | "Time" | "TimeRange" | "Coordinate" | "EmailList";
+        ShiftChecklistDto: {
+            /** Format: int32 */
+            rutaDiaId: number;
+            /** Format: date */
+            date: string;
+            dateLabel: string;
+            rutaCode: string;
+            rutaColor: string;
+            choferName: null | string;
+            /** Format: int32 */
+            unidadId: null | number;
+            unidadPlate: null | string;
+            start: components["schemas"]["ShiftChecklistMomentDto"];
+            end: components["schemas"]["ShiftChecklistMomentDto"];
+        };
+        ShiftChecklistMomentDto: {
+            moment: components["schemas"]["ShiftMoment"];
+            done: boolean;
+            due: boolean;
+            /** Format: date-time */
+            at: null | string;
+            missing: null | string;
+            /** Format: int32 */
+            problems: number;
+            answers: components["schemas"]["ChecklistAnswerDto"][];
+            /** Format: date-time */
+            alertSentAt: null | string;
+            alertDetail: null | string;
+        };
+        ShiftChecklistsDto: {
+            /** Format: date */
+            date: string;
+            label: string;
+            turnos: components["schemas"]["ShiftChecklistDto"][];
+            /** Format: int32 */
+            incomplete: number;
+        };
         /** @enum {unknown} */
         ShiftMoment: "Inicio" | "Fin";
         SignatureRequest: {
@@ -10289,6 +10654,7 @@ export interface components {
             localId?: null | string;
             /** Format: date-time */
             at?: null | string;
+            checklist?: null | components["schemas"]["ChecklistAnswerRequest"][];
         };
         /** Format: binary */
         Stream: string;

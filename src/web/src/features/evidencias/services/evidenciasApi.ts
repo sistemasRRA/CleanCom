@@ -9,6 +9,8 @@ export const evidenciasApi = {
   exportar: (query: Query<'/visitas/exportar', 'get'>) => unwrap(api.GET('/visitas/exportar', { params: { query }, parseAs: 'blob' })),
   /** GET /pedidos/{id}/evidencias */
   galeria: (id: number) => unwrap(api.GET('/pedidos/{id}/evidencias', { params: { path: { id } } })),
+  /** GET /checklist/turnos */
+  checklist: (query: Query<'/checklist/turnos', 'get'>) => unwrap(api.GET('/checklist/turnos', { params: { query } })),
   /** GET /cortes */
   cortes: (query: Query<'/cortes', 'get'>) => unwrap(api.GET('/cortes', { params: { query } })),
   /** POST /cortes/{id}/cerrar */

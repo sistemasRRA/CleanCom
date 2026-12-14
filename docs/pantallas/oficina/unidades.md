@@ -37,4 +37,5 @@ API y pantalla hechos en la semana 5 (`/unidades`): tarjetas con la foto de la u
 - `POST /unidades/{id}/pagos`, `PUT /unidades/{id}/pagos/{pagoId}`: pagos recurrentes.
 - `GET|PUT /avisos-flota/reglas`: días de aviso, destinatarios y canales por evento.
 - `PUT /rutas/{rutaId}/dias/{fecha}/unidad` (permiso de Rutas): asigna la unidad del día; responde 409 hasta confirmar (`confirm: true`) si tiene pendientes. La capacidad de prendas de la unidad se usa en el aviso de la ruta.
+- `GET /unidades/{id}/checklists?dias=` (Unidades: View): el checklist de los turnos de la unidad en los últimos días (30 por omisión, hasta 92). En la ficha, pestaña "Checklists de turno": por turno, fecha, ruta, chofer y el estado del inicio y del cierre; "Ver" abre cada punto con su foto.
 - Reglas de cálculo en [reglas de negocio · Flota](../../03-reglas-de-negocio.md#flota).

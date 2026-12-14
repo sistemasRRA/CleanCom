@@ -58,7 +58,7 @@ Pantalla de cada usuario (`/mi-perfil`, sin permiso de pantalla: basta la sesió
 - Endpoints: `GET /perfil`, `PUT /perfil`, `POST /perfil/foto` (multipart, campo `file`), `GET /perfil/foto`, `DELETE /perfil/foto`. `/auth/yo` trae `photoVersion`, que cambia con cada foto nueva para que el menú la recargue.
 ## Procesos
 
-Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la Bitácora). Muestra lo que el sistema hace solo cada noche, en hora de Ciudad de México:
+Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la Bitácora). Muestra lo que el sistema hace solo, cada noche o durante el día, en hora de Ciudad de México:
 
 | Proceso | Cuándo | Qué hace |
 | --- | --- | --- |
@@ -66,6 +66,7 @@ Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la B
 | Paradas fijas (`paradas-fijas`) | 00:15 y al arrancar el API | Genera las paradas fijas de los próximos días (`Fijas.DiasAnticipacion`) |
 | Avisos de flota (`avisos-flota`) | 00:30 y al arrancar el API | Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy ([Flota](../../03-reglas-de-negocio.md#flota), punto 9) |
 | KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos |
+| Revisar turnos (`revisar-turnos`) | Cada 5 minutos y al arrancar el API | Avisa por correo y en la campana si un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos ([Checklist del turno](../../03-reglas-de-negocio.md#checklist-del-turno)). Un aviso por turno y momento |
 
 - Por cada proceso: cuándo corrió la última vez, cómo terminó (Terminó bien, Falló, Por reintentar, Corriendo, En espera), y cuándo toca la siguiente. La lista se actualiza sola cada 10 segundos.
 - **Ejecutar ahora** lo pone en fila al momento, por ejemplo después de corregir lo que lo hizo fallar. Todos se pueden repetir sin duplicar nada.

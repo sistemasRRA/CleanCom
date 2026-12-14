@@ -1,3 +1,4 @@
+using CleanCom.Application.Checklist;
 using CleanCom.Application.Avisos;
 using CleanCom.Application.Common;
 using CleanCom.Application.Fleet;
@@ -31,7 +32,9 @@ public class ChoferService(
     IOperacionNotifier notifier,
     BeneficioService beneficios,
     AvisoService avisos,
-    UnidadService unidades)
+    UnidadService unidades,
+    ChecklistItemService checklistItems,
+    ShiftChecklistService checklists)
 {
     /// <summary>The chofer's ruta on a day, or why there is none.</summary>
     private sealed record Resolved(Operador? Operador, Ruta? Ruta, RutaDia? RutaDia, bool Assigned, string? Problem);
@@ -166,9 +169,16 @@ public class ChoferService(
                     .SelectMany(c => c.Lines).ToListAsync(ct))
                 .OrderBy(l => l.Method).Select(l => new PaymentTotalDto(l.Method, l.Declared, 0)).ToList();
         }
+        var items = await checklistItems.ListAsync(activeOnly: true, ct);
+        IReadOnlyList<ChecklistAnswerDto> start = [], end = [];
+        if (rutaDia is not null)
+        {
+            start = await checklists.AnswersAsync(rutaDia.Id, ShiftMoment.Inicio, ct);
+            end = await checklists.AnswersAsync(rutaDia.Id, ShiftMoment.Fin, ct);
+        }
         return new ChoferShiftDto(rutaDia?.ShiftStartedAt, rutaDia?.StartKm, rutaDia?.ShiftEndedAt, rutaDia?.EndKm,
             unidad, recorded, declared, openParadas, maxKm, rutaDia?.LunchStartedAt, rutaDia?.LunchEndedAt,
-            rutaDia?.StartPhotoId is not null, rutaDia?.EndPhotoId is not null);
+            rutaDia?.StartPhotoId is not null, rutaDia?.EndPhotoId is not null, items, start, end);
     }
 
     private async Task<ChoferUnidadDto?> UnidadAsync(int unidadId, CancellationToken ct)

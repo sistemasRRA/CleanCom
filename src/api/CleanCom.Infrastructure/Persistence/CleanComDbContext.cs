@@ -65,6 +65,9 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<KpiGoal> KpiGoals => Set<KpiGoal>();
     public DbSet<KpiValue> KpiValues => Set<KpiValue>();
     public DbSet<TravelLeg> TravelLegs => Set<TravelLeg>();
+    public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
+    public DbSet<ShiftChecklistAnswer> ShiftChecklistAnswers => Set<ShiftChecklistAnswer>();
+    public DbSet<ShiftChecklistAlert> ShiftChecklistAlerts => Set<ShiftChecklistAlert>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccessCode> AccessCodes => Set<AccessCode>();
 
@@ -104,6 +107,9 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         builder.Properties<BeneficioOrigin>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<KpiPeriod>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<KpiGoalPeriod>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<ShiftMoment>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<ChecklistCamera>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<ChecklistResult>().HaveConversion<string>().HaveMaxLength(30);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

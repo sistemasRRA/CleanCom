@@ -26,7 +26,8 @@ public class ChoferShiftService(
     IValidator<StartShiftRequest> startValidator,
     IValidator<EndShiftRequest> endValidator,
     IValidator<ReportFailureRequest> failureValidator,
-    Avisos.AvisoService avisos)
+    Avisos.AvisoService avisos,
+    Checklist.ShiftChecklistService checklists)
 {
     public const long MaxPhotoBytes = ChoferVisitService.MaxPhotoBytes;
 
@@ -56,6 +57,8 @@ public class ChoferShiftService(
         }
 
         var at = chofer.ActionTime(r.At, day);
+        // No shift without the start checklist (docs/03-reglas-de-negocio.md, Checklist del turno).
+        await checklists.AddAnswersAsync(rutaDia, ShiftMoment.Inicio, r.Checklist, at, required: true, ct);
         rutaDia.ShiftStartedAt = at;
         rutaDia.StartKm = r.Km;
         rutaDia.ShiftStartLocalId = r.LocalId;
@@ -95,7 +98,10 @@ public class ChoferShiftService(
             throw new ConfirmationRequiredException($"{string.Join(" ", warnings)} ¿Cerrar el turno?");
         }
 
-        await ShiftClosing.CloseAsync(db, rutaDia, operador.Id, r.Km, r.Declared, r.Notes, chofer.ActionTime(r.At, day), null, r.LocalId, ct);
+        var at = chofer.ActionTime(r.At, day);
+        // The app asks for the end checklist; without it the shift still closes and the job sends the notice.
+        await checklists.AddAnswersAsync(rutaDia, ShiftMoment.Fin, r.Checklist, at, required: false, ct);
+        await ShiftClosing.CloseAsync(db, rutaDia, operador.Id, r.Km, r.Declared, r.Notes, at, null, r.LocalId, ct);
         await db.SaveChangesAsync(ct);
         return await chofer.RutaAsync(day, ct) with { Message = $"Turno cerrado: {ShiftRules.Km(r.Km - startKm)} km recorridos." };
     }
@@ -244,6 +250,18 @@ public class ChoferShiftService(
         }
         await db.SaveChangesAsync(ct);
         return await chofer.RutaAsync(day, ct) with { Message = "Foto del tablero guardada." };
+    }
+
+    /// <summary>
+    /// The photo of one point of the checklist (JPG, PNG or WebP), after "Iniciar turno" or "Cerrar turno" in the same
+    /// queue of the app. A resend does not save it twice.
+    /// </summary>
+    public async Task<ChoferRutaDto> ChecklistPhotoAsync(Checklist.ChecklistPhotoRequest r, Stream photo, long length, CancellationToken ct)
+    {
+        var day = chofer.ShiftDay(r.At);
+        var (rutaDia, _) = await chofer.ShiftRutaDiaAsync(day, ct);
+        await checklists.SavePhotoAsync(rutaDia, r, photo, length, ct);
+        return await chofer.RutaAsync(day, ct);
     }
 
     private async Task<(string Path, string Type)> SavePhotoAsync(Stream photo, long length, int unidadId, CancellationToken ct)

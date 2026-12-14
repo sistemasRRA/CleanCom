@@ -1,3 +1,4 @@
+using CleanCom.Application.Checklist;
 using CleanCom.Application.Crm;
 using CleanCom.Application.Fleet;
 using CleanCom.Application.Kpis;
@@ -66,5 +67,24 @@ public class KpisJob(KpiService kpis, ILogger<KpisJob> logger)
     {
         var periods = await kpis.RecalculateOpenAsync(ct);
         logger.LogInformation("KPIs: {Periods} periods calculated", periods);
+    }
+}
+
+/// <summary>
+/// Checks today's shifts every few minutes: a missing or incomplete checklist of the start or the end of the shift is
+/// notified by email (Checklist.CorreosAviso) and in the office bell, once per shift and moment
+/// (docs/03-reglas-de-negocio.md, Checklist del turno).
+/// </summary>
+[AutomaticRetry(Attempts = 0)]
+[DisableConcurrentExecution(timeoutInSeconds: 60)]
+public class ShiftChecklistJob(ShiftChecklistMonitor monitor, ILogger<ShiftChecklistJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var sent = await monitor.CheckAsync(ct);
+        if (sent > 0)
+        {
+            logger.LogInformation("Shift checklist: {Count} notices sent", sent);
+        }
     }
 }

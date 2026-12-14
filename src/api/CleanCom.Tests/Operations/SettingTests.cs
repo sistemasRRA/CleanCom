@@ -39,6 +39,8 @@ public class SettingCatalogTests
     [InlineData(RutaLateWeight, "10")]
     [InlineData(RutaSlackWeight, "0.2")]
     [InlineData(RutaTrafficFactor, "1")]
+    [InlineData(ChecklistToleranceMinutes, "20")]
+    [InlineData(ChecklistAlertEmails, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx")]
     public void Initial_values_match_the_business_rules_document(string key, string expected)
     {
         var definition = SettingCatalog.Find(key);
@@ -87,6 +89,7 @@ public class SettingValueTests
     [InlineData(SettingValueType.Boolean, "sí", "true")]
     [InlineData(SettingValueType.Boolean, "No", "false")]
     [InlineData(SettingValueType.Coordinate, "19.36, -99.19", "19.36,-99.19")]
+    [InlineData(SettingValueType.EmailList, "Hola@CleanCom.mx;administracion@7clean.mx  hola@cleancom.mx", "hola@cleancom.mx, administracion@7clean.mx")]
     public void Normalizes_valid_values(SettingValueType type, string value, string expected)
     {
         Assert.Equal(expected, SettingValue.Normalize(type, value));
@@ -101,6 +104,9 @@ public class SettingValueTests
     [InlineData(SettingValueType.Integer, "catorce")]
     [InlineData(SettingValueType.Boolean, "tal vez")]
     [InlineData(SettingValueType.Coordinate, "100,-99")]
+    [InlineData(SettingValueType.EmailList, "hola@cleancom.mx, marketing")]
+    [InlineData(SettingValueType.EmailList, "hola@cleancom")]
+    [InlineData(SettingValueType.EmailList, " , ; ")]
     [InlineData(SettingValueType.Text, "   ")]
     public void Rejects_invalid_values(SettingValueType type, string value)
     {

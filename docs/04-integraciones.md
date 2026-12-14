@@ -65,6 +65,8 @@ Si el motor falla, el API usa la línea recta y el optimizador propio, y la ruta
 
 - Servicio transaccional (Azure Communication Services Email o SendGrid) para avisos de flota, resúmenes y restablecimiento de contraseña.
 - Dominio propio con SPF y DKIM configurados.
+- **Hoy:** el API manda correo por SMTP (`IEmailSender`), así que sirve cualquier proveedor que lo tenga: SendGrid, Amazon SES, Azure Communication Services, Microsoft 365 o Google Workspace. Se configura con `Email__Smtp__Host`, `Port`, `EnableSsl`, `User`, `Password`, `From` y `FromName` (ver `src/api/.env.example`). La contraseña va en variable de entorno o `dotnet user-secrets`. Sin `Host` ni `From`, el correo queda en modo de prueba: se escribe en el log y no sale.
+- El primer correo que usa el canal es el aviso de [checklist del turno](03-reglas-de-negocio.md#checklist-del-turno) faltante, a los destinatarios de `Checklist.CorreosAviso`.
 
 ## POS
 

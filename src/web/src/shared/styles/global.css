@@ -602,3 +602,12 @@ button.danger-solid:hover:not(:disabled) { filter: brightness(0.92); }
   background: var(--brand-light); color: var(--navy); font-weight: 700; letter-spacing: 0.02em; line-height: 1;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* ---- Checklist del turno (Evidencias y caja, Unidades) ---- */
+.checklist-turno__moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.checklist-turno__moment { display: grid; gap: 8px; align-content: start; }
+.checklist-turno__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.checklist-turno__missing { margin: 0; color: var(--danger); font-weight: 600; }
+.checklist-turno__answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checklist-turno__answers li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; }
+.checklist-turno__answers li.problem strong { color: var(--danger); }
+.checklist-turno__nophoto { display: grid; place-items: center; width: 64px; height: 48px; font-size: 11px; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--text-muted); }

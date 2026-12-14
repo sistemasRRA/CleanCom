@@ -7,11 +7,12 @@ import { Input, Section } from '../../../common/FormParts';
 import { km, type Method, METHODS, money } from '../../../common/pagos';
 import { parseAmount, parseKm, type Ruta, type Shift } from '../types/turno';
 import { Sheet } from './Sheet';
-import { FotoTableroSection, useFotoTablero } from './FotoTablero';
+import { ChecklistSection, useChecklist } from './Checklist';
 
 /**
- * Fin de turno (docs/pantallas/apps/chofer.md, step 7): back at the base, the final km and what was collected per
- * forma de pago for the corte de caja. What the chofer recorded in the visits is shown as a reference; the chofer
+ * Fin de turno (docs/pantallas/apps/chofer.md, step 7): back at the base, the checklist of the unidad with its photos
+ * (docs/03-reglas-de-negocio.md, Checklist del turno), the final km and what was collected per forma de pago for the
+ * corte de caja. What the chofer recorded in the visits is shown as a reference; the chofer
  * declares what they actually have. The API asks to confirm a long shift or paradas still open.
  */
 export function CerrarTurno({
@@ -32,11 +33,15 @@ export function CerrarTurno({
   const localId = useRef(newLocalId());
 
   const reading = parseKm(kmText);
-  const foto = useFotoTablero('Fin', setError);
+  const checklist = useChecklist(shift.checklistItems, 'Fin', setError);
   const startKm = shift.startKm ?? 0;
   const invalid = METHODS.filter((m) => amounts[m.key].trim() && parseAmount(amounts[m.key]) == null);
 
   async function send(confirm = false) {
+    if (checklist.missing.length > 0) {
+      setError(`Completa el checklist de cierre: falta ${checklist.missing.join(', ')}.`);
+      return;
+    }
     if (reading == null) {
       setError('Anota el kilometraje del tablero.');
       return;
@@ -59,9 +64,10 @@ export function CerrarTurno({
           confirm,
           localId: localId.current,
           at: new Date().toISOString(),
+          checklist: checklist.request(),
         },
       });
-      await foto.send();
+      await checklist.sendPhotos();
       onDone(result.queued ? null : result.ruta, result.queued);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
@@ -78,7 +84,7 @@ export function CerrarTurno({
   }
 
   return (
-    <Sheet title="Cerrar turno" subtitle="Kilometraje final y corte de caja" onClose={onClose}>
+    <Sheet title="Cerrar turno" subtitle="Checklist, kilometraje final y corte de caja" onClose={onClose}>
       {shift.openParadas > 0 && (
         <Alert tone="warning">
           {shift.openParadas === 1 ? 'Te queda 1 parada sin cerrar.' : `Te quedan ${shift.openParadas} paradas sin cerrar.`} Oficina las verá.
@@ -89,7 +95,7 @@ export function CerrarTurno({
         <Input value={kmText} onChangeText={setKmText} placeholder={`Inicial: ${km(startKm)}`} keyboardType="number-pad" maxLength={10} />
         {reading != null && reading >= startKm && <Text style={{ color: colors.textMuted }}>Recorriste {km(reading - startKm)}.</Text>}
       </Section>
-      <FotoTableroSection uri={foto.uri} onTake={() => void foto.take()} />
+      <ChecklistSection checklist={checklist} title="Checklist de cierre" />
 
       <Section title="Lo que cobraste">
         {METHODS.map((m) => {
@@ -122,7 +128,7 @@ export function CerrarTurno({
       <Button
         title="Cerrar turno"
         busy={busy}
-        disabled={reading == null}
+        disabled={reading == null || checklist.missing.length > 0}
         icon={<Ionicons name="stop-circle" size={20} color={colors.onBrand} />}
         onPress={() => void send()}
       />

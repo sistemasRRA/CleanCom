@@ -51,6 +51,9 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `Evidencia` | ParadaId, Tipo (Foto, Firma), Ruta del archivo, TipoContenido, Tamaño, TomadaEn, Ubicacion, DistanciaParadaMetros, IdLocal (único), Activa | El archivo va en disco (`Archivos:Ruta`), nunca en SQL Server. La firma se guarda como SVG que dibuja el API. En código: `Evidence` (tabla `evidence`) |
 | `CobroReferencia` | ParadaId, FormaPago (Efectivo, Tarjeta, Transferencia), Monto, Activo | Referencia; el cobro oficial está en el POS. En código: `ReferencePayment` (tabla `reference_payments`) |
 | `CorteCaja` | RutaDiaId (único), OperadorId, Fecha, NotasChofer, Folio? (único), CerradoEn?, CerradoPor?, NotasOficina?, ReabiertoEn?, ReabiertoPor?, MotivoReapertura?, Lineas (FormaPago, Declarado, Registrado?, Pos?) | Uno por turno; lo crea el chofer al cerrar el turno y lo cierra oficina en Evidencias y caja. Las diferencias se calculan, no se guardan. Tablas `cortes_caja` y `corte_caja_lines` |
+| `ChecklistItem` | Nombre, Ayuda?, Orden, PideFoto, Camara (Trasera, Frontal), AlIniciar, AlCerrar, Activo | Puntos del checklist del turno (Operación › Checklist del chofer). Nombre único entre los activos. Tabla `checklist_items` |
+| `ShiftChecklistAnswer` | RutaDiaId, Momento (Inicio, Fin), ChecklistItemId, NombrePunto, PideFoto, Resultado (Bien, ConProblemas), Comentario?, RutaFoto?, TipoFoto?, FotoEn?, FotoLocalId? | Respuesta del chofer a un punto en un turno; la foto en disco. Única por ruta del día, momento y punto. Tabla `shift_checklist_answers` |
+| `ShiftChecklistAlert` | RutaDiaId, Momento, Detalle, Destinatarios, CorreoEnviado, DetalleCorreo? | Aviso de checklist faltante (correo y campana), uno por ruta del día y momento. Tabla `shift_checklist_alerts` |
 | `UbicacionChofer` | RutaDiaId, Ubicacion, TomadaEn, PrecisionMetros? | Historial reducido (reglas en GPS del chofer); la última posición también en memoria |
 
 ## Flota

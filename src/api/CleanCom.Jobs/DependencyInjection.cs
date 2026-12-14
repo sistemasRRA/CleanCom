@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddScoped<ParadasFijasJob>();
         services.AddScoped<AvisosFlotaJob>();
         services.AddScoped<KpisJob>();
+        services.AddScoped<ShiftChecklistJob>();
         return services;
     }
 

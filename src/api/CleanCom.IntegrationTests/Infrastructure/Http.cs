@@ -32,6 +32,18 @@ public static class Http
         return response.StatusCode == HttpStatusCode.NoContent || text.Length == 0 ? JsonDocument.Parse("{}").RootElement : JsonDocument.Parse(text).RootElement;
     }
 
+    /// <summary>
+    /// The chofer's checklist of a moment (Inicio or Fin) with every active point "Bien", as the app sends it with
+    /// "Iniciar turno" or "Cerrar turno" (docs/03-reglas-de-negocio.md, Checklist del turno).
+    /// </summary>
+    public static async Task<object[]> ChecklistAsync(this HttpClient chofer, string moment = "Inicio")
+    {
+        var items = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("shift").GetProperty("checklistItems");
+        return [.. items.EnumerateArray()
+            .Where(i => i.GetProperty(moment == "Inicio" ? "atStart" : "atEnd").GetBoolean())
+            .Select(i => (object)new { itemId = i.GetProperty("id").GetInt32(), result = "Bien", comment = (string?)null })];
+    }
+
     /// <summary>The ProblemDetails of an error answer, after checking its status.</summary>
     public static async Task<JsonElement> ReadProblemAsync(this HttpResponseMessage response, HttpStatusCode status)
     {

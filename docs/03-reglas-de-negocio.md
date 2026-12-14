@@ -54,6 +54,8 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Promociones.MetaCanjeCuponera` | 30 | Meta de canje de la cuponera, en % |
 | `Promociones.TopeSello` | 30 | % máximo de los sellos otorgados que puede tener un solo sello antes de avisar |
 | `Unidad.KmMaximoPorTurno` | 400 | Km en un turno a partir de los cuales la app del chofer pide confirmar el kilometraje (evita errores de captura) |
+| `Checklist.ToleranciaMinutos` | 20 | Minutos después de `Ruta.SalidaBase` (inicio) o de `Ruta.RegresoMaximo` (cierre) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, lo que falte se avisa por correo |
+| `Checklist.CorreosAviso` | hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx | Quiénes reciben el correo de checklist faltante, separados por coma |
 
 Notas de implementación:
 
@@ -186,15 +188,44 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 
 ## Turno del chofer
 
-1. **Inicio de turno:** el chofer anota el kilometraje del tablero de su unidad. La unidad siempre la asigna oficina a la ruta ese día (Rutas); el chofer no la elige y sin ella no puede iniciar turno. La app muestra como aviso, sin bloquear, si la unidad está fuera de servicio o tiene falla abierta o documentos vencidos.
+1. **Inicio de turno:** el chofer hace el checklist de inicio con sus fotos (ver [Checklist del turno](#checklist-del-turno)) y anota el kilometraje del tablero de su unidad. Sin checklist completo no puede iniciar. La unidad siempre la asigna oficina a la ruta ese día (Rutas); el chofer no la elige y sin ella no puede iniciar turno. La app muestra como aviso, sin bloquear, si la unidad está fuera de servicio o tiene falla abierta o documentos vencidos.
 2. **El turno es obligatorio:** las acciones sobre las paradas de hoy (en camino, llegué, fotos, firma, cerrar visita, no realizada) solo se aceptan entre "Iniciar turno" y "Cerrar turno". Una acción de otro día que llega tarde (sin señal) no se revisa.
 3. **El kilometraje nunca baja.** El inicial no puede ser menor que el último de la unidad. Ejemplo: la unidad va en 45,200 km; 45,150 se rechaza y 45,210 se acepta.
 4. **Posible error de captura:** si el inicial supera en más de `Unidad.KmMaximoPorTurno` al último de la unidad, la app pide confirmar. Ejemplo: de 45,200 a 452,100 (un dígito de más) pide confirmar; de 45,200 a 45,600 no. Una unidad sin kilometraje registrado (0) acepta cualquier valor.
-5. **Fin de turno:** el kilometraje final no puede ser menor que el inicial. Pide confirmar, en un solo mensaje, si el turno pasó de `Unidad.KmMaximoPorTurno` (ejemplo: de 45,200 a 46,000 son 800 km) o si quedan paradas sin cerrar. Ejemplo normal: de 45,200 a 45,268, sin paradas abiertas, cierra sin preguntar.
+5. **Fin de turno:** el chofer hace el checklist de cierre con sus fotos. El kilometraje final no puede ser menor que el inicial. Pide confirmar, en un solo mensaje, si el turno pasó de `Unidad.KmMaximoPorTurno` (ejemplo: de 45,200 a 46,000 son 800 km) o si quedan paradas sin cerrar. Ejemplo normal: de 45,200 a 45,268, sin paradas abiertas, cierra sin preguntar.
 6. El kilometraje de la unidad se actualiza con el inicial y el final, y solo sube: una lectura vieja que llega tarde (sin señal) no lo baja.
 7. Un turno se inicia y se cierra una sola vez. El reenvío de la misma acción (sin señal) responde sin error y no duplica.
 8. **Ubicación:** la app la manda solo desde que inicia el turno hasta que lo cierra.
 9. **Falla de la unidad:** el chofer la reporta con gravedad (baja, media o alta), descripción y foto opcional, sobre la unidad de su ruta ese día. Queda abierta en la bitácora de la unidad (Unidades) hasta que oficina la marca resuelta, y cuenta en los avisos al asignar la unidad.
+
+## Checklist del turno
+
+Al iniciar y al cerrar su turno, el chofer revisa la unidad con un checklist en la app.
+
+1. **Puntos:** se editan en Operación › Checklist del chofer, sin desarrollo. Cada punto tiene nombre, ayuda opcional, orden, si se pide al iniciar, al cerrar o en los dos, si pide foto y con qué cámara. Los 12 iniciales se piden al iniciar y al cerrar, todos con foto:
+   - Tablero con el kilometraje
+   - Nivel de gasolina
+   - Testigos del tablero
+   - Estado de la cabina (asientos, palanca)
+   - Estado de la caja (vacía)
+   - Frente con las placas visibles
+   - Costado derecho
+   - Costado izquierdo
+   - Trasero con la placa
+   - Estado de las llantas
+   - Reporte de desperfectos
+   - Selfie con el uniforme visible y presentable (cámara frontal)
+
+   Un punto que se quita deja de pedirse; los turnos que ya lo contestaron lo conservan con el nombre que tenía.
+2. **Cada punto:** Bien o Con problemas, comentario (obligatorio si tiene problemas) y foto. Las fotos se toman solo con la cámara, nunca de la galería.
+3. **Sin checklist no hay turno:** "Iniciar turno" se rechaza si falta algún punto activo del inicio. Ejemplo: faltan las llantas y la selfie → "Completa el checklist: falta Estado de las llantas y Selfie con uniforme." No se le exige un punto que se agregó después de que el chofer llenó el checklist, por ejemplo mientras esperaba señal.
+4. **Cierre:** la app pide el checklist de cierre para cerrar el turno. Si el turno se cierra sin él (por ejemplo, lo cierra oficina), el cierre se acepta y se avisa.
+5. **Fotos después:** las respuestas van con "Iniciar turno" o "Cerrar turno" y las fotos se suben detrás, una por una, en la misma cola de la app. Sin señal esperan y se envían solas.
+6. **Aviso:** el proceso "Revisar turnos" corre cada 5 minutos y revisa las rutas del día que tienen paradas o turno iniciado:
+   - **Inicio:** a la hora de `Ruta.SalidaBase` más `Checklist.ToleranciaMinutos` (9:00 + 20 = 9:20), avisa si el chofer no ha iniciado su turno o si le faltan fotos del checklist de inicio.
+   - **Cierre:** a la hora de `Ruta.RegresoMaximo` de la ruta (en sábado, `Ruta.RegresoMaximoSabado`) más `Checklist.ToleranciaMinutos` (18:00 + 20 = 18:20; sábado 14:20), avisa si no ha cerrado el turno, si se cerró sin checklist de cierre (también cuando lo cierra oficina) o si le faltan fotos.
+   - El aviso va por correo a `Checklist.CorreosAviso` y a la campana de oficina (quien ve Unidades, Rutas o Panel del día), una sola vez por turno y momento. Dice la ruta, el chofer, la unidad y qué falta. Si el correo no sale (no hay servidor de correo configurado o este falla), el motivo queda en Evidencias y caja.
+7. **Dónde lo revisa oficina:** en Evidencias y caja › Checklist, por día y ruta, con cada punto, su comentario y su foto; y en Unidades › Checklists de turno, con los últimos 30 días de la unidad.
 
 ## CRM
 
@@ -416,7 +447,7 @@ Ejemplo: con lecturas cada 30 s sin moverse, se guardan las de 10:02 y 10:04 des
 2. **Salir a comer:** desde la app, una vez al día, con el turno abierto y sin una parada en camino o en sitio.
 3. **Recálculo:** desde que sale a comer, la comida va después de la última parada cerrada antes de salir (o antes de la primera si no había cerrado ninguna), y las paradas pendientes se calculan desde el regreso: la hora real de "Regresé de comer" o, mientras sigue comiendo, la salida más `Comida.Minutos`. Ninguna parada se adelanta a lo que ya tenía calculado. Ejemplo: sale a comer a las 13:10 con 60 minutos y no ha regresado → regreso estimado a las 14:10; la siguiente parada, a 24 minutos, queda a las 14:34. Lo ven la app, Rutas, el Panel del día y la vista del chofer.
 4. **Olvidos:** si sale "en camino" a una parada o cierra el turno sin marcar el regreso, la comida termina en ese momento. El regreso nunca queda antes de la salida.
-5. **Foto del tablero:** opcional al iniciar y al cerrar el turno; se guarda una por momento con los documentos de la unidad (Unidades), con el kilometraje, la ruta y el chofer.
+5. La foto opcional del tablero que se tomaba al iniciar y al cerrar el turno la reemplazó el [checklist del turno](#checklist-del-turno). Las fotos que ya se habían tomado siguen en los documentos de la unidad.
 
 ## Flota
 

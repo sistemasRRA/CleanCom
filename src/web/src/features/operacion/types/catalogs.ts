@@ -24,3 +24,9 @@ export const REASON_TYPES: Record<Reason['type'], string> = {
 export type ParadaType = Schemas['ParadaTypeDto'];
 
 export type LineaServicio = Schemas['LineaServicioDto'];
+
+// ---------------- Checklist del chofer ----------------
+
+export type ChecklistItem = Schemas['ChecklistItemDto'];
+
+export const CAMERAS: Record<ChecklistItem['camera'], string> = { Trasera: 'Trasera', Frontal: 'Frontal (selfie)' };

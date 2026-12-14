@@ -24,7 +24,12 @@ public record PaymentTotalDto(PaymentMethod Method, decimal Amount, int Count);
 /// <param name="OpenParadas">Paradas not closed yet (pending, en camino or en sitio).</param>
 /// <param name="MaxKmPerShift">Unidad.KmMaximoPorTurno: above it the API asks to confirm the reading.</param>
 /// <param name="LunchStartedAt">"Salir a comer"; the pending paradas are timed again from the return.</param>
-/// <param name="StartPhoto">The photo of the dashboard at the start was received (it is optional).</param>
+/// <param name="StartPhoto">The old photo of the dashboard at the start was received (before the checklist).</param>
+/// <param name="ChecklistItems">
+/// The active points of the checklist (Operación › Checklist del chofer), kept by the app to fill it in without signal.
+/// </param>
+/// <param name="StartChecklist">What the chofer answered at the start, and which photos arrived.</param>
+/// <param name="EndChecklist">What the chofer answered at the end, and which photos arrived.</param>
 public record ChoferShiftDto(
     DateTimeOffset? StartedAt,
     int? StartKm,
@@ -38,13 +43,22 @@ public record ChoferShiftDto(
     DateTimeOffset? LunchStartedAt,
     DateTimeOffset? LunchEndedAt,
     bool StartPhoto,
-    bool EndPhoto);
+    bool EndPhoto,
+    IReadOnlyList<CleanCom.Application.Checklist.ChecklistItemDto> ChecklistItems,
+    IReadOnlyList<CleanCom.Application.Checklist.ChecklistAnswerDto> StartChecklist,
+    IReadOnlyList<CleanCom.Application.Checklist.ChecklistAnswerDto> EndChecklist);
 
 /// <summary>Inicio de turno: the odometer reading of the unidad the office assigned.</summary>
 /// <param name="Confirm">The chofer confirms a reading the API asked about (more than Unidad.KmMaximoPorTurno).</param>
 /// <param name="LocalId">Id the app gives the action; a resend after losing signal is answered without an error.</param>
 /// <param name="At">When it happened on the phone (it may sync later, sin señal); now when empty.</param>
-public record StartShiftRequest(int Km, bool Confirm = false, string? LocalId = null, DateTimeOffset? At = null);
+/// <param name="Checklist">The answers of the start checklist (every active point of the start); the photos follow, one by one.</param>
+public record StartShiftRequest(
+    int Km,
+    bool Confirm = false,
+    string? LocalId = null,
+    DateTimeOffset? At = null,
+    IReadOnlyList<CleanCom.Application.Checklist.ChecklistAnswerRequest>? Checklist = null);
 
 /// <summary>What the chofer says they collected with one forma de pago.</summary>
 public record DeclaredPaymentRequest(PaymentMethod Method, decimal Amount);
@@ -52,13 +66,15 @@ public record DeclaredPaymentRequest(PaymentMethod Method, decimal Amount);
 /// <summary>Fin de turno: odometer reading and the declaration for the corte de caja.</summary>
 /// <param name="Declared">Amount per forma de pago; a forma left out counts as nothing collected.</param>
 /// <param name="Confirm">The chofer confirms a long shift or closing with paradas still open.</param>
+/// <param name="Checklist">The answers of the end checklist; the photos follow, one by one.</param>
 public record EndShiftRequest(
     int Km,
     IReadOnlyList<DeclaredPaymentRequest> Declared,
     string? Notes = null,
     bool Confirm = false,
     string? LocalId = null,
-    DateTimeOffset? At = null);
+    DateTimeOffset? At = null,
+    IReadOnlyList<CleanCom.Application.Checklist.ChecklistAnswerRequest>? Checklist = null);
 
 /// <summary>A falla of the unidad of the day, reported from the app with an optional photo.</summary>
 public record ReportFailureRequest(string Description, FailureSeverity Severity, string? LocalId = null, DateTimeOffset? At = null);
@@ -67,13 +83,6 @@ public record ReportFailureRequest(string Description, FailureSeverity Severity,
 /// <param name="LocalId">Id the app gives the action; a resend after losing signal is answered without an error.</param>
 /// <param name="At">When it happened on the phone (it may sync later, sin señal); now when empty.</param>
 public record LunchRequest(string? LocalId = null, DateTimeOffset? At = null);
-
-/// <summary>When the photo of the dashboard was taken: at the start or at the end of the shift.</summary>
-public enum ShiftMoment
-{
-    Inicio,
-    Fin,
-}
 
 /// <summary>The optional photo of the dashboard with the odometer reading, sent with the file (multipart).</summary>
 public record DashboardPhotoRequest(ShiftMoment Moment, string? LocalId = null, DateTimeOffset? At = null);
