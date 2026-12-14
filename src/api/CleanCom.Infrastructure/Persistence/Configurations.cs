@@ -812,3 +812,75 @@ internal class ChangeLogConfig : IEntityTypeConfiguration<ChangeLog>
         e.HasIndex(x => x.CreatedAt);
     }
 }
+
+internal class ChecklistItemConfig : IEntityTypeConfiguration<ChecklistItem>
+{
+    public void Configure(EntityTypeBuilder<ChecklistItem> e)
+    {
+        e.ToTable("ChecklistItems");
+        e.Property(x => x.Name).HasMaxLength(100);
+        e.Property(x => x.Hint).HasMaxLength(200);
+        // A point taken out (inactive) can be added again with the same name.
+        e.HasIndex(x => x.Name).IsUnique().HasFilter("[active] = 1");
+
+        // The checklist CleanCom asked for (docs/03-reglas-de-negocio.md, Checklist del turno); the office edits it in
+        // Operación › Checklist del chofer.
+        string[][] points =
+        [
+            ["Tablero: kilometraje", "Que se lea el kilometraje"],
+            ["Tablero: nivel de gasolina", ""],
+            ["Testigos del tablero", "Luces de aviso encendidas"],
+            ["Estado de la cabina", "Asientos, palanca y limpieza"],
+            ["Estado de la caja", "Vacía"],
+            ["Frente del vehículo", "Con las placas visibles"],
+            ["Costado derecho", ""],
+            ["Costado izquierdo", ""],
+            ["Trasero del vehículo", "Con la placa visible"],
+            ["Estado de las llantas", ""],
+            ["Reporte de desperfectos", "Golpes, rayones o fallas nuevas"],
+            ["Selfie con uniforme", "Uniforme visible y presentable"],
+        ];
+        e.HasData(points.Select((p, i) => new ChecklistItem
+        {
+            Id = i + 1,
+            Name = p[0],
+            Hint = p[1].Length == 0 ? null : p[1],
+            SortOrder = (i + 1) * 10,
+            Camera = i == points.Length - 1 ? ChecklistCamera.Frontal : ChecklistCamera.Trasera,
+            RequiresPhoto = true,
+            AtStart = true,
+            AtEnd = true,
+            Active = true,
+            CreatedAt = Seed.Date,
+        }));
+    }
+}
+
+internal class ShiftChecklistAnswerConfig : IEntityTypeConfiguration<ShiftChecklistAnswer>
+{
+    public void Configure(EntityTypeBuilder<ShiftChecklistAnswer> e)
+    {
+        e.ToTable("ShiftChecklistAnswers");
+        e.Property(x => x.ItemName).HasMaxLength(100);
+        e.Property(x => x.Comment).HasMaxLength(ChecklistRules.MaxCommentLength);
+        e.Property(x => x.PhotoPath).HasMaxLength(300);
+        e.Property(x => x.PhotoContentType).HasMaxLength(100);
+        e.Property(x => x.PhotoLocalId).HasMaxLength(64);
+        e.HasOne<RutaDia>().WithMany().HasForeignKey(x => x.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<ChecklistItem>().WithMany().HasForeignKey(x => x.ChecklistItemId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.RutaDiaId, x.Moment, x.ChecklistItemId }).IsUnique();
+    }
+}
+
+internal class ShiftChecklistAlertConfig : IEntityTypeConfiguration<ShiftChecklistAlert>
+{
+    public void Configure(EntityTypeBuilder<ShiftChecklistAlert> e)
+    {
+        e.ToTable("ShiftChecklistAlerts");
+        e.Property(x => x.Detail).HasMaxLength(1000);
+        e.Property(x => x.Recipients).HasMaxLength(1000);
+        e.Property(x => x.EmailDetail).HasMaxLength(500);
+        e.HasOne<RutaDia>().WithMany().HasForeignKey(x => x.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.RutaDiaId, x.Moment }).IsUnique();
+    }
+}

@@ -45,6 +45,9 @@ export const choferApi = {
   /** POST /chofer/turno/foto (multipart, like a photo: the caller builds the form data). */
   fotoTablero: (form: FormData, signal?: AbortSignal) =>
     unwrap(api.POST('/chofer/turno/foto', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
+  /** POST /chofer/turno/checklist/foto (multipart, like a photo: the caller builds the form data). */
+  fotoChecklist: (form: FormData, signal?: AbortSignal) =>
+    unwrap(api.POST('/chofer/turno/checklist/foto', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
   /** POST /chofer/ubicacion */
   ubicacion: (body: ApiBody<'/chofer/ubicacion', 'post'>) => unwrap(api.POST('/chofer/ubicacion', { body })),
 };

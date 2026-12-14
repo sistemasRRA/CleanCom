@@ -82,7 +82,7 @@ public class EndToEndTests(ApiFactory api)
         await admin.PutOkAsync($"/rutas/{rutaId}/dias/{recoleccionDay:yyyy-MM-dd}/unidad", new { unidadId, confirm = true });
         var chofer = await ChoferAsync();
         var paradaId = await ParadaAsync(chofer, pedidoId, "Recoleccion");
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 30_010, localId = "e2e-inicio-1" });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 30_010, localId = "e2e-inicio-1" });
         await WorkVisitAsync(chofer, paradaId, signs: false, new { localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
         // The arrival promised when the shift started is kept for "Llegadas a tiempo"; the trip starts where the phone was.
@@ -92,7 +92,7 @@ public class EndToEndTests(ApiFactory api)
             Assert.NotNull(visit.EstimatedArrival);
             Assert.Equal(19.44, visit.EnCaminoLocation!.Y, 5);
         }
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
 
         // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.
         api.Clock.MoveTo(recoleccionDay, new TimeOnly(18, 0));
@@ -114,10 +114,10 @@ public class EndToEndTests(ApiFactory api)
         await admin.PutOkAsync($"/rutas/{rutaId}/dias/{entregaDay:yyyy-MM-dd}/unidad", new { unidadId, confirm = true });
         chofer = await ChoferAsync();
         paradaId = await ParadaAsync(chofer, pedidoId, "Entrega");
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 30_070, localId = "e2e-inicio-2" });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 30_070, localId = "e2e-inicio-2" });
         await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 280m, lat = Lat, lng = Lng });
         Assert.Equal("Entregado", await EtapaAsync(admin, pedidoId));
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 30_120, declared = new[] { new { method = "Efectivo", amount = 280m } }, localId = "e2e-fin-2" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = new[] { new { method = "Efectivo", amount = 280m } }, localId = "e2e-fin-2" });
 
         // The invitado was told at every step, once each (prendas en proceso is off by default).
         var avisos = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()

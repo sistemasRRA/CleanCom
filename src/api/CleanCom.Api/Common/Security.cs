@@ -68,6 +68,9 @@ public static class Policies
     /// <summary>The photos and signatures of the visits and a pedido's gallery: seeing Pedidos or Evidencias y caja.</summary>
     public const string SeesEvidencias = "SeesEvidencias";
 
+    /// <summary>The photos of the shift checklists: seeing Evidencias y caja or Unidades.</summary>
+    public const string SeesChecklists = "SeesChecklists";
+
     public const string ScreenPrefix = "Screen:";
 
     public static string Screen(string screen, AccessLevel level) => $"{ScreenPrefix}{screen}:{level}";
@@ -240,7 +243,9 @@ public static class Security
             .AddPolicy(Policies.SeesMetas, p => WithActiveSession(p)
                 .AddRequirements(new AnyScreenRequirement([Screens.WhatsAppYMetas, Screens.Kpis], AccessLevel.View)))
             .AddPolicy(Policies.SeesEvidencias, p => WithActiveSession(p)
-                .AddRequirements(new AnyScreenRequirement([Screens.Pedidos, Screens.EvidenciasYCaja], AccessLevel.View)));
+                .AddRequirements(new AnyScreenRequirement([Screens.Pedidos, Screens.EvidenciasYCaja], AccessLevel.View)))
+            .AddPolicy(Policies.SeesChecklists, p => WithActiveSession(p)
+                .AddRequirements(new AnyScreenRequirement([Screens.EvidenciasYCaja, Screens.Unidades], AccessLevel.View)));
 
         return services;
     }

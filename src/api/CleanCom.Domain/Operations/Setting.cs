@@ -14,6 +14,8 @@ public enum SettingValueType
     TimeRange,
     /// <summary>Latitude and longitude, "19.36,-99.19".</summary>
     Coordinate,
+    /// <summary>Email addresses separated by commas, "hola@cleancom.mx, administracion@7clean.mx".</summary>
+    EmailList,
 }
 
 /// <summary>

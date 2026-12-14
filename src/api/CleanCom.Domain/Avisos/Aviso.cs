@@ -111,6 +111,8 @@ public enum AvisoOficinaKind
     /// notice days (flota; the nightly job "avisos-flota").
     /// </summary>
     VencimientoUnidad,
+    /// <summary>A chofer did not do the checklist of the start or the end of the shift, or photos are missing (job "revisar-turnos").</summary>
+    ChecklistTurno,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>
@@ -127,5 +129,5 @@ public class AvisoOficina : Entity
     public int? AttendedBy { get; set; }
 
     /// <summary>The notices of flota (seen with Unidades, Rutas or Panel del día); the others are of the invitado app.</summary>
-    public static readonly AvisoOficinaKind[] FlotaKinds = [AvisoOficinaKind.FallaUnidad, AvisoOficinaKind.VencimientoUnidad];
+    public static readonly AvisoOficinaKind[] FlotaKinds = [AvisoOficinaKind.FallaUnidad, AvisoOficinaKind.VencimientoUnidad, AvisoOficinaKind.ChecklistTurno];
 }

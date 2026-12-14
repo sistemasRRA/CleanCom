@@ -2,6 +2,7 @@ using CleanCom.Api.Common;
 using CleanCom.Application.Chofer;
 using CleanCom.Application.Tracking;
 using CleanCom.Domain.Access;
+using CleanCom.Domain.Routing;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CleanCom.Api.Controllers;
@@ -48,6 +49,24 @@ public class ChoferController(
     [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
     public Task<ChoferRutaDto> EndLunch(LunchRequest request, CancellationToken ct) =>
         shifts.EndLunchAsync(request, ct);
+
+    /// <summary>
+    /// The photo of one point of the checklist of the start (Inicio) or the end (Fin) of the shift, after "Iniciar turno"
+    /// or "Cerrar turno". Office sees it in Evidencias y caja › Checklist and in Unidades.
+    /// </summary>
+    [HttpPost("turno/checklist/foto")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    [RequestSizeLimit(CleanCom.Application.Checklist.ShiftChecklistService.MaxPhotoBytes + 64 * 1024)]
+    public async Task<ChoferRutaDto> ChecklistPhoto([FromForm] ChecklistPhotoUpload form, CancellationToken ct)
+    {
+        if (form.File is null)
+        {
+            throw new CleanCom.Domain.Common.DomainException("Falta la foto del checklist.");
+        }
+        await using var content = form.File.OpenReadStream();
+        return await shifts.ChecklistPhotoAsync(
+            new CleanCom.Application.Checklist.ChecklistPhotoRequest(form.Moment, form.ItemId, form.LocalId, form.At), content, form.File.Length, ct);
+    }
 
     /// <summary>Optional photo of the dashboard at the start (Inicio) or end (Fin) of the shift; kept in Unidades.</summary>
     [HttpPost("turno/foto")]
@@ -182,6 +201,15 @@ public class PhotoUpload
 public class DashboardPhotoUpload
 {
     public ShiftMoment Moment { get; set; }
+    public IFormFile? File { get; set; }
+    public string? LocalId { get; set; }
+    public DateTimeOffset? At { get; set; }
+}
+
+public class ChecklistPhotoUpload
+{
+    public ShiftMoment Moment { get; set; }
+    public int ItemId { get; set; }
     public IFormFile? File { get; set; }
     public string? LocalId { get; set; }
     public DateTimeOffset? At { get; set; }

@@ -68,6 +68,13 @@ export const operacionApi = {
   createRuta: (body: Body<'/rutas', 'post'>) => unwrap(api.POST('/rutas', { body })),
   /** PUT /rutas/{id} */
   updateRuta: (id: number, body: Body<'/rutas/{id}', 'put'>) => unwrap(api.PUT('/rutas/{id}', { params: { path: { id } }, body })),
+  /** GET /checklist-chofer */
+  listChecklistItems: () => unwrap(api.GET('/checklist-chofer')),
+  /** POST /checklist-chofer */
+  createChecklistItem: (body: Body<'/checklist-chofer', 'post'>) => unwrap(api.POST('/checklist-chofer', { body })),
+  /** PUT /checklist-chofer/{id} */
+  updateChecklistItem: (id: number, body: Body<'/checklist-chofer/{id}', 'put'>) =>
+    unwrap(api.PUT('/checklist-chofer/{id}', { params: { path: { id } }, body })),
   /** GET /tipos-parada */
   listParadaTypes: () => unwrap(api.GET('/tipos-parada')),
   /** POST /tipos-parada */

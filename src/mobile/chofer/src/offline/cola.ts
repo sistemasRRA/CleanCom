@@ -28,9 +28,13 @@ export type Action =
   | { kind: 'falla'; paradaId: 0; body: FallaBody; fileUri: string | null }
   | { kind: 'comida-iniciar'; paradaId: 0; body: Schemas['LunchRequest'] }
   | { kind: 'comida-terminar'; paradaId: 0; body: Schemas['LunchRequest'] }
-  | { kind: 'turno-foto'; paradaId: 0; body: TableroBody; fileUri: string };
+  | { kind: 'turno-foto'; paradaId: 0; body: TableroBody; fileUri: string }
+  | { kind: 'turno-checklist-foto'; paradaId: 0; body: ChecklistFotoBody; fileUri: string };
 
 export type TableroBody = { localId: string; at: string; moment: Schemas['ShiftMoment'] };
+
+/** The photo of one point of the shift checklist, sent after "Iniciar turno" or "Cerrar turno". */
+export type ChecklistFotoBody = { localId: string; at: string; moment: Schemas['ShiftMoment']; itemId: number };
 
 export type FallaBody = { localId: string; at: string; description: string; severity: Schemas['FailureSeverity'] };
 
@@ -53,6 +57,7 @@ export const ACTION_NAME: Record<Action['kind'], string> = {
   'comida-iniciar': 'Salir a comer',
   'comida-terminar': 'Regresé de comer',
   'turno-foto': 'Foto del tablero',
+  'turno-checklist-foto': 'Foto del checklist',
 };
 
 /** An action that waits for signal ("queued") or that the API already answered. */
@@ -159,7 +164,7 @@ export function savedRuta(fecha: string | null): { ruta: Ruta; savedAt: string }
  */
 export async function submit(action: Action): Promise<Submitted> {
   let fileUri: string | null = null;
-  if ((action.kind === 'foto' || action.kind === 'falla' || action.kind === 'turno-foto') && action.fileUri) {
+  if ((action.kind === 'foto' || action.kind === 'falla' || action.kind === 'turno-foto' || action.kind === 'turno-checklist-foto') && action.fileUri) {
     // The camera's copy may be cleaned by the system; the pending photo is kept in the app's documents.
     const dir = new Directory(Paths.document, 'pendientes');
     if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
@@ -310,6 +315,15 @@ async function send(row: Row): Promise<Ruta | null> {
       form.append('File', { uri: row.file_uri, name: 'tablero.jpg', type: 'image/jpeg' } as unknown as Blob);
       return choferApi.fotoTablero(form, signal);
     }
+    case 'turno-checklist-foto': {
+      const form = new FormData();
+      form.append('Moment', body.moment);
+      form.append('ItemId', String(body.itemId));
+      form.append('LocalId', body.localId);
+      form.append('At', body.at);
+      form.append('File', { uri: row.file_uri, name: 'checklist.jpg', type: 'image/jpeg' } as unknown as Blob);
+      return choferApi.fotoChecklist(form, signal);
+    }
   }
 }
 
@@ -327,6 +341,8 @@ export function apply(ruta: Ruta, kind: Action['kind'], paradaId: number, body: 
   if (kind === 'turno-iniciar' || kind === 'turno-cerrar' || kind === 'falla' || kind === 'comida-iniciar' || kind === 'comida-terminar' || kind === 'turno-foto') {
     return applyShift(ruta, kind, body, at);
   }
+  // A checklist photo does not change the screen until the API answers.
+  if (kind === 'turno-checklist-foto') return ruta;
   if (!ruta.paradas.some((p) => p.id === paradaId)) return ruta;
   // Leaving for a parada ends a lunch the chofer did not mark as over (as the API does).
   if (kind === 'en-camino' && ruta.shift?.lunchStartedAt && !ruta.shift.lunchEndedAt) {
@@ -364,14 +380,18 @@ function applyShift(
   if (!shift || !ruta.isToday) return ruta;
   if (kind === 'turno-iniciar') {
     const b = body as Schemas['StartShiftRequest'];
-    return { ...ruta, message: null, shift: { ...shift, startedAt: at, startKm: b.km } };
+    return { ...ruta, message: null, shift: { ...shift, startedAt: at, startKm: b.km, startChecklist: sentChecklist(shift, b.checklist) } };
   }
   if (kind === 'turno-cerrar') {
     const b = body as Schemas['EndShiftRequest'];
     const declared = b.declared.map((d) => ({ method: d.method, amount: d.amount, count: 0 }));
     // Closing the shift ends a lunch not marked as over.
     const lunchEndedAt = shift.lunchStartedAt && !shift.lunchEndedAt ? at : shift.lunchEndedAt;
-    return { ...ruta, message: null, shift: { ...shift, endedAt: at, endKm: b.km, declared, lunchEndedAt } };
+    return {
+      ...ruta,
+      message: null,
+      shift: { ...shift, endedAt: at, endKm: b.km, declared, lunchEndedAt, endChecklist: sentChecklist(shift, b.checklist) },
+    };
   }
   // The estimated times move when the API answers; meanwhile the card shows the lunch.
   if (kind === 'comida-iniciar') return { ...ruta, message: null, shift: { ...shift, lunchStartedAt: at } };
@@ -382,4 +402,20 @@ function applyShift(
   }
   // A falla does not change what the screen shows until the API answers.
   return ruta;
+}
+
+/** The checklist as the API will keep it once the shift action arrives: the photos still on their way. */
+function sentChecklist(shift: NonNullable<Ruta['shift']>, answers: Schemas['ChecklistAnswerRequest'][] | null | undefined): Schemas['ChecklistAnswerDto'][] {
+  return (answers ?? []).map((a) => {
+    const item = shift.checklistItems.find((i) => i.id === a.itemId);
+    return {
+      itemId: a.itemId,
+      itemName: item?.name ?? '',
+      result: a.result,
+      comment: a.comment ?? null,
+      requiresPhoto: item?.requiresPhoto ?? true,
+      photoId: null,
+      photoAt: null,
+    };
+  });
 }

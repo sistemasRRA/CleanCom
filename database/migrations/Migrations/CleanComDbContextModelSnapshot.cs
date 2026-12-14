@@ -18,7 +18,7 @@ namespace CleanCom.Migrations.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -3654,6 +3654,233 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("promociones", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Routing.ChecklistItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<bool>("AtEnd")
+                        .HasColumnType("bit")
+                        .HasColumnName("at_end");
+
+                    b.Property<bool>("AtStart")
+                        .HasColumnType("bit")
+                        .HasColumnName("at_start");
+
+                    b.Property<string>("Camera")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("camera");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Hint")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("hint");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("RequiresPhoto")
+                        .HasColumnType("bit")
+                        .HasColumnName("requires_photo");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_checklist_items");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_checklist_items_name")
+                        .HasFilter("[active] = 1");
+
+                    b.ToTable("checklist_items", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Que se lea el kilometraje",
+                            Name = "Tablero: kilometraje",
+                            RequiresPhoto = true,
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Tablero: nivel de gasolina",
+                            RequiresPhoto = true,
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Luces de aviso encendidas",
+                            Name = "Testigos del tablero",
+                            RequiresPhoto = true,
+                            SortOrder = 30
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Asientos, palanca y limpieza",
+                            Name = "Estado de la cabina",
+                            RequiresPhoto = true,
+                            SortOrder = 40
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Vacía",
+                            Name = "Estado de la caja",
+                            RequiresPhoto = true,
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Con las placas visibles",
+                            Name = "Frente del vehículo",
+                            RequiresPhoto = true,
+                            SortOrder = 60
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Costado derecho",
+                            RequiresPhoto = true,
+                            SortOrder = 70
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Costado izquierdo",
+                            RequiresPhoto = true,
+                            SortOrder = 80
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Con la placa visible",
+                            Name = "Trasero del vehículo",
+                            RequiresPhoto = true,
+                            SortOrder = 90
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Estado de las llantas",
+                            RequiresPhoto = true,
+                            SortOrder = 100
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Trasera",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Golpes, rayones o fallas nuevas",
+                            Name = "Reporte de desperfectos",
+                            RequiresPhoto = true,
+                            SortOrder = 110
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Active = true,
+                            AtEnd = true,
+                            AtStart = true,
+                            Camera = "Frontal",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Hint = "Uniforme visible y presentable",
+                            Name = "Selfie con uniforme",
+                            RequiresPhoto = true,
+                            SortOrder = 120
+                        });
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Routing.ChoferLocation", b =>
                 {
                     b.Property<int>("Id")
@@ -4578,6 +4805,164 @@ namespace CleanCom.Migrations.Migrations
                         .HasDatabaseName("ix_ruta_dias_ruta_id_date");
 
                     b.ToTable("ruta_dias", (string)null);
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.ShiftChecklistAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("detail");
+
+                    b.Property<string>("EmailDetail")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("email_detail");
+
+                    b.Property<bool>("EmailSent")
+                        .HasColumnType("bit")
+                        .HasColumnName("email_sent");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Moment")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("moment");
+
+                    b.Property<string>("Recipients")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("recipients");
+
+                    b.Property<int>("RutaDiaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_dia_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shift_checklist_alerts");
+
+                    b.HasIndex("RutaDiaId", "Moment")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shift_checklist_alerts_ruta_dia_id_moment");
+
+                    b.ToTable("shift_checklist_alerts", (string)null);
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.ShiftChecklistAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChecklistItemId")
+                        .HasColumnType("int")
+                        .HasColumnName("checklist_item_id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("item_name");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Moment")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("moment");
+
+                    b.Property<DateTimeOffset?>("PhotoAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("photo_at");
+
+                    b.Property<string>("PhotoContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("photo_content_type");
+
+                    b.Property<string>("PhotoLocalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("photo_local_id");
+
+                    b.Property<string>("PhotoPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("photo_path");
+
+                    b.Property<bool>("RequiresPhoto")
+                        .HasColumnType("bit")
+                        .HasColumnName("requires_photo");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("result");
+
+                    b.Property<int>("RutaDiaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_dia_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shift_checklist_answers");
+
+                    b.HasIndex("ChecklistItemId")
+                        .HasDatabaseName("ix_shift_checklist_answers_checklist_item_id");
+
+                    b.HasIndex("RutaDiaId", "Moment", "ChecklistItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shift_checklist_answers_ruta_dia_id_moment_checklist_item_id");
+
+                    b.ToTable("shift_checklist_answers", (string)null);
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Routing.TravelLeg", b =>
@@ -5639,6 +6024,33 @@ namespace CleanCom.Migrations.Migrations
                     b.Navigation("Ruta");
 
                     b.Navigation("Unidad");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.ShiftChecklistAlert", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Routing.RutaDia", null)
+                        .WithMany()
+                        .HasForeignKey("RutaDiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_checklist_alerts_ruta_dias_ruta_dia_id");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.ShiftChecklistAnswer", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Routing.ChecklistItem", null)
+                        .WithMany()
+                        .HasForeignKey("ChecklistItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_checklist_answers_checklist_items_checklist_item_id");
+
+                    b.HasOne("CleanCom.Domain.Routing.RutaDia", null)
+                        .WithMany()
+                        .HasForeignKey("RutaDiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_checklist_answers_ruta_dias_ruta_dia_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Routing.Viaje", b =>

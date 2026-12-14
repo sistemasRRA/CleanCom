@@ -11,6 +11,9 @@ export const unidadesApi = {
   list: (query: Query<'/unidades', 'get'>) => unwrap(api.GET('/unidades', { params: { query } })),
   /** POST /unidades */
   create: (body: Body<'/unidades', 'post'>) => unwrap(api.POST('/unidades', { body })),
+  /** GET /unidades/{id}/checklists */
+  checklists: (id: number, query: Query<'/unidades/{id}/checklists', 'get'>) =>
+    unwrap(api.GET('/unidades/{id}/checklists', { params: { path: { id }, query } })),
   /** GET /unidades/{id} */
   get: (id: number) => unwrap(api.GET('/unidades/{id}', { params: { path: { id } } })),
   /** PUT /unidades/{id} */

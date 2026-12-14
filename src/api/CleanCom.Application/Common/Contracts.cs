@@ -63,6 +63,9 @@ public interface ICleanComDbContext
     DbSet<KpiGoal> KpiGoals { get; }
     DbSet<KpiValue> KpiValues { get; }
     DbSet<TravelLeg> TravelLegs { get; }
+    DbSet<ChecklistItem> ChecklistItems { get; }
+    DbSet<ShiftChecklistAnswer> ShiftChecklistAnswers { get; }
+    DbSet<ShiftChecklistAlert> ShiftChecklistAlerts { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
@@ -175,4 +178,22 @@ public class UnauthorizedException(string message) : Exception(message);
 public interface IAccessCodeSender
 {
     Task SendAsync(string phone, string code, int minutes, CancellationToken ct);
+}
+
+/// <summary>An email of the system (docs/04-integraciones.md, Correo): plain text, to one or more addresses.</summary>
+public record EmailMessage(IReadOnlyList<string> To, string Subject, string Body);
+
+/// <param name="Sent">It went out; false in test mode or when the mail server refused it.</param>
+/// <param name="Detail">Why it did not go out, in Spanish; null when sent.</param>
+public record EmailSendResult(bool Sent, string? Detail);
+
+/// <summary>
+/// Sends the system's emails. SMTP when the server is configured (Email:Smtp); otherwise a test sender that only
+/// records them. Never throws for a failure of the mail server: it answers with the reason.
+/// </summary>
+public interface IEmailSender
+{
+    bool TestMode { get; }
+
+    Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct);
 }

@@ -25,7 +25,7 @@ public class ChoferShiftTests(ApiFactory api)
         // The unidad is always the office's: without it the shift does not start.
         var shift = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("shift");
         Assert.Equal(JsonValueKind.Null, shift.GetProperty("unidad").ValueKind);
-        var missing = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { km = 45_210 });
+        var missing = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 45_210 });
         Assert.Contains("Oficina no te ha asignado unidad", (await missing.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
         var paradaId = await AssignAndAddParadaAsync(rutaId, unidadId);
         shift = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("shift");
@@ -36,37 +36,37 @@ public class ChoferShiftTests(ApiFactory api)
         Assert.Contains("Inicia tu turno", (await early.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
 
         // Lower than the unidad is rejected; one digit more asks to confirm.
-        var lower = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { km = 45_150 });
+        var lower = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 45_150 });
         Assert.Contains("45,200 km", (await lower.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
-        var typo = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { km = 452_100 });
+        var typo = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 452_100 });
         await typo.ReadProblemAsync(HttpStatusCode.Conflict);
 
-        var started = await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 45_210, localId = "turno-inicio-1" });
+        var started = await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 45_210, localId = "turno-inicio-1" });
         shift = started.GetProperty("shift");
         Assert.Equal(45_210, shift.GetProperty("startKm").GetInt32());
         Assert.Equal($"Turno iniciado con la unidad {plate}.", started.GetProperty("message").GetString());
         // A resend after losing signal is answered without an error; starting again is not.
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 45_210, localId = "turno-inicio-1" });
-        var again = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { km = 45_220, localId = "turno-inicio-2" });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 45_210, localId = "turno-inicio-1" });
+        var again = await chofer.PostJsonAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 45_220, localId = "turno-inicio-2" });
         Assert.Contains("Ya iniciaste tu turno", (await again.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
         Assert.Equal(45_210, (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("card").GetProperty("km").GetInt32());
         await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/en-camino", new { lat = (double?)null, lng = (double?)null });
 
         var declared = new[] { new { method = "Efectivo", amount = 350m }, new { method = "Tarjeta", amount = 0m } };
-        var below = await chofer.PostJsonAsync("/chofer/turno/cerrar", new { km = 45_200, declared });
+        var below = await chofer.PostJsonAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_200, declared });
         await below.ReadProblemAsync(HttpStatusCode.BadRequest);
         // A long shift and the parada still open are asked together.
-        var longShift = await chofer.PostJsonAsync("/chofer/turno/cerrar", new { km = 45_700, declared });
+        var longShift = await chofer.PostJsonAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_700, declared });
         var question = (await longShift.ReadProblemAsync(HttpStatusCode.Conflict)).GetProperty("detail").GetString();
         Assert.Contains("Recorriste 490 km", question);
         Assert.Contains("Te queda 1 parada sin cerrar", question);
 
-        var ended = await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 45_700, declared, notes = "Faltan $20 de cambio", confirm = true, localId = "turno-fin-1" });
+        var ended = await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_700, declared, notes = "Faltan $20 de cambio", confirm = true, localId = "turno-fin-1" });
         shift = ended.GetProperty("shift");
         Assert.Equal(45_700, shift.GetProperty("endKm").GetInt32());
         var efectivo = shift.GetProperty("declared").EnumerateArray().Single(d => d.GetProperty("method").GetString() == "Efectivo");
         Assert.Equal(350m, efectivo.GetProperty("amount").GetDecimal());
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { km = 45_700, declared, confirm = true, localId = "turno-fin-1" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_700, declared, confirm = true, localId = "turno-fin-1" });
         Assert.Equal(45_700, (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("card").GetProperty("km").GetInt32());
     }
 
@@ -81,7 +81,7 @@ public class ChoferShiftTests(ApiFactory api)
         await early.ReadProblemAsync(HttpStatusCode.BadRequest);
 
         await AssignAndAddParadaAsync(rutaId, unidadId);
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 10_050 });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 10_050 });
         var reported = await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
         Assert.Contains("Falla reportada", reported.GetProperty("message").GetString());
         await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
@@ -111,7 +111,7 @@ public class ChoferShiftTests(ApiFactory api)
         // Lunch needs the shift.
         var early = await chofer.PostJsonAsync("/chofer/comida/iniciar", new { localId = "comida-0" });
         Assert.Contains("Inicia tu turno", (await early.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 20_010 });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 20_010 });
 
         // The optional photo of the dashboard, once even if the app sends it again.
         var photo = await (await chofer.PostAsync("/chofer/turno/foto", PhotoForm("Inicio", "foto-inicio-1"))).ReadOkAsync();

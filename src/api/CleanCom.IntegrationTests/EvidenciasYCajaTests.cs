@@ -22,7 +22,7 @@ public class EvidenciasYCajaTests(ApiFactory api)
     {
         var admin = await api.AdminAsync();
         var (chofer, rutaId, today) = await DayAsync("CAJA", "chofer.caja", "NY9003B");
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 20_000 });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 20_000 });
         await chofer.PostOkAsync("/chofer/turno/cerrar", new
         {
             km = 20_080,
@@ -90,7 +90,7 @@ public class EvidenciasYCajaTests(ApiFactory api)
     {
         var admin = await api.AdminAsync();
         var (chofer, _, today) = await DayAsync("CAJB", "chofer.cajb", "NY9004B");
-        await chofer.PostOkAsync("/chofer/turno/iniciar", new { km = 20_000 });
+        await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 20_000 });
         var rutaDiaId = (await CorteAsync(admin, today, "CAJB")).GetProperty("rutaDiaId").GetInt32();
         var declared = new[] { new { method = "Efectivo", amount = 350m } };
 

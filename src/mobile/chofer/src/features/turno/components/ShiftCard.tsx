@@ -57,7 +57,7 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
   if (!shift.startedAt) {
     title = 'Inicio de turno';
     detail = unidad
-      ? `Unidad ${unidad.plate} · ${unidad.name}. Inicia tu turno con el kilometraje del tablero antes de salir a tus paradas.`
+      ? `Unidad ${unidad.plate} · ${unidad.name}. Antes de salir a tus paradas haz el checklist de la unidad con sus fotos y anota el kilometraje.`
       : 'Oficina no te ha asignado unidad hoy. Pide a Logística que te la asigne en Rutas para iniciar tu turno.';
     action = (
       <Button
@@ -124,7 +124,7 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
       </View>
       {unidad && unidad.issues.length > 0 && !shift.endedAt && <Alert tone="warning">{unidad.issues.join(' ')}</Alert>}
 
-      {open === 'iniciar' && unidad && <IniciarTurno unidad={unidad} onClose={() => setOpen(null)} onDone={done('Turno iniciado')} />}
+      {open === 'iniciar' && unidad && <IniciarTurno unidad={unidad} items={shift.checklistItems} onClose={() => setOpen(null)} onDone={done('Turno iniciado')} />}
       {open === 'cerrar' && <CerrarTurno shift={shift} onClose={() => setOpen(null)} onDone={done('Turno cerrado')} />}
       {open === 'falla' && unidad && <ReportarFalla unidad={unidad} onClose={() => setOpen(null)} onDone={done('Falla reportada')} />}
     </Card>

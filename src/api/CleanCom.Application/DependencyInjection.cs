@@ -70,6 +70,9 @@ public static class DependencyInjection
         services.AddScoped<KpiCalculator>();
         services.AddScoped<KpiService>();
         services.AddScoped<KpiGoalService>();
+        services.AddScoped<Checklist.ChecklistItemService>();
+        services.AddScoped<Checklist.ShiftChecklistService>();
+        services.AddScoped<Checklist.ShiftChecklistMonitor>();
         return services;
     }
 }

@@ -21,6 +21,7 @@ const NonWorkingDays = screen(operacion, 'NonWorkingDays');
 const CoveragePage = screen(operacion, 'CoveragePage');
 const PostalCodes = screen(operacion, 'PostalCodes');
 const OtherCatalogs = screen(operacion, 'OtherCatalogs');
+const ChecklistChofer = screen(operacion, 'ChecklistChofer');
 const usuarios = () => import('../features/usuarios');
 const Users = screen(usuarios, 'Users');
 const UserList = screen(usuarios, 'UserList');
@@ -81,6 +82,7 @@ export function App() {
             <Route path="cobertura" element={<CoveragePage />} />
             <Route path="codigos-postales" element={<PostalCodes />} />
             <Route path="catalogos" element={<OtherCatalogs />} />
+            <Route path="checklist-chofer" element={<ChecklistChofer />} />
           </Route>
         )}
 

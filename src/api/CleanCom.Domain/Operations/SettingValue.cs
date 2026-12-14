@@ -33,6 +33,7 @@ public static class SettingValue
             SettingValueType.Time => AsTime(text).ToString(TimeFormat, Invariant),
             SettingValueType.TimeRange => FormatRange(AsTimeRange(text)),
             SettingValueType.Coordinate => FormatCoordinate(AsCoordinate(text)),
+            SettingValueType.EmailList => string.Join(", ", AsEmailList(text)),
             _ => throw new DomainException($"Tipo de valor no soportado: {type}."),
         };
     }
@@ -99,6 +100,22 @@ public static class SettingValue
             throw new DomainException($"\"{value}\" no es una coordenada válida (latitud,longitud).");
         }
         return (lat, lng);
+    }
+
+    /// <summary>Addresses separated by commas, semicolons or spaces; at least one, each a valid email.</summary>
+    public static IReadOnlyList<string> AsEmailList(string value)
+    {
+        var emails = Routing.ChecklistRules.Recipients(value);
+        var invalid = emails.Where(e => !Routing.ChecklistRules.IsEmail(e)).ToList();
+        if (invalid.Count > 0)
+        {
+            throw new DomainException($"\"{invalid[0]}\" no es un correo válido.");
+        }
+        if (emails.Count == 0)
+        {
+            throw new DomainException("Escribe al menos un correo.");
+        }
+        return emails.Select(e => e.ToLowerInvariant()).ToList();
     }
 
     private static string FormatRange(TimeRange r) =>

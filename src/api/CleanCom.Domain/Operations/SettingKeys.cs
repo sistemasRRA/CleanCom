@@ -56,4 +56,6 @@ public static class SettingKeys
     public const string PromocionesSelloCap = "Promociones.TopeSello";
     public const string UnidadMaxKmPerShift = "Unidad.KmMaximoPorTurno";
     public const string AppInvitadoInvitation = "AppInvitado.MensajeInvitacion";
+    public const string ChecklistToleranceMinutes = "Checklist.ToleranciaMinutos";
+    public const string ChecklistAlertEmails = "Checklist.CorreosAviso";
 }

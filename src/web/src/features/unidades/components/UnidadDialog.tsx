@@ -14,6 +14,7 @@ import { UnidadForm } from './UnidadForm';
 import { EventForm } from './EventForm';
 import { DocumentForm } from './DocumentForm';
 import { PaymentForm } from './PaymentForm';
+import { UnidadChecklists } from './UnidadChecklists';
 import { unidadesApi } from '../services/unidadesApi';
 
 type Action = 'edit' | 'event' | 'document' | 'photo' | { payment: Schemas['RecurringPaymentDto'] | null } | null;
@@ -21,7 +22,7 @@ type Action = 'edit' | 'event' | 'document' | 'photo' | { payment: Schemas['Recu
 export function UnidadDialog({ id, canEdit, onClose }: { id: number; canEdit: boolean; onClose: () => void }) {
   const detail = useQuery({ queryKey: detailKey(id), queryFn: () => unidadesApi.get(id) });
   const [action, setAction] = useState<Action>(null);
-  const [tab, setTab] = useState<'bitacora' | 'documentos' | 'pagos'>('bitacora');
+  const [tab, setTab] = useState<'bitacora' | 'documentos' | 'pagos' | 'checklists'>('bitacora');
   const resolve = useAction((eventoId: number) => unidadesApi.resolveEvento(id, eventoId), [listKey, detailKey(id)], 'Falla marcada como resuelta.');
   const ask = useConfirm();
   const removeDocument = useAction(
@@ -76,7 +77,7 @@ export function UnidadDialog({ id, canEdit, onClose }: { id: number; canEdit: bo
               {d.notes && <p className="muted">{d.notes}</p>}
 
               <div className="tabs" role="tablist">
-                {(['bitacora', 'documentos', 'pagos'] as const).map((t) => (
+                {(['bitacora', 'documentos', 'pagos', 'checklists'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -89,7 +90,9 @@ export function UnidadDialog({ id, canEdit, onClose }: { id: number; canEdit: bo
                       ? `Bitácora (${d.events.length})`
                       : t === 'documentos'
                         ? `Documentos (${d.documents.length})`
-                        : `Pagos recurrentes (${d.payments.length})`}
+                        : t === 'pagos'
+                          ? `Pagos recurrentes (${d.payments.length})`
+                          : 'Checklists de turno'}
                   </button>
                 ))}
               </div>
@@ -175,6 +178,8 @@ export function UnidadDialog({ id, canEdit, onClose }: { id: number; canEdit: bo
                     ))}
                   </ul>
                 ))}
+
+              {tab === 'checklists' && <UnidadChecklists id={id} />}
 
               {tab === 'pagos' &&
                 (d.payments.length === 0 ? (

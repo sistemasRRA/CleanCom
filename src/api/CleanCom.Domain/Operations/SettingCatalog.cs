@@ -66,6 +66,8 @@ public static class SettingCatalog
         new(RutaLateWeight, T.Decimal, "10", "Al optimizar una ruta, cuántos minutos de manejo vale cada minuto que se llegaría tarde a una parada. Solo con el optimizador propio"),
         new(RutaSlackWeight, T.Decimal, "0.2", "Al optimizar una ruta, cuánto pesa cada minuto que le sobra a una parada antes de que cierre su horario: entre más alto, antes va la que cierra primero, aunque quede más lejos. Solo con el optimizador propio"),
         new(RutaTrafficFactor, T.Decimal, "1", "Multiplica los minutos de los motores de rutas que calculan con calles libres (GraphHopper): 1.5 significa que el tráfico alarga 50% los traslados. Se calibra con las llegadas reales"),
+        new(ChecklistToleranceMinutes, T.Integer, "20", "Minutos después de la salida de la base (o del regreso de la ruta) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, si falta algo, se manda el correo de aviso"),
+        new(ChecklistAlertEmails, T.EmailList, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx", "Correos que reciben el aviso cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos. Separados por coma"),
     ];
 
     /// <summary>

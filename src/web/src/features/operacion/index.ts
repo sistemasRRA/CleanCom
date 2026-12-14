@@ -1,5 +1,6 @@
 import './operacion.css';
 // Public API of the operacion feature: other features and the app import only from here.
+export { ChecklistChofer } from './pages/ChecklistChofer';
 export { CoveragePage } from './pages/Coverage';
 export { Lugares } from './pages/Lugares';
 export { NonWorkingDays } from './pages/NonWorkingDays';

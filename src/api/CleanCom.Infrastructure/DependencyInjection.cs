@@ -95,6 +95,17 @@ public static class DependencyInjection
         {
             services.AddSingleton<IAccessCodeSender, Messaging.UnavailableAccessCodeSender>();
         }
+        // Email: SMTP once the mail server is configured (Email:Smtp:Host and From); until then only logged.
+        var smtp = configuration.GetSection("Email:Smtp");
+        services.Configure<Messaging.SmtpOptions>(smtp);
+        if (!string.IsNullOrWhiteSpace(smtp["Host"]) && !string.IsNullOrWhiteSpace(smtp["From"]))
+        {
+            services.AddSingleton<IEmailSender, Messaging.SmtpEmailSender>();
+        }
+        else
+        {
+            services.AddSingleton<IEmailSender, Messaging.TestEmailSender>();
+        }
         // Avisos: test senders until Meta (WhatsApp) and the app's EAS project (push) exist (docs/04-integraciones.md).
         services.AddSingleton<CleanCom.Application.Avisos.IAvisoSender, Messaging.TestWhatsAppSender>();
         services.AddSingleton<CleanCom.Application.Avisos.IAvisoSender, Messaging.TestPushSender>();

@@ -16,6 +16,7 @@ const TYPE_HINTS: Record<Setting['type'], string> = {
   Time: 'Hora en formato 24 h, por ejemplo 13:00.',
   TimeRange: 'Dos horas separadas por guion, por ejemplo 09:00-13:00.',
   Coordinate: 'Latitud y longitud separadas por coma, por ejemplo 19.4326,-99.1332.',
+  EmailList: 'Correos separados por coma, por ejemplo hola@cleancom.mx, administracion@7clean.mx.',
 };
 
 export function ChangeValue({ setting, onClose }: { setting: Setting; onClose: () => void }) {
