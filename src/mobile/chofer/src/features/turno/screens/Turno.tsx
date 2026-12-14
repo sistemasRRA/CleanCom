@@ -8,6 +8,7 @@ import { MapaRuta, RutaDelDia } from '../../ruta';
 import { Panel } from '../components/Panel';
 import { HeaderButton } from '../components/HeaderButton';
 import { ShiftCard } from '../components/ShiftCard';
+import { SucursalCard } from '../components/Sucursal';
 import { TrackingNotice } from '../components/TrackingNotice';
 import { Segmented } from '../components/Segmented';
 
@@ -47,6 +48,7 @@ export function Turno() {
   const top = (
     <>
       <ShiftCard ruta={ruta} />
+      <SucursalCard ruta={ruta} />
       <TrackingNotice state={tracking} />
     </>
   );

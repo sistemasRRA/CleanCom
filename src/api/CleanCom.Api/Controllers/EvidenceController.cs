@@ -12,7 +12,7 @@ namespace CleanCom.Api.Controllers;
 /// <summary>Evidencias y caja (docs/pantallas/oficina/evidencias-y-caja.md) and the files of the evidence.</summary>
 [ApiController]
 [Tags("Evidencias y caja")]
-public class EvidenceController(EvidenceService files, EvidenciasService visits, CorteCajaService cortes) : ControllerBase
+public class EvidenceController(EvidenceService files, SucursalQueries sucursal, EvidenciasService visits, CorteCajaService cortes) : ControllerBase
 {
     /// <summary>The photo or signature of a visit.</summary>
     [HttpGet("evidencias/{id:int}/archivo")]
@@ -21,6 +21,19 @@ public class EvidenceController(EvidenceService files, EvidenciasService visits,
     public async Task<IActionResult> File(int id, CancellationToken ct)
     {
         var (content, type) = await files.OpenAsync(id, ct);
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'";
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(content, type);
+    }
+
+    /// <summary>A photo of how the chofer handed over a pedido at a sucursal (ficha del pedido).</summary>
+    [HttpGet("sucursal/fotos/{id:int}")]
+    [Authorize(Policies.SeesEvidencias)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> HandOffPhoto(int id, CancellationToken ct)
+    {
+        var (content, type) = await sucursal.OpenPhotoAsync(id, ct);
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'";
         Response.Headers.CacheControl = "private, max-age=86400";

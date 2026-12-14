@@ -1769,6 +1769,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chofer/sucursal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SucursalHandoffRequest"];
+                    "text/json": components["schemas"]["SucursalHandoffRequest"];
+                    "application/*+json": components["schemas"]["SucursalHandoffRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChoferRutaDto"];
+                        "application/json": components["schemas"]["ChoferRutaDto"];
+                        "text/json": components["schemas"]["ChoferRutaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chofer/sucursal/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        /** Format: int32 */
+                        PedidoId?: number;
+                        Kind?: components["schemas"]["HandoffKind"];
+                        File?: components["schemas"]["IFormFile"];
+                        LocalId?: string;
+                        /** Format: double */
+                        Lat?: number;
+                        /** Format: double */
+                        Lng?: number;
+                        /** Format: date-time */
+                        TakenAt?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SucursalPhotoDto"];
+                        "application/json": components["schemas"]["SucursalPhotoDto"];
+                        "text/json": components["schemas"]["SucursalPhotoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gerencia/clientes": {
         parameters: {
             query?: never;
@@ -2560,6 +2656,45 @@ export interface paths {
         trace?: never;
     };
     "/evidencias/{id}/archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FileStreamResult"];
+                        "application/json": components["schemas"]["FileStreamResult"];
+                        "text/json": components["schemas"]["FileStreamResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sucursal/fotos/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -8284,6 +8419,33 @@ export interface components {
             condition: null | string;
             used: boolean;
         };
+        ChoferHandoffDoneDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            pedidoId: number;
+            invitadoName: string;
+            kind: components["schemas"]["HandoffKind"];
+            lugarName: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            photos: number;
+        };
+        ChoferHandoffPedidoDto: {
+            /** Format: int32 */
+            pedidoId: number;
+            invitadoName: string;
+            address: null | string;
+            /** Format: int32 */
+            garmentsApprox: null | number;
+            lineasServicio: string[];
+            detail: null | string;
+            /** Format: int32 */
+            photos: number;
+            /** @default false */
+            mustLeave: boolean;
+        };
         ChoferLocationRequest: {
             /** Format: double */
             lat: null | number;
@@ -8295,6 +8457,12 @@ export interface components {
         };
         ChoferLocationsRequest: {
             readings: components["schemas"]["LocationReadingRequest"][];
+        };
+        ChoferLugarDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            type: components["schemas"]["LugarType"];
         };
         ChoferParadaDto: {
             /** Format: int32 */
@@ -8380,6 +8548,7 @@ export interface components {
             photoRequired: boolean;
             message?: null | string;
             shift?: null | components["schemas"]["ChoferShiftDto"];
+            sucursal?: null | components["schemas"]["ChoferSucursalDto"];
         };
         ChoferRutaInfoDto: {
             /** Format: int32 */
@@ -8413,6 +8582,13 @@ export interface components {
             checklistItems: components["schemas"]["ChecklistItemDto"][];
             startChecklist: components["schemas"]["ChecklistAnswerDto"][];
             endChecklist: components["schemas"]["ChecklistAnswerDto"][];
+        };
+        ChoferSucursalDto: {
+            photoRequired: boolean;
+            lugares: components["schemas"]["ChoferLugarDto"][];
+            entregar: components["schemas"]["ChoferHandoffPedidoDto"][];
+            recibir: components["schemas"]["ChoferHandoffPedidoDto"][];
+            hechas: components["schemas"]["ChoferHandoffDoneDto"][];
         };
         ChoferUnidadDto: {
             /** Format: int32 */
@@ -8918,6 +9094,8 @@ export interface components {
             beneficio: components["schemas"]["BeneficioDto"];
             warning: null | string;
         };
+        /** @enum {unknown} */
+        HandoffKind: "EntregaEnSucursal" | "RecibeDeSucursal";
         HistoriaItemDto: {
             /** Format: date-time */
             at: string;
@@ -9718,6 +9896,7 @@ export interface components {
             paradas: components["schemas"]["PedidoParadaDto"][];
             beneficios: components["schemas"]["BeneficioDto"][];
             avisos: components["schemas"]["AvisoDto"][];
+            sucursal?: null | components["schemas"]["PedidoHandoffDto"][];
         };
         PedidoDto: {
             /** Format: int32 */
@@ -9765,12 +9944,26 @@ export interface components {
             text: string;
         };
         /** @enum {unknown} */
-        PedidoEventoKind: "Etapa" | "EntregaProgramada" | "NoEntregado" | "Comentario" | "Ticket" | "AtrasoPlanta" | "NoRecolectado" | "RecoleccionProgramada";
+        PedidoEventoKind: "Etapa" | "EntregaProgramada" | "NoEntregado" | "Comentario" | "Ticket" | "AtrasoPlanta" | "NoRecolectado" | "RecoleccionProgramada" | "Sucursal";
         PedidoEvidenceDto: {
             /** Format: int32 */
             pedidoId: number;
             invitado: string;
             visits: components["schemas"]["PedidoVisitaEvidenceDto"][];
+        };
+        PedidoHandoffDto: {
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["HandoffKind"];
+            /** Format: date-time */
+            at: string;
+            label: string;
+            lugarName: string;
+            rutaCode: string;
+            notes: null | string;
+            /** Format: int32 */
+            distanceMeters: null | number;
+            photos: number[];
         };
         /** @enum {unknown} */
         PedidoOrigin: "Oficina" | "App";
@@ -10666,6 +10859,30 @@ export interface components {
             length?: number;
             value?: null | string;
             hasValue?: boolean;
+        };
+        SucursalHandoffRequest: {
+            /** Format: int32 */
+            pedidoId: number;
+            kind: components["schemas"]["HandoffKind"];
+            /** Format: int32 */
+            lugarId: number;
+            notes?: null | string;
+            localId?: null | string;
+            /** Format: date-time */
+            at?: null | string;
+            /** Format: double */
+            lat?: null | number;
+            /** Format: double */
+            lng?: null | number;
+        };
+        SucursalPhotoDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            pedidoId: number;
+            kind: components["schemas"]["HandoffKind"];
+            /** Format: date-time */
+            takenAt: string;
         };
         TicketDto: {
             /** Format: int32 */

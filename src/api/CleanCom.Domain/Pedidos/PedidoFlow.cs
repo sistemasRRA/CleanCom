@@ -21,6 +21,8 @@ public enum PedidoEventoKind
     NoRecolectado,
     /// <summary>New recolección date after a recolección not done.</summary>
     RecoleccionProgramada,
+    /// <summary>The chofer left the pedido at a sucursal or took it from one (the note says which and who).</summary>
+    Sucursal,
 }
 
 /// <summary>

@@ -90,6 +90,7 @@
 - [ ] Checklist del turno: el aviso de inicio se mide contra `Ruta.SalidaBase` (9:00, una sola hora para todas las rutas) y el de cierre contra `Ruta.RegresoMaximo` de cada ruta. Confirmar si alguna ruta sale a otra hora (por ejemplo una que empieza en la tarde) y necesita su propia hora de salida.
 - [ ] Checklist del turno: en algunos Android la app de cámara ignora la petición de abrir la cámara frontal para la selfie; el chofer la cambia con el botón de la cámara. Probarlo en las tabletas reales.
 - [ ] Checklist del turno: 12 fotos al iniciar y 12 al cerrar son unas 24 fotos por ruta al día (unos 5 MB por ruta con la compresión del teléfono), en el disco del servidor. Confirmar cuánto tiempo se guardan.
+- [ ] Entregas en sucursal: ¿la sucursal debe confirmar lo que recibe (por ejemplo Planta en la web), además de las fotos del chofer? Hoy bastan las fotos.
 - [ ] Corte de caja: mientras no se conecta el POS, oficina captura su monto a mano al cerrar. Con el POS conectado se llenará solo.
 - [ ] Evidencias y caja: "Exportar a Excel" baja hasta 20,000 visitas por archivo (aprox. 4 meses de operación con 2 rutas). Para periodos más largos se exporta por partes.
 

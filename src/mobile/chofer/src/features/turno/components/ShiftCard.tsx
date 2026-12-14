@@ -41,6 +41,19 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
     RNAlert.alert(title, queued ? 'Sin señal: quedó guardado en el teléfono y se envía solo al volver la señal.' : (next?.message ?? title));
   };
 
+  /** What was collected today is left at a sucursal before closing (the API checks it too). */
+  function closeShift() {
+    const pending = ruta?.sucursal?.entregar.filter((p) => p.mustLeave) ?? [];
+    if (pending.length > 0) {
+      RNAlert.alert(
+        'Antes de cerrar tu turno',
+        `Registra en Sucursal que dejaste lo que recolectaste: ${pending.map((p) => `pedido ${p.pedidoId} (${p.invitadoName})`).join(', ')}.`,
+      );
+      return;
+    }
+    setOpen('cerrar');
+  }
+
   const unidad = shift.unidad;
   const falla = unidad && !shift.endedAt && (
     <Button
@@ -97,7 +110,7 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
             />
           )
         )}
-        <Button title="Cerrar turno" variant="danger" icon={<Ionicons name="stop-circle" size={18} color="#fff" />} onPress={() => setOpen('cerrar')} />
+        <Button title="Cerrar turno" variant="danger" icon={<Ionicons name="stop-circle" size={18} color="#fff" />} onPress={closeShift} />
       </>
     );
   } else {

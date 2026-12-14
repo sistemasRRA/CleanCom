@@ -27,7 +27,8 @@ public class ChoferShiftService(
     IValidator<EndShiftRequest> endValidator,
     IValidator<ReportFailureRequest> failureValidator,
     Avisos.AvisoService avisos,
-    Checklist.ShiftChecklistService checklists)
+    Checklist.ShiftChecklistService checklists,
+    SucursalQueries sucursal)
 {
     public const long MaxPhotoBytes = ChoferVisitService.MaxPhotoBytes;
 
@@ -90,6 +91,9 @@ public class ChoferShiftService(
         {
             throw new DomainException("Primero inicia tu turno.");
         }
+
+        // What the chofer collected today is left at a sucursal before closing (Entregas en sucursal).
+        HandoffRules.EnsureCanEndShift(await sucursal.CollectedNotLeftAsync(rutaDia, ct));
 
         var open = await ShiftClosing.OpenParadasAsync(db, rutaDia.Id, ct);
         var warnings = ShiftRules.CheckEnd(r.Km, startKm, await settings.GetIntegerAsync(SettingKeys.UnidadMaxKmPerShift, ct), open);

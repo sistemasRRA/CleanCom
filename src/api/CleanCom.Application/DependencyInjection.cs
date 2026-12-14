@@ -73,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<Checklist.ChecklistItemService>();
         services.AddScoped<Checklist.ShiftChecklistService>();
         services.AddScoped<Checklist.ShiftChecklistMonitor>();
+        services.AddScoped<Chofer.SucursalQueries>();
+        services.AddScoped<Chofer.SucursalHandoffService>();
         return services;
     }
 }

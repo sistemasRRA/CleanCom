@@ -19,11 +19,14 @@ import { Choice, Input, Section, Stepper } from '../../../common/FormParts';
 export function CerrarVisita({
   parada: p,
   photoRequired,
+  notReceived = false,
   onClose,
   onDone,
 }: {
   parada: Parada;
   photoRequired: boolean;
+  /** An entrega whose pedido the chofer has not registered taking from a sucursal: it cannot be closed as done. */
+  notReceived?: boolean;
   onClose: () => void;
   /** The API's answer, or null with queued = true when it waits for signal. */
   onDone: (ruta: Ruta | null, queued: boolean) => void;
@@ -163,6 +166,9 @@ export function CerrarVisita({
             <Choice selected={done} label="Se realizó" icon="checkmark-circle" onPress={() => setDone(true)} />
             <Choice selected={!done} label="No se realizó" icon="close-circle" tone="danger" onPress={() => setDone(false)} />
           </View>
+          {done && notReceived && (
+            <Alert tone="warning">Primero registra en Sucursal que recibiste este pedido; sin eso no se puede cerrar la entrega.</Alert>
+          )}
 
           <Section title={`Foto de evidencia${photoRequired ? '' : ' (opcional)'}`}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -248,7 +254,7 @@ export function CerrarVisita({
           <Button
             title={done ? 'Cerrar visita' : 'Registrar no realizada'}
             busy={busy}
-            disabled={uploading}
+            disabled={uploading || (done && notReceived)}
             icon={<Ionicons name={done ? 'checkmark' : 'alert-circle'} size={20} color={colors.onBrand} />}
             onPress={() => void submit()}
           />

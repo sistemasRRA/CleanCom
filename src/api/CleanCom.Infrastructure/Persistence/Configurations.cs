@@ -884,3 +884,37 @@ internal class ShiftChecklistAlertConfig : IEntityTypeConfiguration<ShiftCheckli
         e.HasIndex(x => new { x.RutaDiaId, x.Moment }).IsUnique();
     }
 }
+
+internal class SucursalHandoffConfig : IEntityTypeConfiguration<SucursalHandoff>
+{
+    public void Configure(EntityTypeBuilder<SucursalHandoff> e)
+    {
+        e.ToTable("SucursalHandoffs");
+        e.Property(x => x.Notes).HasMaxLength(500);
+        e.Property(x => x.LocalId).HasMaxLength(64);
+        e.Property(x => x.Location).HasColumnType("geography");
+        e.HasOne(x => x.RutaDia).WithMany().HasForeignKey(x => x.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.Pedido).WithMany().HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.Lugar).WithMany().HasForeignKey(x => x.LugarId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.RutaDiaId, x.PedidoId, x.Kind }).IsUnique().HasFilter("[active] = 1");
+        e.HasIndex(x => x.PedidoId);
+        e.HasIndex(x => x.LocalId).IsUnique().HasFilter("[local_id] IS NOT NULL");
+    }
+}
+
+internal class SucursalHandoffPhotoConfig : IEntityTypeConfiguration<SucursalHandoffPhoto>
+{
+    public void Configure(EntityTypeBuilder<SucursalHandoffPhoto> e)
+    {
+        e.ToTable("SucursalHandoffPhotos");
+        e.Property(x => x.FilePath).HasMaxLength(300);
+        e.Property(x => x.ContentType).HasMaxLength(100);
+        e.Property(x => x.LocalId).HasMaxLength(64);
+        e.Property(x => x.Location).HasColumnType("geography");
+        e.HasOne<RutaDia>().WithMany().HasForeignKey(x => x.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Pedido>().WithMany().HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.RutaDiaId, x.PedidoId, x.Kind });
+        e.HasIndex(x => x.PedidoId);
+        e.HasIndex(x => x.LocalId).IsUnique().HasFilter("[local_id] IS NOT NULL");
+    }
+}

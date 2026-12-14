@@ -34,7 +34,8 @@ public class ChoferService(
     AvisoService avisos,
     UnidadService unidades,
     ChecklistItemService checklistItems,
-    ShiftChecklistService checklists)
+    ShiftChecklistService checklists,
+    SucursalQueries sucursal)
 {
     /// <summary>The chofer's ruta on a day, or why there is none.</summary>
     private sealed record Resolved(Operador? Operador, Ruta? Ruta, RutaDia? RutaDia, bool Assigned, string? Problem);
@@ -143,7 +144,8 @@ public class ChoferService(
         var notice = nonWorking is not null ? $"Día inhábil: {nonWorking}." : paradas.Count == 0 ? $"La ruta {ruta.Code} no tiene paradas el {label}." : null;
         var open = paradas.Count(p => p.State is ParadaState.Pendiente or ParadaState.EnCamino or ParadaState.EnSitio);
         return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, resolved.Assigned, notice, paradas,
-            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, day, open, ct));
+            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, day, open, ct),
+            Sucursal: isToday ? await sucursal.ForRutaDiaAsync(rutaDia, ct) : null);
     }
 
     /// <summary>

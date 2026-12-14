@@ -56,6 +56,7 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Unidad.KmMaximoPorTurno` | 400 | Km en un turno a partir de los cuales la app del chofer pide confirmar el kilometraje (evita errores de captura) |
 | `Checklist.ToleranciaMinutos` | 20 | Minutos después de `Ruta.SalidaBase` (inicio) o de `Ruta.RegresoMaximo` (cierre) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, lo que falte se avisa por correo |
 | `Checklist.CorreosAviso` | hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx | Quiénes reciben el correo de checklist faltante, separados por coma |
+| `Sucursal.FotoObligatoria` | Sí | Foto obligatoria cuando el chofer entrega un pedido en sucursal o lo recibe de una |
 
 Notas de implementación:
 
@@ -226,6 +227,28 @@ Al iniciar y al cerrar su turno, el chofer revisa la unidad con un checklist en 
    - **Cierre:** a la hora de `Ruta.RegresoMaximo` de la ruta (en sábado, `Ruta.RegresoMaximoSabado`) más `Checklist.ToleranciaMinutos` (18:00 + 20 = 18:20; sábado 14:20), avisa si no ha cerrado el turno, si se cerró sin checklist de cierre (también cuando lo cierra oficina) o si le faltan fotos.
    - El aviso va por correo a `Checklist.CorreosAviso` y a la campana de oficina (quien ve Unidades, Rutas o Panel del día), una sola vez por turno y momento. Dice la ruta, el chofer, la unidad y qué falta. Si el correo no sale (no hay servidor de correo configurado o este falla), el motivo queda en Evidencias y caja.
 7. **Dónde lo revisa oficina:** en Evidencias y caja › Checklist, por día y ruta, con cada punto, su comentario y su foto; y en Unidades › Checklists de turno, con los últimos 30 días de la unidad.
+
+## Entregas en sucursal
+
+Entre el invitado y planta, la ropa pasa por una sucursal. El chofer recolecta con el invitado y deja el pedido en una sucursal (por ejemplo, Leones). Para entregarlo, lo recoge de una sucursal o tienda y lo lleva al invitado. En las cuatro entregas queda evidencia con foto.
+
+1. **Con el invitado:** la recolección y la entrega ya piden foto según `Visita.FotoObligatoria` (ver [Pedidos](#pedidos)).
+2. **Sucursal:** cualquier lugar activo de Operación › Lugares (la base, una bodega o una tienda). El chofer la elige al registrar.
+3. **Por pedido:** el chofer registra cada pedido por separado, con sus fotos y notas opcionales ("bolsa abierta", "falta una prenda"). No firma nadie de la sucursal: bastan las fotos del chofer.
+4. **Fotos:** solo con la cámara, nunca de la galería. Se suben antes de registrar, como las de una visita. Con `Sucursal.FotoObligatoria` activo, no se registra sin al menos una foto. Ejemplo: "Toma la foto de cómo entregas el pedido en la sucursal."
+5. **Quién trae el pedido:** la ropa viaja en la unidad de la ruta. El chofer solo recolecta y entrega lo de su ruta; si debe atender un pedido de otra ruta, oficina se lo asigna en la web. El chofer de una ruta trae un pedido si lo último que pasó con él en esa ruta fue que lo recolectó o lo recibió de una sucursal. Deja de traerlo al entregarlo en sucursal o al invitado. Una entrega no realizada no cambia nada: lo sigue trayendo y lo regresa a una sucursal.
+6. **Entregar en sucursal:** la app lista los pedidos que trae el chofer:
+   - los que recolectó su ruta y siguen en Recolectado (el primer ticket del POS indica que ya llegó a planta);
+   - los que recibió de una sucursal y no ha entregado.
+
+   No se puede entregar un pedido que no trae: "Este pedido no lo traes tú: no lo recolectaste ni lo recibiste de una sucursal."
+7. **Recibir de sucursal:** la app lista los pedidos de las entregas pendientes de hoy de su ruta que todavía no trae. No se recibe dos veces: "Ya traes este pedido."
+8. **Una vez al día:** cada pedido se registra una vez por ruta del día y por tipo (entregar o recibir).
+   - **Entregar al invitado:** la entrega se cierra como realizada solo si el chofer registró que recibió el pedido de una sucursal. Si no: "Primero registra en Sucursal que recibiste el pedido 12; sin eso no se puede cerrar la entrega." Como no realizada sí se puede cerrar.
+   - **Cerrar el turno:** solo cuando dejó en sucursal lo que recolectó ese día. Si no: "Antes de cerrar tu turno, registra en Sucursal que dejaste lo que recolectaste: pedido 12 (Ana López)." No lo bloquean lo recolectado otro día ni lo recibido de una sucursal que no se entregó (siguen en la lista). El cierre que hace oficina no se bloquea.
+9. **Turno:** solo con el turno abierto, como las visitas. Sin señal se guarda en el teléfono y se envía solo, con la hora en que pasó.
+10. **Las etapas no cambian:** el pedido sigue pasando a En planta con el ticket del POS y a Entregado al cerrar la entrega. La sucursal queda en el historial del pedido, por ejemplo "Entregó en sucursal Leones (13:40, 2 fotos): Bolsa cerrada".
+11. **Dónde lo revisa oficina:** en la ficha del pedido (Pedidos), sección **Sucursal**: qué pasó, día, sucursal, ruta, hora, distancia a la sucursal, notas y fotos.
 
 ## CRM
 

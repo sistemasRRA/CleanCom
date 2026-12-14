@@ -41,6 +41,7 @@ public class SettingCatalogTests
     [InlineData(RutaTrafficFactor, "1")]
     [InlineData(ChecklistToleranceMinutes, "20")]
     [InlineData(ChecklistAlertEmails, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx")]
+    [InlineData(SucursalPhotoRequired, "true")]
     public void Initial_values_match_the_business_rules_document(string key, string expected)
     {
         var definition = SettingCatalog.Find(key);
