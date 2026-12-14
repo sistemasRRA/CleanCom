@@ -47,12 +47,13 @@ Dos caminos, siempre ligados a la ficha del CRM:
 - Solo un SuperUser da el rol SuperUser o edita, desactiva o restablece a otro SuperUser. `GET /usuarios/roles` da los roles que el usuario actual puede asignar.
 - El usuario inicial (`Seed:Admin`) se crea como SuperUser. En bases anteriores, si no hay ningún SuperUser, ese usuario pasa a SuperUser al arrancar el API.
 - Desde esta pantalla se asigna cualquier rol de oficina; los invitados se registran desde su app. Solo un usuario Chofer se liga a un operador.
+- **Foto de un usuario:** en Editar usuario, oficina sube, cambia o quita la foto de cualquier usuario (sobre todo de los choferes, cuya foto ve el invitado cuando el chofer va en camino), con las mismas reglas que en Mi perfil. Pide Usuarios: Edit, y la regla de SuperUser (solo un SuperUser cambia la foto de otro SuperUser). El chofer también la cambia desde su app. Endpoints: `POST /usuarios/{id}/foto` (multipart, campo `file`), `GET /usuarios/{id}/foto` (Usuarios: View), `DELETE /usuarios/{id}/foto`; `GET /usuarios` trae `photoVersion`.
 
 ## Mi perfil
 
 Pantalla de cada usuario (`/mi-perfil`, sin permiso de pantalla: basta la sesión). Se abre con la tarjeta del usuario abajo del menú; la dirección anterior `/mi-contrasena` lleva aquí.
 
-- **Foto:** JPG, PNG o WebP. La web la recorta cuadrada al centro y la reduce a 512 px antes de subirla; el API acepta hasta 5 MB y revisa que de verdad sea imagen. Se guarda en el disco del servidor (`usuarios/{id}/`), nunca en SQL Server. Quitarla solo la desliga del perfil; el archivo se queda. La foto sale en el menú en lugar de las iniciales.
+- **Foto:** JPG, PNG o WebP. La web la recorta cuadrada al centro y la reduce a 512 px antes de subirla; el API acepta hasta 5 MB y revisa que de verdad sea imagen. Se guarda en el disco del servidor (`usuarios/{id}/`), nunca en SQL Server. Quitarla solo la desliga del perfil; el archivo se queda. La foto sale en el menú en lugar de las iniciales. La foto de un chofer es la que ve el invitado cuando el chofer va en camino.
 - **Datos:** nombre completo, correo y teléfono. Usuario y rol se ven pero solo los cambia Administración en Usuarios.
 - **Contraseña:** contraseña actual, nueva (mínimo 8) y confirmación.
 - Endpoints: `GET /perfil`, `PUT /perfil`, `POST /perfil/foto` (multipart, campo `file`), `GET /perfil/foto`, `DELETE /perfil/foto`. `/auth/yo` trae `photoVersion`, que cambia con cada foto nueva para que el menú la recargue.

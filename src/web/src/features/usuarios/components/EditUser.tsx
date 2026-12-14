@@ -9,6 +9,7 @@ import { Dialog } from '../../../shared/components/Dialog';
 import { Checkbox, Field } from '../../../shared/components/Form';
 import { RoleOptions } from './RoleOptions';
 import { usuariosApi } from '../services/usuariosApi';
+import { UserPhoto } from './UserPhoto';
 
 export function EditUser({ user, onClose }: { user: User; onClose: () => void }) {
   const operadores = useOperadores();
@@ -38,6 +39,7 @@ export function EditUser({ user, onClose }: { user: User; onClose: () => void })
 
   return (
     <Dialog title={`Editar ${user.userName}`} onClose={onClose} onSubmit={() => save.mutate(undefined)} busy={save.isPending} error={save.error}>
+      <UserPhoto user={user} />
       <div className="form-grid">
         <Field label="Nombre completo" wide>
           <input autoFocus value={f.fullName} onChange={(e) => change({ fullName: e.target.value })} required />

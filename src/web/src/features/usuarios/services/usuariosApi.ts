@@ -31,6 +31,13 @@ export const usuariosApi = {
   /** POST /usuarios/{id}/restablecer */
   resetPassword: (id: number, body: Body<'/usuarios/{id}/restablecer', 'post'>) =>
     unwrap(api.POST('/usuarios/{id}/restablecer', { params: { path: { id } }, body })),
+  /** POST /usuarios/{id}/foto (multipart: the generated type does not describe the file, so the caller builds the form data). */
+  setPhoto: (id: number, data: FormData) =>
+    unwrap(api.POST('/usuarios/{id}/foto', { params: { path: { id } }, body: {} as never, bodySerializer: () => data })),
+  /** DELETE /usuarios/{id}/foto */
+  removePhoto: (id: number) => unwrap(api.DELETE('/usuarios/{id}/foto', { params: { path: { id } } })),
+  /** GET /usuarios/{id}/foto, as a blob (an <img> cannot send the token). */
+  photo: (id: number) => unwrap(api.GET('/usuarios/{id}/foto', { params: { path: { id } }, parseAs: 'blob' })) as Promise<Blob>,
   /** GET /usuarios/roles */
   assignableRoles: () => unwrap(api.GET('/usuarios/roles')),
 };

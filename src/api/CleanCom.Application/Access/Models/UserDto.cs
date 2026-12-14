@@ -1,5 +1,6 @@
 namespace CleanCom.Application.Access;
 
+/// <param name="PhotoVersion">Changes with each new photo (GET /usuarios/{id}/foto?v=…); null without photo.</param>
 public record UserDto(
     int Id,
     string FullName,
@@ -12,4 +13,5 @@ public record UserDto(
     bool MustChangePassword,
     DateTimeOffset? LastAccess,
     int? OperadorId,
-    string? OperadorName);
+    string? OperadorName,
+    string? PhotoVersion = null);

@@ -35,6 +35,34 @@ public class UsersController(IUserService service) : ControllerBase
     public Task<IReadOnlyList<RoleOptionDto>> AssignableRoles(CancellationToken ct) =>
         service.ListAssignableRolesAsync(ct);
 
+    /// <summary>
+    /// The photo of a user, for example a chofer's (the invitado sees it while the chofer goes to them). Multipart with the
+    /// photo in "file" (JPG, PNG or WebP); replaces the previous one.
+    /// </summary>
+    [HttpPost("{id:int}/foto")]
+    [RequireScreen(Screens.Usuarios, AccessLevel.Edit)]
+    [RequestSizeLimit(ProfilePhoto.MaxBytes + 64 * 1024)]
+    public async Task<UserDto> SetPhoto(int id, [FromForm] ProfilePhotoUpload form, CancellationToken ct)
+    {
+        if (form.File is null)
+        {
+            throw new CleanCom.Domain.Common.DomainException("Falta la foto.");
+        }
+        await using var content = form.File.OpenReadStream();
+        return await service.SetUserPhotoAsync(id, content, form.File.Length, ct);
+    }
+
+    [HttpDelete("{id:int}/foto")]
+    [RequireScreen(Screens.Usuarios, AccessLevel.Edit)]
+    public Task<UserDto> RemovePhoto(int id, CancellationToken ct) => service.RemoveUserPhotoAsync(id, ct);
+
+    /// <summary>The photo of a user (the version in the query only changes the URL).</summary>
+    [HttpGet("{id:int}/foto")]
+    [RequireScreen(Screens.Usuarios, AccessLevel.View)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Photo(int id, CancellationToken ct) =>
+        await service.OpenPhotoAsync(id, ct) is { } photo ? File(photo.Content, photo.ContentType) : NotFound();
+
     /// <summary>Assigns a temporary password; the user must change it on the next sign-in.</summary>
     [HttpPost("{id:int}/restablecer")]
     [RequireScreen(Screens.Usuarios, AccessLevel.Edit)]

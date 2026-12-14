@@ -92,4 +92,20 @@ public class AvisoRulesTests
         Assert.False(new PlantillaValidator().Validate(new PlantillaInput(AvisoEvento.Entregado,
             new SavePlantillaRequest("Cleancom Entregado", "Hola", "Entregado", "Listo", true))).IsValid);
     }
+
+    [Fact]
+    public void The_en_camino_notices_name_the_chofer_and_the_plate()
+    {
+        Assert.Equal(["nombre", "chofer", "placa"], AvisoRules.Variables(AvisoEvento.ChoferEnCamino));
+        Assert.Equal(["nombre", "chofer", "placa"], AvisoRules.Variables(AvisoEvento.EntregaEnCamino));
+        var defaults = AvisoRules.Defaults();
+        foreach (var evento in new[] { AvisoEvento.ChoferEnCamino, AvisoEvento.EntregaEnCamino })
+        {
+            var plantilla = defaults.Single(p => p.Evento == evento);
+            Assert.Equal([1, 2, 3], AvisoRules.UsedVariables(plantilla.WhatsAppText));
+            Assert.Contains("{{3}}", plantilla.PushText);
+            // The old texts stay known so the startup moves untouched templates to the new ones.
+            Assert.NotEqual(AvisoRules.PreviousDefaults[evento].WhatsApp, plantilla.WhatsAppText);
+        }
+    }
 }

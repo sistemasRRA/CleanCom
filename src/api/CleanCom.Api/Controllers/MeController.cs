@@ -75,6 +75,23 @@ public class MeController(MeService service, InvitadoAgendaService agenda) : Con
     public Task<MySeguimientoDto> Seguimiento(int id, CancellationToken ct) => agenda.SeguimientoAsync(id, ct);
 
     /// <summary>
+    /// The photo of the chofer going to the invitado, while the seguimiento shows them (the version in the query only
+    /// changes the URL). 404 without photo or when the chofer is not on the way.
+    /// </summary>
+    [HttpGet("pedidos/{id:int}/chofer/foto")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChoferPhoto(int id, CancellationToken ct)
+    {
+        if (await agenda.ChoferPhotoAsync(id, ct) is not { } photo)
+        {
+            return NotFound();
+        }
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(photo.Content, photo.ContentType);
+    }
+
+    /// <summary>
     /// Days the recolección can move to: from tomorrow before Agenda.CorteCambioDia (12:00), from two days later after
     /// it; visit days of the zona with cupo, without the current one.
     /// </summary>

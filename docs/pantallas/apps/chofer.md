@@ -38,6 +38,7 @@ Cada pantalla se decide con `useLayout()` de `src/mobile/shared` (`isTablet`, `l
 - Reportar falla de la unidad con foto y gravedad.
 - Solicitar a oficina un cambio de orden (el chofer no reordena; si `Visita.OrdenObligatorio` está activo, cierra las paradas en el orden asignado).
 - Llamar o escribir al invitado desde la parada.
+- **Mi foto:** botón en la barra superior. El chofer toma su foto con la cámara frontal o la elige de la galería (recortada cuadrada en el teléfono), o la quita (`POST|DELETE /perfil/foto`). Es la que ve el invitado, con su nombre y la placa de la unidad, cuando va en camino; oficina también la puede poner en Usuarios. Necesita señal: no entra a la cola sin conexión.
 
 ## Requisitos técnicos
 

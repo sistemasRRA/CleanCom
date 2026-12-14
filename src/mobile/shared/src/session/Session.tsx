@@ -16,6 +16,8 @@ type SessionContext = {
   signIn: (session: Session) => Promise<void>;
   /** Only decides what is shown; the API checks the permission again on every request. */
   can: (screen: string, level?: Level) => boolean;
+  /** Reads the signed-in user again (after changing the photo, for example). */
+  refreshUser: () => Promise<void>;
 };
 
 const Context = createContext<SessionContext | null>(null);
@@ -89,6 +91,10 @@ export function SessionProvider({ appScreen, appName, children }: { appScreen: s
         if (refreshToken) await authApi.signOut({ refreshToken }).catch(() => undefined);
       },
       can: (screen, level) => allows(user ?? undefined, screen, level),
+      async refreshUser() {
+        const current = getSession();
+        if (current) await saveSession({ ...current, user: await authApi.me() });
+      },
     };
   }, [session, loaded, accept]);
 

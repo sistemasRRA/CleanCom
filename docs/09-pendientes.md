@@ -91,6 +91,8 @@
 - [ ] Checklist del turno: en algunos Android la app de cámara ignora la petición de abrir la cámara frontal para la selfie; el chofer la cambia con el botón de la cámara. Probarlo en las tabletas reales.
 - [ ] Checklist del turno: 12 fotos al iniciar y 12 al cerrar son unas 24 fotos por ruta al día (unos 5 MB por ruta con la compresión del teléfono), en el disco del servidor. Confirmar cuánto tiempo se guardan.
 - [ ] Entregas en sucursal: ¿la sucursal debe confirmar lo que recibe (por ejemplo Planta en la web), además de las fotos del chofer? Hoy bastan las fotos.
+- [ ] Aviso en camino con chofer y placa: las plantillas `cleancom_chofer_en_camino` y `cleancom_entrega_en_camino` ahora usan 3 variables (nombre, chofer, placa). Hay que darlas de alta o volver a aprobarlas en Meta con ese texto antes de conectar WhatsApp.
+- [ ] Foto del chofer dentro del aviso: hoy la foto se ve en el seguimiento de la app (adonde lleva el push). Para mandarla en el propio WhatsApp hace falta una plantilla de Meta con encabezado de imagen, y para el push una imagen en la notificación de Expo; en los dos casos la foto debe estar en una liga pública firmada y con caducidad. ¿Se quiere?
 - [ ] Corte de caja: mientras no se conecta el POS, oficina captura su monto a mano al cerrar. Con el POS conectado se llenará solo.
 - [ ] Evidencias y caja: "Exportar a Excel" baja hasta 20,000 visitas por archivo (aprox. 4 meses de operación con 2 rutas). Para periodos más largos se exporta por partes.
 

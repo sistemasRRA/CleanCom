@@ -19,6 +19,7 @@ public static partial class AvisoRules
         AvisoEvento.RecoleccionAgendada or AvisoEvento.CambioDeDia or AvisoEvento.EntregaConfirmada => ["nombre", "fecha", "turno"],
         AvisoEvento.PedidoCancelado => ["nombre", "número de pedido"],
         AvisoEvento.RecoleccionRealizada => ["nombre", "prendas"],
+        AvisoEvento.ChoferEnCamino or AvisoEvento.EntregaEnCamino => ["nombre", "chofer", "placa"],
         _ => ["nombre"],
     };
 
@@ -111,6 +112,17 @@ public static partial class AvisoRules
         _ => $"{garments} prendas",
     };
 
+    /// <summary>
+    /// Texts of the en camino templates before they told the chofer and the plate. A template still with these texts
+    /// (never edited by the office) is moved to the new default on start; an edited one is kept.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<AvisoEvento, (string WhatsApp, string PushTitle, string PushText)> PreviousDefaults =
+        new Dictionary<AvisoEvento, (string, string, string)>
+        {
+            [AvisoEvento.ChoferEnCamino] = ("Hola {{1}}, tu chofer de CleanCom va en camino a recoger tus prendas.", "Tu chofer va en camino", "Va por tus prendas. Síguelo en la app."),
+            [AvisoEvento.EntregaEnCamino] = ("Hola {{1}}, tu chofer de CleanCom va en camino a entregarte tus prendas.", "Tu entrega va en camino", "Síguela en la app."),
+        };
+
     /// <summary>The templates the system starts with: the four of the current system and the missing events.</summary>
     public static IReadOnlyList<Plantilla> Defaults() =>
     [
@@ -124,8 +136,8 @@ public static partial class AvisoRules
             "Hola {{1}}, cancelamos tu pedido {{2}}. Cuando quieras, agenda de nuevo en la app o por este medio. CleanCom",
             "Pedido cancelado", "Cancelamos tu pedido {{2}}."),
         New(AvisoEvento.ChoferEnCamino, "cleancom_chofer_en_camino",
-            "Hola {{1}}, tu chofer de CleanCom va en camino a recoger tus prendas.",
-            "Tu chofer va en camino", "Va por tus prendas. Síguelo en la app."),
+            "Hola {{1}}, {{2}}, tu chofer de CleanCom, va en camino a recoger tus prendas en la unidad con placas {{3}}.",
+            "{{2}} va en camino", "Va por tus prendas en la unidad {{3}}. Síguelo en la app."),
         New(AvisoEvento.RecoleccionRealizada, "cleancom_recoleccion_realizada",
             "Hola {{1}}, recogimos {{2}}. Te avisaremos cuando programemos la entrega. CleanCom",
             "Recogimos tus prendas", "Recogimos {{2}}."),
@@ -136,8 +148,8 @@ public static partial class AvisoRules
             "Hola {{1}}, entregamos tus prendas el {{2}}, {{3}}. CleanCom",
             "Entrega programada", "Te entregamos el {{2}}, {{3}}."),
         New(AvisoEvento.EntregaEnCamino, "cleancom_entrega_en_camino",
-            "Hola {{1}}, tu chofer de CleanCom va en camino a entregarte tus prendas.",
-            "Tu entrega va en camino", "Síguela en la app."),
+            "Hola {{1}}, {{2}}, tu chofer de CleanCom, va en camino a entregarte tus prendas en la unidad con placas {{3}}.",
+            "Tu entrega va en camino", "{{2}} va en la unidad {{3}}. Síguelo en la app."),
         New(AvisoEvento.Entregado, "cleancom_entregado",
             "Hola {{1}}, entregamos tu pedido. ¡Gracias por confiar en CleanCom!",
             "Pedido entregado", "¡Gracias por confiar en CleanCom!"),

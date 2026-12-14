@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 import { useLoad } from '../../../common/hooks/useLoad';
 import { MapaChofer } from '../components/MapaChofer';
+import { ChoferCard } from '../components/ChoferCard';
 import { day, ETAPA_ICON, stamp, TURNOS } from '../../../common/format';
 import { CambiosPedido } from '../components/CambiosPedido';
 import { pedidosApi } from '../services/pedidosApi';
@@ -64,7 +65,7 @@ export function Pedido() {
           {chofer && (
             <Card>
               <View style={{ gap: space.xs }}>
-                <Title size="lg">{chofer.name ? `${chofer.name} va en camino` : 'Tu chofer va en camino'}</Title>
+                <ChoferCard pedidoId={p.id} chofer={chofer} title={chofer.name ? `${chofer.name} va en camino` : 'Tu chofer va en camino'} />
                 {chofer.estimatedArrival && !old && <Body>Llega aproximadamente a las {hour(chofer.estimatedArrival)}</Body>}
                 {chofer.at == null && <Body muted>En cuanto su teléfono mande su ubicación, la verás aquí.</Body>}
                 {old && chofer.at && <Body muted>Sin señal de su ubicación desde las {hour(chofer.at)}; aparece donde se vio por última vez.</Body>}

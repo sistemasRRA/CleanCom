@@ -248,21 +248,33 @@ public class ChoferService(
         parada.State = ParadaState.EnCamino;
         parada.EnCaminoAt = at;
         parada.EnCaminoLocation = r.Lat is { } fromLat && r.Lng is { } fromLng ? Geo.CreatePoint(fromLat, fromLng) : null;
+        var choferAviso = await ChoferAvisoAsync(parada.RutaDia, ct);
         // EntregaConfirmada → EnCamino when the chofer goes to that entrega (Pedidos › Etapas).
         if (parada.Kind == ParadaKind.Entrega && parada.PedidoId is { } pedidoId
             && await db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId && p.Active, ct) is { } pedido)
         {
             PedidoFlow.Advance(pedido, PedidoEtapa.EnCamino, at, "El chofer va en camino.");
-            await avisos.PedidoAsync(pedido, AvisoEvento.EntregaEnCamino, ct);
+            await avisos.PedidoAsync(pedido, AvisoEvento.EntregaEnCamino, ct, chofer: choferAviso);
         }
         else if (parada.Kind == ParadaKind.Recoleccion && parada.PedidoId is { } recoleccionId
                  && await db.Pedidos.FirstOrDefaultAsync(p => p.Id == recoleccionId && p.Active, ct) is { } recoleccion)
         {
-            await avisos.PedidoAsync(recoleccion, AvisoEvento.ChoferEnCamino, ct);
+            await avisos.PedidoAsync(recoleccion, AvisoEvento.ChoferEnCamino, ct, chofer: choferAviso);
         }
         await db.SaveChangesAsync(ct);
         await NotifyParadaAsync(parada.Id, parada.RutaDiaId, date, ct);
         return await RutaAsync(date, ct);
+    }
+
+    /// <summary>Who goes to the invitado, for the en camino notice: the signed-in chofer's first name and the unidad's plate.</summary>
+    private async Task<ChoferAviso?> ChoferAvisoAsync(RutaDia rutaDia, CancellationToken ct)
+    {
+        var userId = currentUser.Id;
+        var name = await db.Operadores.AsNoTracking().Where(o => o.UserId == userId && o.Active).Select(o => o.Name).FirstOrDefaultAsync(ct);
+        var plate = rutaDia.UnidadId is { } unidadId
+            ? await db.Unidades.AsNoTracking().Where(u => u.Id == unidadId).Select(u => u.Plate).FirstOrDefaultAsync(ct)
+            : null;
+        return name is null || plate is null ? null : new ChoferAviso(AvisoRules.FirstName(name), plate);
     }
 
     /// <summary>

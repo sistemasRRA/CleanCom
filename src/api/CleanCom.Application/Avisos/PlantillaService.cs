@@ -16,6 +16,8 @@ public class PlantillaService(ICleanComDbContext db, IValidator<PlantillaInput> 
         ["turno"] = "en la mañana",
         ["número de pedido"] = "1024",
         ["prendas"] = "12 prendas",
+        ["chofer"] = "Juan",
+        ["placa"] = "NY9050C",
     };
 
     public async Task<IReadOnlyList<PlantillaDto>> ListAsync(CancellationToken ct) =>

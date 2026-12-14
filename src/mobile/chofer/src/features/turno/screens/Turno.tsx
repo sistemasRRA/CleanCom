@@ -11,6 +11,7 @@ import { ShiftCard } from '../components/ShiftCard';
 import { SucursalCard } from '../components/Sucursal';
 import { TrackingNotice } from '../components/TrackingNotice';
 import { Segmented } from '../components/Segmented';
+import { MiFoto } from '../components/MiFoto';
 
 /**
  * Driver's day (docs/pantallas/apps/chofer.md, Diseño responsivo). Tablet in landscape: the list (40 %, its own
@@ -26,6 +27,7 @@ export function Turno() {
   const tracking = useShiftTracking(ruta);
   // Phone or portrait: one tab at a time.
   const [tab, setTab] = useState<'lista' | 'mapa'>('lista');
+  const [photoOpen, setPhotoOpen] = useState(false);
   // The parada tapped on the map (highlighted in the list) and the one asked from the list (centered on the map).
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [focus, setFocus] = useState<{ id: number; seq: number } | null>(null);
@@ -70,6 +72,7 @@ export function Turno() {
             {new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' })}
           </Text>
         </View>
+        <HeaderButton icon="person-circle-outline" label="Mi foto" onPress={() => setPhotoOpen(true)} />
         <HeaderButton icon={scheme === 'dark' ? 'sunny' : 'moon'} label={scheme === 'dark' ? 'Modo claro' : 'Modo oscuro'} onPress={toggleScheme} />
         <HeaderButton icon="log-out-outline" label="Cerrar sesión" onPress={() => void stopTracking().finally(() => void logout())} />
       </View>
@@ -106,6 +109,7 @@ export function Turno() {
           </View>
         )}
       </View>
+      {photoOpen && <MiFoto onClose={() => setPhotoOpen(false)} />}
     </SafeAreaView>
   );
 }
