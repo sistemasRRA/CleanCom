@@ -8,16 +8,24 @@ import { keys } from '../../../shared/api/queryKeys';
 import { Dialog } from '../../../shared/components/Dialog';
 import { Checkbox, Field } from '../../../shared/components/Form';
 import { usuariosApi } from '../services/usuariosApi';
+import { UnidadOptions } from './UnidadOptions';
 
 export function OperadorForm({ operador, onClose }: { operador: Operador | null; onClose: () => void }) {
   const rutas = useRutas();
   const [name, setName] = useState(operador?.name ?? '');
   const [phone, setPhone] = useState(operador?.phone ?? '');
   const [rutaId, setRutaId] = useState(operador?.usualRutaId?.toString() ?? '');
+  const [unidadId, setUnidadId] = useState(operador?.usualUnidadId?.toString() ?? '');
   const [active, setActive] = useState(operador?.active ?? true);
   const save = useSave(
     () => {
-      const body = { name: name.trim(), phone: optional(phone), usualRutaId: rutaId ? Number(rutaId) : null, active };
+      const body = {
+        name: name.trim(),
+        phone: optional(phone),
+        usualRutaId: rutaId ? Number(rutaId) : null,
+        usualUnidadId: unidadId ? Number(unidadId) : null,
+        active,
+      };
       return operador ? usuariosApi.updateOperador(operador.id, body) : usuariosApi.createOperador(body);
     },
     { refetch: [keys.operadores, keys.users], message: 'Operador guardado.', onDone: onClose },
@@ -46,6 +54,12 @@ export function OperadorForm({ operador, onClose }: { operador: Operador | null;
               </option>
             ))}
           </select>
+        </Field>
+        <Field label="Unidad habitual" wide>
+          <select value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
+            <UnidadOptions />
+          </select>
+          <small className="muted">Si oficina no le asigna unidad ese día en el Panel del día, sale con esta.</small>
         </Field>
         <Checkbox wide checked={active} onChange={setActive}>
           Activo

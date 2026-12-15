@@ -246,7 +246,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Sesión | `POST /auth/cambiar-contrasena`, `GET /auth/yo` | Sesión, aunque falte cambiar la contraseña |
 | Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
 | Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer`, `POST|GET|DELETE /usuarios/{id}/foto` (multipart, campo `file`) | Usuarios: View para leer, Edit para cambiar |
-| Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` | Usuarios |
+| Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` (con `usualUnidadId`) | Usuarios |
 | Procesos | `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (liga de un minuto al panel de Hangfire, `/hangfire`) | Solo SuperUser y Administración |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
 | Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |

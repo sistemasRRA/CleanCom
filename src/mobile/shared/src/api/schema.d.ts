@@ -8934,6 +8934,8 @@ export interface components {
             createOperador: boolean;
             /** Format: int32 */
             usualRutaId: null | number;
+            /** Format: int32 */
+            usualUnidadId?: null | number;
         };
         CrmFichaDto: {
             invitado: components["schemas"]["InvitadoDto"];
@@ -9762,6 +9764,8 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             userId: null | number;
+            /** Format: int32 */
+            usualUnidadId?: null | number;
         };
         PanelChoiceDto: {
             /** Format: int32 */
@@ -9862,6 +9866,8 @@ export interface components {
             /** Format: double */
             collected: number;
             alerts: string[];
+            /** @default false */
+            unidadIsUsual: boolean;
         };
         PanelVisitDto: {
             /** Format: int32 */
@@ -10481,6 +10487,8 @@ export interface components {
             /** Format: int32 */
             unidadId?: null | number;
             unidadPlate?: null | string;
+            /** @default false */
+            unidadIsUsual: boolean;
         };
         RutaPlanParadaDto: {
             /** Format: int32 */
@@ -10654,6 +10662,8 @@ export interface components {
             usualRutaId: null | number;
             /** @default true */
             active: boolean;
+            /** Format: int32 */
+            usualUnidadId?: null | number;
         };
         SaveParadaFijaExceptionRequest: {
             /** Format: date */

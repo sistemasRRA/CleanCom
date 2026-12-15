@@ -100,7 +100,7 @@ public class ChoferService(
         {
             return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, false,
                 nonWorking is null ? $"La ruta {ruta.Code} no tiene paradas el {label}." : $"Día inhábil: {nonWorking}.", [],
-                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, day, 0, ct));
+                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, resolved.Operador?.Id, day, 0, ct));
         }
 
         // Same order and estimated times as the Rutas screen.
@@ -144,7 +144,7 @@ public class ChoferService(
         var notice = nonWorking is not null ? $"Día inhábil: {nonWorking}." : paradas.Count == 0 ? $"La ruta {ruta.Code} no tiene paradas el {label}." : null;
         var open = paradas.Count(p => p.State is ParadaState.Pendiente or ParadaState.EnCamino or ParadaState.EnSitio);
         return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, resolved.Assigned, notice, paradas,
-            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, day, open, ct),
+            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, resolved.Operador?.Id, day, open, ct),
             Sucursal: isToday ? await sucursal.ForRutaDiaAsync(rutaDia, ct) : null);
     }
 
@@ -152,11 +152,12 @@ public class ChoferService(
     /// The shift on the day shown: start and end, the unidad (or the ones to choose from) and the payments recorded and
     /// declared for the corte de caja.
     /// </summary>
-    private async Task<ChoferShiftDto> ShiftAsync(RutaDia? rutaDia, DateOnly day, int openParadas, CancellationToken ct)
+    private async Task<ChoferShiftDto> ShiftAsync(RutaDia? rutaDia, int? operadorId, DateOnly day, int openParadas, CancellationToken ct)
     {
         var maxKm = await settings.GetIntegerAsync(SettingKeys.UnidadMaxKmPerShift, ct);
-        // Always the one the office assigned in Rutas; the chofer does not choose.
-        var unidad = rutaDia?.UnidadId is { } unidadId ? await UnidadAsync(unidadId, ct) : null;
+        // The one the office assigned in Rutas, else the chofer's usual one (fixed when the shift starts); the chofer does not choose.
+        var (dayUnidadId, _) = await DayUnidad.ResolveAsync(db, rutaDia?.UnidadId, operadorId, day, rutaDia?.Id, ct);
+        var unidad = dayUnidadId is { } unidadId ? await UnidadAsync(unidadId, ct) : null;
 
         IReadOnlyList<PaymentTotalDto> recorded = [], declared = [];
         if (rutaDia is not null)

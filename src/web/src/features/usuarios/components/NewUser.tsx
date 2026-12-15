@@ -9,6 +9,7 @@ import { Dialog } from '../../../shared/components/Dialog';
 import { Field } from '../../../shared/components/Form';
 import { RoleOptions } from './RoleOptions';
 import { usuariosApi } from '../services/usuariosApi';
+import { UnidadOptions } from './UnidadOptions';
 
 export function NewUser({ onClose }: { onClose: () => void }) {
   const rutas = useRutas();
@@ -23,6 +24,7 @@ export function NewUser({ onClose }: { onClose: () => void }) {
     /** "new", "none" or the id of an existing operador. */
     operador: 'new',
     usualRutaId: '',
+    usualUnidadId: '',
   });
   const change = (c: Partial<typeof f>) => setF((v) => ({ ...v, ...c }));
   const isChofer = f.role === 'Chofer';
@@ -40,6 +42,7 @@ export function NewUser({ onClose }: { onClose: () => void }) {
         operadorId: isChofer && f.operador !== 'new' && f.operador !== 'none' ? Number(f.operador) : null,
         createOperador: isChofer && f.operador === 'new',
         usualRutaId: isChofer && f.operador === 'new' && f.usualRutaId ? Number(f.usualRutaId) : null,
+        usualUnidadId: isChofer && f.operador === 'new' && f.usualUnidadId ? Number(f.usualUnidadId) : null,
       }),
     { refetch: [keys.users, keys.operadores], message: 'Usuario creado. Cambiará su contraseña al entrar.', onDone: onClose },
   );
@@ -87,6 +90,13 @@ export function NewUser({ onClose }: { onClose: () => void }) {
                 ))}
               </select>
             </Field>
+            {f.operador === 'new' && (
+              <Field label="Unidad habitual">
+                <select value={f.usualUnidadId} onChange={(e) => change({ usualUnidadId: e.target.value })}>
+                  <UnidadOptions />
+                </select>
+              </Field>
+            )}
             {f.operador === 'new' && (
               <Field label="Ruta habitual">
                 <select value={f.usualRutaId} onChange={(e) => change({ usualRutaId: e.target.value })}>

@@ -59,6 +59,7 @@ public record PendingPedidoDto(int PedidoId, string InvitadoName, PedidoEtapa Et
 /// <param name="LastLocationAt">Last GPS reading of the chofer that day.</param>
 /// <param name="LateMinutes">Behind schedule by more than the tolerance (today only).</param>
 /// <param name="Alerts">Atraso, horas extra, sin GPS and the plan's own alerts, in Spanish.</param>
+/// <param name="UnidadIsUsual">No unidad was assigned for the day: it is the chofer's usual one.</param>
 public record PanelRutaDto(
     int RutaId,
     string Code,
@@ -85,7 +86,8 @@ public record PanelRutaDto(
     DateTimeOffset? LastLocationAt,
     int? LateMinutes,
     decimal Collected,
-    IReadOnlyList<string> Alerts);
+    IReadOnlyList<string> Alerts,
+    bool UnidadIsUsual = false);
 
 /// <summary>Next 7 days: paradas that take cupo (fixed ones included) against each ruta's cupo.</summary>
 public record PanelLoadDto(IReadOnlyList<BoardRutaDto> Rutas, IReadOnlyList<BoardDayDto> Days);

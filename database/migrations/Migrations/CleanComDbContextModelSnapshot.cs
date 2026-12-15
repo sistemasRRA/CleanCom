@@ -3448,6 +3448,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("usual_ruta_id");
 
+                    b.Property<int?>("UsualUnidadId")
+                        .HasColumnType("int")
+                        .HasColumnName("usual_unidad_id");
+
                     b.HasKey("Id")
                         .HasName("pk_operadores");
 
@@ -3458,6 +3462,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasIndex("UsualRutaId")
                         .HasDatabaseName("ix_operadores_usual_ruta_id");
+
+                    b.HasIndex("UsualUnidadId")
+                        .HasDatabaseName("ix_operadores_usual_unidad_id");
 
                     b.ToTable("operadores", (string)null);
                 });
@@ -5969,7 +5976,15 @@ namespace CleanCom.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_operadores_rutas_usual_ruta_id");
 
+                    b.HasOne("CleanCom.Domain.Fleet.Unidad", "UsualUnidad")
+                        .WithMany()
+                        .HasForeignKey("UsualUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operadores_unidades_usual_unidad_id");
+
                     b.Navigation("UsualRuta");
+
+                    b.Navigation("UsualUnidad");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Promociones.Beneficio", b =>

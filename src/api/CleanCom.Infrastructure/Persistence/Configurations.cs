@@ -188,6 +188,7 @@ internal class OperadorConfig : IEntityTypeConfiguration<Operador>
         e.Property(x => x.Name).HasMaxLength(150);
         e.Property(x => x.Phone).HasMaxLength(20);
         e.HasOne(x => x.UsualRuta).WithMany().HasForeignKey(x => x.UsualRutaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.UsualUnidad).WithMany().HasForeignKey(x => x.UsualUnidadId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(x => x.UserId).IsUnique().HasFilter("[user_id] IS NOT NULL");
     }

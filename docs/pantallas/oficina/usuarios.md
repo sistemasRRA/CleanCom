@@ -6,9 +6,9 @@ Usuarios internos, operadores e invitados con cuenta en la app.
 
 ## Se conserva
 
-- Nuevo usuario: nombre completo, rol, usuario (los choferes entran con usuario corto, por ejemplo `juan.rosales`), contraseña inicial (mínimo 8 caracteres), operador vinculado o crear uno nuevo, teléfono, ruta habitual.
+- Nuevo usuario: nombre completo, rol, usuario (los choferes entran con usuario corto, por ejemplo `juan.rosales`), contraseña inicial (mínimo 8 caracteres), operador vinculado o crear uno nuevo, teléfono, ruta habitual y unidad habitual.
 - Lista: persona, rol, chofer vinculado, activo, cambio de contraseña.
-- Operadores (choferes de la nómina): nombre, teléfono, ruta habitual, activo, con edición directa que se guarda sola.
+- Operadores (choferes de la nómina): nombre, teléfono, ruta habitual, unidad habitual (la del día cuando oficina no asigna otra en el Panel del día; una unidad es habitual de un solo chofer activo), activo, con edición directa que se guarda sola.
 
 ## Mejora
 
@@ -33,7 +33,7 @@ Dos caminos, siempre ligados a la ficha del CRM:
 
 - `POST /auth/login`, `POST /auth/renovar`, `POST /auth/cerrar`, `POST /auth/cambiar-contrasena`, `GET /auth/yo`.
 - `GET /usuarios?role=`, `GET /usuarios/roles`, `POST /usuarios`, `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` (contraseña temporal que se cambia al entrar).
-- `GET /operadores?includeInactive=`, `POST /operadores`, `PUT /operadores/{id}`.
+- `GET /operadores?includeInactive=`, `POST /operadores`, `PUT /operadores/{id}`, con `usualUnidadId` (409 si ya es la habitual de otro chofer activo). Mostrar la placa en la tabla pide ver Unidades.
 - `GET /bitacora?entidad=&id=&usuario=&desde=&hasta=&pagina=&porPagina=` (solo SuperUser y Administración, hecho): bitácora general, pestaña Usuarios › Bitácora. `entidad`: Invitado, Address, Pedido, Ruta, Zona, KpiGoal, User, UserRole, RolePermission o Role; con `id` trae también lo que le pertenece. Ver [Bitácora de cambios](../../03-reglas-de-negocio.md#bitácora-de-cambios).
 - `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (solo SuperUser y Administración): pestaña Usuarios › Procesos, ver [Procesos](#procesos).
 - `GET /invitados/cuentas?estado=` (pendiente, semana 5).

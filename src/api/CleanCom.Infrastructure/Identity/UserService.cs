@@ -54,11 +54,13 @@ public class UserService(
             {
                 throw new NotFoundException($"La ruta {rutaId} no existe.");
             }
+            await OperadorService.EnsureUsualUnidadAsync(db, r.UsualUnidadId, null, ct);
             db.Operadores.Add(new Operador
             {
                 Name = user.FullName,
                 Phone = user.PhoneNumber,
                 UsualRutaId = r.UsualRutaId,
+                UsualUnidadId = r.UsualUnidadId,
                 UserId = user.Id,
             });
         }

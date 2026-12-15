@@ -142,6 +142,51 @@ public class ChoferShiftTests(ApiFactory api)
     }
 
     /// <summary>A 1×1 PNG as the dashboard photo.</summary>
+    [Fact]
+    public async Task Without_an_assigned_unidad_the_chofer_takes_their_usual_one()
+    {
+        var (chofer, rutaId, unidadId, plate) = await ChoferAsync("HABI", "chofer.habitual", "NY9H4B1", 12_000);
+        var admin = await api.AdminAsync();
+        try
+        {
+            var operador = (await admin.GetOkAsync("/operadores?includeInactive=true")).EnumerateArray()
+                .Single(o => o.GetProperty("name").GetString() == "Chofer HABI");
+            var operadorId = operador.GetProperty("id").GetInt32();
+            await admin.PutOkAsync($"/operadores/{operadorId}", new { name = "Chofer HABI", phone = (string?)null, usualRutaId = rutaId, active = true, usualUnidadId = unidadId });
+            Assert.Equal(unidadId, (await admin.GetOkAsync("/operadores")).EnumerateArray()
+                .Single(o => o.GetProperty("id").GetInt32() == operadorId).GetProperty("usualUnidadId").GetInt32());
+
+            // Two choferes cannot count on the same unidad every day.
+            var other = await admin.PostJsonAsync("/operadores", new { name = "Otro chofer", phone = (string?)null, usualRutaId = (int?)null, active = true, usualUnidadId = unidadId });
+            Assert.Contains($"{plate} ya es la unidad habitual de Chofer HABI", (await other.ReadProblemAsync(HttpStatusCode.Conflict)).GetProperty("detail").GetString());
+
+            // The office assigns no unidad today: the plan and the app show the usual one.
+            var paradaId = await AddParadaAsync(rutaId);
+            var plan = (await admin.GetOkAsync("/rutas/dia")).GetProperty("rutas").EnumerateArray().Single(r => r.GetProperty("rutaId").GetInt32() == rutaId);
+            Assert.Equal(plate, plan.GetProperty("unidadPlate").GetString());
+            Assert.True(plan.GetProperty("unidadIsUsual").GetBoolean());
+            Assert.Equal(plate, (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("shift").GetProperty("unidad").GetProperty("plate").GetString());
+
+            // Starting the shift fixes it in the day, so the notices and the km use it.
+            var started = await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 12_010, localId = "habitual-inicio" });
+            Assert.Equal($"Turno iniciado con la unidad {plate}.", started.GetProperty("message").GetString());
+            using (var scope = api.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<CleanComDbContext>();
+                Assert.Equal(unidadId, (await db.Paradas.Include(p => p.RutaDia).SingleAsync(p => p.Id == paradaId)).RutaDia!.UnidadId);
+            }
+            plan = (await admin.GetOkAsync("/rutas/dia")).GetProperty("rutas").EnumerateArray().Single(r => r.GetProperty("rutaId").GetInt32() == rutaId);
+            Assert.False(plan.GetProperty("unidadIsUsual").GetBoolean());
+            Assert.Equal(12_010, (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("card").GetProperty("km").GetInt32());
+            await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 12_020, declared = Array.Empty<object>(), confirm = true, localId = "habitual-fin" });
+        }
+        finally
+        {
+            // Other tests count the active rutas.
+            await admin.PutOkAsync($"/rutas/{rutaId}", new { code = "HABI", name = "Ruta HABI", color = "#43a047", cupoParadas = (int?)null, recoleccionGoal = (int?)null, maxReturnTime = (string?)null, maxReturnTimeSaturday = (string?)null, active = false });
+        }
+    }
+
     private static MultipartFormDataContent PhotoForm(string moment, string localId)
     {
         var png = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
@@ -174,6 +219,20 @@ public class ChoferShiftTests(ApiFactory api)
         var db = scope.ServiceProvider.GetRequiredService<CleanComDbContext>();
         var rutaDia = await db.RutaDias.SingleAsync(d => d.RutaId == rutaId && d.Date == today);
         var parada = new Parada { RutaDiaId = rutaDia.Id, Kind = ParadaKind.Insumos, Title = "Bobinas a Leones", AddressText = "Calz. de los Leones 165" };
+        db.Paradas.Add(parada);
+        await db.SaveChangesAsync();
+        return parada.Id;
+    }
+
+    /// <summary>Today's day of the ruta, without unidad, with one parada of insumos. Returns the parada.</summary>
+    private async Task<int> AddParadaAsync(int rutaId)
+    {
+        using var scope = api.Services.CreateScope();
+        var today = scope.ServiceProvider.GetRequiredService<IBusinessClock>().Today;
+        var db = scope.ServiceProvider.GetRequiredService<CleanComDbContext>();
+        var rutaDia = new RutaDia { RutaId = rutaId, Date = today };
+        db.RutaDias.Add(rutaDia);
+        var parada = new Parada { RutaDia = rutaDia, Kind = ParadaKind.Insumos, Title = "Bobinas a Leones", AddressText = "Calz. de los Leones 165" };
         db.Paradas.Add(parada);
         await db.SaveChangesAsync();
         return parada.Id;
