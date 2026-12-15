@@ -1,5 +1,5 @@
 import { Alert, Body, Button, type Schemas, Screen, space, TextField, Title, useTheme } from '@cleancom/mobile-shared';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -22,14 +22,21 @@ type Availability = Schemas['AvailabilityDto'];
  */
 export function Pedir() {
   const { colors } = useTheme();
+  // From Precios: the líneas and prendas of the cotización (/pedir?lineas=1,3&prendas=5).
+  const params = useLocalSearchParams<{ lineas?: string; prendas?: string }>();
   // Back from adding an address: show it.
   const me = useLoad(() => cuentaApi.me(), [], { reloadOnFocus: true });
   const lineas = useLoad(() => pedirApi.lineasServicio(), []);
   const beneficios = useLoad(() => beneficiosApi.mine(), []);
 
   const [addressId, setAddressId] = useState<number | null>(null);
-  const [selectedLineas, setSelectedLineas] = useState<number[]>([]);
-  const [garments, setGarments] = useState('');
+  const [selectedLineas, setSelectedLineas] = useState<number[]>(() =>
+    (params.lineas ?? '')
+      .split(',')
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0),
+  );
+  const [garments, setGarments] = useState(() => (/^\d{1,3}$/.test(params.prendas ?? '') ? params.prendas! : ''));
   const [notes, setNotes] = useState('');
   const [turno, setTurno] = useState<Schemas['Turno']>('CualquierHora');
   const [beneficioIds, setBeneficioIds] = useState<number[]>([]);

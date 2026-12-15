@@ -41,17 +41,20 @@ export function Schedule({
   direccionId,
   canEdit,
   onScheduled,
+  initial,
 }: {
   invitado: Invitado;
   direccionId: number;
   canEdit: boolean;
   onScheduled: () => void;
+  /** Prendas and líneas brought from a cotización (Responder rápido › Agendar). */
+  initial?: { garments?: number; lineas?: number[] };
 }) {
   const notify = useNotify();
   const [turno, setTurno] = useState<Turno>('CualquierHora');
   const [specificTime, setSpecificTime] = useState('');
-  const [garments, setGarments] = useState('');
-  const [lineas, setLineas] = useState<number[]>([]);
+  const [garments, setGarments] = useState(initial?.garments ? String(initial.garments) : '');
+  const [lineas, setLineas] = useState<number[]>(initial?.lineas ?? []);
   const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState(false);
   const [registeredAt, setRegisteredAt] = useState('');

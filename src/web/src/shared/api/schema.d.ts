@@ -5962,6 +5962,189 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/precios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PreciosDto"];
+                        "application/json": components["schemas"]["PreciosDto"];
+                        "text/json": components["schemas"]["PreciosDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavePreciosRequest"];
+                    "text/json": components["schemas"]["SavePreciosRequest"];
+                    "application/*+json": components["schemas"]["SavePreciosRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PreciosDto"];
+                        "application/json": components["schemas"]["PreciosDto"];
+                        "text/json": components["schemas"]["PreciosDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/precios/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PreciosDto"];
+                        "application/json": components["schemas"]["PreciosDto"];
+                        "text/json": components["schemas"]["PreciosDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/precios/cotizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CotizarRequest"];
+                    "text/json": components["schemas"]["CotizarRequest"];
+                    "application/*+json": components["schemas"]["CotizarRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CotizacionDto"];
+                        "application/json": components["schemas"]["CotizacionDto"];
+                        "text/json": components["schemas"]["CotizacionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/responder/llegamos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LlegamosDto"];
+                        "application/json": components["schemas"]["LlegamosDto"];
+                        "text/json": components["schemas"]["LlegamosDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/procesos": {
         parameters: {
             query?: never;
@@ -8912,6 +9095,64 @@ export interface components {
         };
         /** @enum {unknown} */
         CorteState: "SinTurno" | "TurnoAbierto" | "PorRevisar" | "Cerrado";
+        CotizacionDto: {
+            lines: components["schemas"]["CotizacionLineDto"][];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            discount: number;
+            discountLabel: null | string;
+            discountNotApplied: null | string;
+            /** Format: double */
+            total: number;
+            /** Format: int32 */
+            garments: number;
+            lineaServicioIds: number[];
+            text: string;
+        };
+        CotizacionLineDto: {
+            /** Format: int32 */
+            precioId: number;
+            name: string;
+            /** Format: int32 */
+            lineaServicioId: number;
+            lineaName: string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["PrecioUnit"];
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            total: number;
+        };
+        CotizacionPromocionDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            label: string;
+            type: components["schemas"]["DiscountType"];
+            /** Format: double */
+            value: number;
+            /** Format: int32 */
+            lineaServicioId: null | number;
+            /** Format: double */
+            minimumAmount: null | number;
+        };
+        CotizarItemRequest: {
+            /** Format: int32 */
+            precioId: number;
+            /** Format: double */
+            quantity: number;
+        };
+        CotizarRequest: {
+            items: components["schemas"]["CotizarItemRequest"][];
+            /** Format: int32 */
+            promocionId?: null | number;
+            /** Format: double */
+            discountPercent?: null | number;
+            /** Format: double */
+            discountAmount?: null | number;
+        };
         CoverageDto: {
             /** Format: int32 */
             id: number;
@@ -9562,6 +9803,7 @@ export interface components {
             /** Format: int32 */
             processingDays: null | number;
             active: boolean;
+            icon?: null | string;
         };
         LiveLocationDto: {
             /** Format: int32 */
@@ -9595,6 +9837,28 @@ export interface components {
             /** Format: int32 */
             skipped: number;
             message: string;
+        };
+        LlegamosDto: {
+            query: string;
+            results: components["schemas"]["LlegamosResultDto"][];
+            note: string;
+        };
+        LlegamosResultDto: {
+            covered: boolean;
+            postalCode: null | string;
+            colonias: string[];
+            borough: null | string;
+            /** Format: int32 */
+            zonaId: null | number;
+            zonaCode: null | string;
+            rutaCode: null | string;
+            rutaColor: null | string;
+            visitDays: null | string;
+            /** Format: date */
+            nextDate: null | string;
+            nextLabel: null | string;
+            otherDays: string[];
+            text: string;
         };
         LocationReadingRequest: {
             /** Format: double */
@@ -10293,6 +10557,29 @@ export interface components {
             /** Format: date-time */
             lastImportAt: null | string;
         };
+        PrecioDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: double */
+            amount: number;
+            unit: components["schemas"]["PrecioUnit"];
+        };
+        PrecioGroupDto: {
+            /** Format: int32 */
+            lineaServicioId: number;
+            name: string;
+            icon: null | string;
+            items: components["schemas"]["PrecioDto"][];
+        };
+        PreciosDto: {
+            groups: components["schemas"]["PrecioGroupDto"][];
+            note: string;
+            promociones: components["schemas"]["CotizacionPromocionDto"][];
+            listName: string;
+        };
+        /** @enum {unknown} */
+        PrecioUnit: "Pieza" | "Kg";
         ProcesoDto: {
             id: string;
             name: string;
@@ -10721,6 +11008,25 @@ export interface components {
             pushTitle: string;
             pushText: string;
             active: boolean;
+        };
+        SavePrecioGroupRequest: {
+            /** Format: int32 */
+            lineaServicioId: null | number;
+            name: string;
+            icon: null | string;
+            items: components["schemas"]["SavePrecioRequest"][];
+        };
+        SavePrecioRequest: {
+            /** Format: int32 */
+            id: null | number;
+            name: string;
+            /** Format: double */
+            amount: number;
+            unit: components["schemas"]["PrecioUnit"];
+        };
+        SavePreciosRequest: {
+            groups: components["schemas"]["SavePrecioGroupRequest"][];
+            note: null | string;
         };
         SavePromocionRequest: {
             programa: components["schemas"]["PromocionPrograma"];

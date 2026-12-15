@@ -51,11 +51,16 @@ public class ParadaType : Entity, IActivatable
 }
 
 /// <summary>
-/// Tintorería, Lavandería, Planchaduría, Sastrería, Calzado.
+/// Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado, Sastrería, Piel y especiales. Each one is also a group
+/// of the price list (Precios), with its icon and its place.
 /// </summary>
 public class LineaServicio : Entity, IActivatable
 {
     public string Name { get; set; } = "";
+    /// <summary>An emoji shown next to the name in Precios, Responder rápido and the invitado app.</summary>
+    public string? Icon { get; set; }
+    /// <summary>Place in the price list and in the lists of líneas (lower first).</summary>
+    public int SortOrder { get; set; }
     /// <summary>Promised processing days; when null, Planta.DiasProceso applies.</summary>
     public int? ProcessingDays { get; set; }
     public bool Active { get; set; } = true;

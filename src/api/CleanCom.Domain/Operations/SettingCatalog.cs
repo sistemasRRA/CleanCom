@@ -5,7 +5,8 @@ namespace CleanCom.Domain.Operations;
 
 /// <param name="PerRuta">Can be overridden per ruta (marked (R) in the business rules).</param>
 /// <param name="Description">Shown on the Operación screen, so it is written in Spanish.</param>
-public record SettingDefinition(string Key, SettingValueType Type, string InitialValue, string Description, bool PerRuta = false);
+/// <param name="Optional">Text that may be left empty.</param>
+public record SettingDefinition(string Key, SettingValueType Type, string InitialValue, string Description, bool PerRuta = false, bool Optional = false);
 
 /// <summary>
 /// Valid keys with their type and initial value, as listed in docs/03-reglas-de-negocio.md.
@@ -69,6 +70,7 @@ public static class SettingCatalog
         new(ChecklistToleranceMinutes, T.Integer, "20", "Minutos después de la salida de la base (o del regreso de la ruta) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, si falta algo, se manda el correo de aviso"),
         new(ChecklistAlertEmails, T.EmailList, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx", "Correos que reciben el aviso cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos. Separados por coma"),
         new(SucursalPhotoRequired, T.Boolean, "true", "Foto obligatoria cuando el chofer entrega un pedido en una sucursal o lo recibe de una sucursal"),
+        new(CotizacionNote, T.Text, "", "Nota al final de cada cotización de Responder rápido y de la app del invitado, por ejemplo: Recolección y entrega sin costo en tu zona. Puede quedar vacía", Optional: true),
     ];
 
     /// <summary>

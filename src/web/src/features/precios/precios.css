@@ -1,0 +1,56 @@
+/* Precios: the editor of the price list. */
+.precios-editor__hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.precios-editor textarea {
+  width: 100%;
+}
+.precios-editor__group {
+  justify-content: flex-start;
+}
+.precios-editor__icon {
+  width: 56px;
+  text-align: center;
+  font-size: 18px;
+}
+.precios-editor__name {
+  flex: 1;
+  min-width: 180px;
+  font-weight: 600;
+}
+.precios-editor__items {
+  display: grid;
+  gap: 8px;
+}
+.precios-editor__item {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 130px 90px auto;
+  gap: 8px;
+  align-items: center;
+}
+.precios-editor__amount {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.precios-editor__amount input {
+  width: 100%;
+}
+.precios-editor__items > button.link {
+  justify-self: start;
+}
+.precios-editor__footer {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--bg, var(--surface));
+}
+.precios-editor__spacer {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .precios-editor__item {
+    grid-template-columns: 1fr 110px;
+  }
+}

@@ -71,6 +71,9 @@ public static class Policies
     /// <summary>The photos of the shift checklists: seeing Evidencias y caja or Unidades.</summary>
     public const string SeesChecklists = "SeesChecklists";
 
+    /// <summary>The price list and the quote: Responder rápido, Precios or the invitado app.</summary>
+    public const string SeesPrecios = "SeesPrecios";
+
     public const string ScreenPrefix = "Screen:";
 
     public static string Screen(string screen, AccessLevel level) => $"{ScreenPrefix}{screen}:{level}";
@@ -245,7 +248,9 @@ public static class Security
             .AddPolicy(Policies.SeesEvidencias, p => WithActiveSession(p)
                 .AddRequirements(new AnyScreenRequirement([Screens.Pedidos, Screens.EvidenciasYCaja], AccessLevel.View)))
             .AddPolicy(Policies.SeesChecklists, p => WithActiveSession(p)
-                .AddRequirements(new AnyScreenRequirement([Screens.EvidenciasYCaja, Screens.Unidades], AccessLevel.View)));
+                .AddRequirements(new AnyScreenRequirement([Screens.EvidenciasYCaja, Screens.Unidades], AccessLevel.View)))
+            .AddPolicy(Policies.SeesPrecios, p => WithActiveSession(p)
+                .AddRequirements(new AnyScreenRequirement([Screens.ResponderRapido, Screens.Precios, Screens.AppInvitado], AccessLevel.View)));
 
         return services;
     }

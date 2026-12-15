@@ -59,4 +59,5 @@ public static class SettingKeys
     public const string ChecklistToleranceMinutes = "Checklist.ToleranciaMinutos";
     public const string ChecklistAlertEmails = "Checklist.CorreosAviso";
     public const string SucursalPhotoRequired = "Sucursal.FotoObligatoria";
+    public const string CotizacionNote = "Cotizacion.Nota";
 }

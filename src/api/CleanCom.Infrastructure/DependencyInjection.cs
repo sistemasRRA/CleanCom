@@ -190,6 +190,24 @@ public static class DependencyInjection
             await db.SaveChangesAsync();
             log.LogInformation("Promotions {Programa} created with {Count} rows", programa, defaults.Count);
         }
+        // The original price list, the first time (no price at all, active or not). It renames Planchaduría and Calzado.
+        if (!await db.Precios.AnyAsync())
+        {
+            await Application.Precios.PrecioService.LoadDefaultsAsync(db, CancellationToken.None);
+            log.LogInformation("Price list created: {List}", Domain.Precios.PrecioDefaults.ListName);
+        }
+        // Screens added after the first seed: their initial permissions, while no role has any permission for them.
+        foreach (var screen in Domain.Access.Screens.AddedLater)
+        {
+            if (await db.RolePermissions.AnyAsync(p => p.Screen == screen))
+            {
+                continue;
+            }
+            var grants = Domain.Access.Permissions.Later.Where(g => g.Screen == screen).ToList();
+            db.RolePermissions.AddRange(grants.Select(g => new Domain.Access.RolePermission { RoleId = g.RoleId, Screen = g.Screen, Level = g.Level }));
+            await db.SaveChangesAsync();
+            log.LogInformation("Initial permissions of {Screen} given to {Count} roles", screen, grants.Count);
+        }
     }
 
     /// <summary>

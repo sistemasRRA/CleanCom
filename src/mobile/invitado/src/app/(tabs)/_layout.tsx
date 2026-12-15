@@ -32,6 +32,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Pedir', tabBarIcon: icon('add-circle-outline') }} />
+      <Tabs.Screen name="precios" options={{ title: 'Precios', tabBarIcon: icon('pricetags-outline') }} />
       <Tabs.Screen name="pedidos" options={{ title: 'Mis pedidos', tabBarIcon: icon('receipt-outline') }} />
       <Tabs.Screen name="beneficios" options={{ title: 'Beneficios', tabBarIcon: icon('gift-outline') }} />
       <Tabs.Screen name="cuenta" options={{ title: 'Mi cuenta', tabBarIcon: icon('person-circle-outline') }} />

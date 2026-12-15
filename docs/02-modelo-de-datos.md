@@ -13,7 +13,8 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `CoberturaCP` | CodigoPostal, Colonia, Alcaldia, ZonaId | 156 registros iniciales; base para dibujar los polígonos |
 | `Lugar` | Nombre, Tipo (Base, Bodega, Tienda), Direccion, Ubicacion (`geography`), Horario | Leones, Bodega EXO, tiendas 7clean |
 | `TipoParada` | Nombre (Convenio, Insumos, Traspaso), CamposRequeridos | Editable |
-| `LineaServicio` | Nombre (Tintorería, Lavandería, Planchaduría, Sastrería, Calzado), DiasProceso | |
+| `LineaServicio` | Nombre (Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado (7shoes), Sastrería, Piel y especiales), Icono? (emoji), Orden, DiasProceso, Activa | Cada una es un grupo de la lista de Precios |
+| `Precio` | LineaServicioId, Nombre, Monto, Unidad (Pieza, Kg), Orden, Activo | La lista de Precios; quitar una prenda es baja lógica |
 | `DiaInhabil` | Fecha, Motivo | La agenda los salta |
 | `MotivoCatalogo` | Tipo (NoEntrega, AtrasoPlanta, ResultadoContacto), Texto | |
 

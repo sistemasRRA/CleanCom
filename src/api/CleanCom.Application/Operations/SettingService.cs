@@ -67,7 +67,7 @@ public class SettingService(
         {
             Key = definition.Key,
             Type = definition.Type,
-            Value = SettingValue.Normalize(definition.Type, request.Value),
+            Value = SettingValue.Normalize(definition.Type, request.Value, definition.Optional),
             EffectiveFrom = effectiveFrom < now ? now : effectiveFrom,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
         };

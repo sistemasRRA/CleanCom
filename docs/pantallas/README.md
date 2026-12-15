@@ -14,6 +14,7 @@ Una ficha por pantalla. Cada ficha dice qué hace, lo que **se conserva** del si
 | Logística | Clientes (CRM) y ficha | [oficina/clientes-crm.md](oficina/clientes-crm.md) |
 | Logística | Paradas fijas | [oficina/paradas-fijas.md](oficina/paradas-fijas.md) |
 | Logística | Promociones | [oficina/promociones.md](oficina/promociones.md) |
+| Logística | Responder rápido (¿llegamos? y cotización) | [oficina/responder-rapido.md](oficina/responder-rapido.md) |
 | Planta | Tickets en planta | [oficina/tickets-en-planta.md](oficina/tickets-en-planta.md) |
 | Gerencia | KPIs | [oficina/kpis.md](oficina/kpis.md) |
 | Gerencia | Clientes y fuentes | [oficina/clientes-y-fuentes.md](oficina/clientes-y-fuentes.md) |
@@ -22,6 +23,7 @@ Una ficha por pantalla. Cada ficha dice qué hace, lo que **se conserva** del si
 | Administración | Usuarios | [oficina/usuarios.md](oficina/usuarios.md) |
 | Administración | Operación | [oficina/operacion.md](oficina/operacion.md) |
 | Administración | Unidades | [oficina/unidades.md](oficina/unidades.md) |
+| Administración | Precios | [oficina/precios.md](oficina/precios.md) |
 | Administración | WhatsApp y metas | [oficina/whatsapp-y-metas.md](oficina/whatsapp-y-metas.md) |
 
 ## Apps

@@ -140,12 +140,25 @@ internal class ParadaTypeConfig : IEntityTypeConfiguration<ParadaType>
     }
 }
 
+internal class PrecioConfig : IEntityTypeConfiguration<CleanCom.Domain.Precios.Precio>
+{
+    public void Configure(EntityTypeBuilder<CleanCom.Domain.Precios.Precio> e)
+    {
+        e.ToTable("Precios");
+        e.Property(x => x.Name).HasMaxLength(150);
+        e.Property(x => x.Amount).HasPrecision(12, 2);
+        e.HasOne(x => x.LineaServicio).WithMany().HasForeignKey(x => x.LineaServicioId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.LineaServicioId, x.SortOrder });
+    }
+}
+
 internal class LineaServicioConfig : IEntityTypeConfiguration<LineaServicio>
 {
     public void Configure(EntityTypeBuilder<LineaServicio> e)
     {
         e.ToTable("LineasServicio");
         e.Property(x => x.Name).HasMaxLength(100);
+        e.Property(x => x.Icon).HasMaxLength(16);
         e.HasIndex(x => x.Name).IsUnique();
 
         // Processing days per línea are pending confirmation (docs/09-pendientes.md); meanwhile Planta.DiasProceso applies.

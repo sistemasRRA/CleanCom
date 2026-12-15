@@ -30,6 +30,7 @@ Reglas que mueven la agenda y el ruteo; todo cambio se aplica de inmediato. Los 
 - `GET /configuracion`, `PUT /configuracion` (con fecha de vigencia opcional), `GET /configuracion/historial?key=`.
 - `GET|POST|PUT|DELETE /lugares`, `/zonas`, `/dias-inhabiles`, `/cobertura`; `PUT /zonas/{id}/dias`.
 - `GET|POST|PUT /rutas`, `/tipos-parada`, `/lineas-servicio`, `/motivos?type=`.
+- Las **líneas de servicio** son también los grupos de [Precios](precios.md): ahí se les pone ícono y orden, y agregar o quitar un grupo agrega o da de baja la línea.
 - `GET|POST|PUT /checklist-chofer` (ver: View de Operación; cambiar: Edit): los puntos del checklist del turno del chofer. Pestaña Operación › Checklist del chofer: la tabla de puntos (orden, punto y ayuda, si se pide al iniciar o al cerrar, foto y cámara, activo) y, arriba, `Checklist.ToleranciaMinutos` y `Checklist.CorreosAviso` para cambiarlos ahí mismo. Reglas en [Checklist del turno](../../03-reglas-de-negocio.md#checklist-del-turno).
 - `GET /codigos-postales/{cp}` (colonias del CP), `GET /codigos-postales?search=`, `GET /codigos-postales/resumen`: solo sesión. `POST /codigos-postales/importar` (multipart, campo `file`): solo SuperUser y Administración.
 
