@@ -30,7 +30,8 @@ public class InvitadoAgendaService(
     PedidoBoardService pedidos,
     BeneficioService beneficios,
     AvisoService avisos,
-    TravelTimeService travel)
+    TravelTimeService travel,
+    Access.IUserService users)
 {
     private static readonly PedidoEtapa[] Path =
     [
@@ -109,6 +110,9 @@ public class InvitadoAgendaService(
                 // The chofer the office assigned that day, or the one whose usual ruta it is.
                 Operador = p.RutaDia.Operador != null ? p.RutaDia.Operador.Name
                     : db.Operadores.Where(o => o.UsualRutaId == p.RutaDia.RutaId && o.Active).Select(o => o.Name).FirstOrDefault(),
+                OperadorUserId = p.RutaDia.Operador != null ? p.RutaDia.Operador.UserId
+                    : db.Operadores.Where(o => o.UsualRutaId == p.RutaDia.RutaId && o.Active).Select(o => o.UserId).FirstOrDefault(),
+                Plate = p.RutaDia.Unidad != null ? p.RutaDia.Unidad.Plate : null,
                 Destination = p.Address != null && p.Address.Location != null ? p.Address.Location
                     : p.Location != null ? p.Location
                     : p.Lugar != null ? p.Lugar.Location : null,
@@ -140,9 +144,45 @@ public class InvitadoAgendaService(
                     (double)await settings.GetDecimalAsync(SettingKeys.RutaAverageSpeed, ct),
                     (double)await settings.GetDecimalAsync(SettingKeys.RutaDistanceFactor, ct));
         }
+        var photo = visit.OperadorUserId is { } userId ? await PhotoVersionAsync(userId, ct) : null;
         var chofer = new MyChoferDto(InvitadoTracking.FirstName(visit.Operador), visit.Code, visit.Color,
-            live?.Lat, live?.Lng, live?.At, live?.SignalLostAt, destination?.Lat, destination?.Lng, arrival);
+            live?.Lat, live?.Lng, live?.At, live?.SignalLostAt, destination?.Lat, destination?.Lng, arrival, visit.Plate, photo);
         return result with { Chofer = chofer };
+    }
+
+    /// <summary>
+    /// The photo of the chofer going to the invitado today, only while the seguimiento shows them (en camino or en
+    /// sitio) and only for the invitado's own pedido. Null without photo.
+    /// </summary>
+    public async Task<(Stream Content, string ContentType)?> ChoferPhotoAsync(int pedidoId, CancellationToken ct)
+    {
+        var own = await me.OwnIdAsync(ct);
+        var today = clock.Today;
+        var visit = await db.Paradas.AsNoTracking()
+            .Where(p => p.PedidoId == pedidoId && p.Pedido!.InvitadoId == own && p.Pedido.Active && p.Active && p.RutaDia!.Date == today)
+            .OrderByDescending(p => p.Id)
+            .Select(p => new
+            {
+                p.State,
+                UserId = p.RutaDia!.Operador != null ? p.RutaDia.Operador.UserId
+                    : db.Operadores.Where(o => o.UsualRutaId == p.RutaDia.RutaId && o.Active).Select(o => o.UserId).FirstOrDefault(),
+            })
+            .FirstOrDefaultAsync(ct);
+        return visit is { UserId: { } userId } && InvitadoTracking.ShowsChofer(visit.State) ? await users.OpenPhotoAsync(userId, ct) : null;
+    }
+
+    /// <summary>Changes with each new photo of the chofer, so the app reloads it; null without photo.</summary>
+    private async Task<string?> PhotoVersionAsync(int userId, CancellationToken ct)
+    {
+        try
+        {
+            return (await users.GetProfileAsync(userId, ct)).PhotoVersion;
+        }
+        catch (NotFoundException)
+        {
+            // A user given de baja: no photo.
+            return null;
+        }
     }
 
     /// <summary>

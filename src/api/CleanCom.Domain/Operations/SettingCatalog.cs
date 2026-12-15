@@ -68,6 +68,7 @@ public static class SettingCatalog
         new(RutaTrafficFactor, T.Decimal, "1", "Multiplica los minutos de los motores de rutas que calculan con calles libres (GraphHopper): 1.5 significa que el tráfico alarga 50% los traslados. Se calibra con las llegadas reales"),
         new(ChecklistToleranceMinutes, T.Integer, "20", "Minutos después de la salida de la base (o del regreso de la ruta) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, si falta algo, se manda el correo de aviso"),
         new(ChecklistAlertEmails, T.EmailList, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx", "Correos que reciben el aviso cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos. Separados por coma"),
+        new(SucursalPhotoRequired, T.Boolean, "true", "Foto obligatoria cuando el chofer entrega un pedido en una sucursal o lo recibe de una sucursal"),
     ];
 
     /// <summary>

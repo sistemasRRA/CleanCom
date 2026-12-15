@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using CleanCom.Application.Common;
@@ -92,6 +93,8 @@ public class EndToEndTests(ApiFactory api)
             Assert.NotNull(visit.EstimatedArrival);
             Assert.Equal(19.44, visit.EnCaminoLocation!.Y, 5);
         }
+        // Back at Leones: what was collected is left at the sucursal, with its photo, before closing the shift.
+        await SucursalAsync(chofer, pedidoId, "EntregaEnSucursal");
         await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
 
         // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.
@@ -115,7 +118,21 @@ public class EndToEndTests(ApiFactory api)
         chofer = await ChoferAsync();
         paradaId = await ParadaAsync(chofer, pedidoId, "Entrega");
         await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 30_070, localId = "e2e-inicio-2" });
-        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 280m, lat = Lat, lng = Lng });
+        // The pedido is taken from the sucursal before delivering it.
+        await SucursalAsync(chofer, pedidoId, "RecibeDeSucursal");
+        // The chofer puts their photo from the app; on the way, the invitado sees their name, the plate and the photo.
+        await (await chofer.PostAsync("/perfil/foto", PngForm("file"))).ReadOkAsync();
+        var app = await api.InvitadoAsync("5532000101");
+        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 280m, lat = Lat, lng = Lng }, async () =>
+        {
+            var seguimiento = (await app.GetOkAsync($"/yo/pedidos/{pedidoId}/seguimiento")).GetProperty("chofer");
+            Assert.Equal("Chofer", seguimiento.GetProperty("name").GetString());
+            Assert.Equal("NY9E2E1", seguimiento.GetProperty("plate").GetString());
+            Assert.False(string.IsNullOrEmpty(seguimiento.GetProperty("photoVersion").GetString()));
+            var photo = await app.GetAsync($"/yo/pedidos/{pedidoId}/chofer/foto");
+            Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+            Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
+        });
         Assert.Equal("Entregado", await EtapaAsync(admin, pedidoId));
         await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = new[] { new { method = "Efectivo", amount = 280m } }, localId = "e2e-fin-2" });
 
@@ -123,6 +140,15 @@ public class EndToEndTests(ApiFactory api)
         var avisos = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()
             .Select(a => a.GetProperty("evento").GetString()).ToList();
         Assert.Equal(["RecoleccionAgendada", "ChoferEnCamino", "RecoleccionRealizada", "EntregaConfirmada", "EntregaEnCamino", "Entregado"], EventOrder(avisos));
+        // The en-camino notices name the chofer and the plate of the unidad, as ride apps do.
+        var enCamino = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()
+            .Where(a => a.GetProperty("evento").GetString() is "ChoferEnCamino" or "EntregaEnCamino").Select(a => a.GetProperty("text").GetString()!).ToList();
+        Assert.Equal(2, enCamino.Count);
+        Assert.All(enCamino, text =>
+        {
+            Assert.Contains("Chofer, tu chofer de CleanCom", text);
+            Assert.Contains("NY9E2E1", text);
+        });
 
         // Evidencias y caja: both visits done at the address, with their photo; the entrega signed.
         var visitas = await admin.GetOkAsync($"/visitas?desde={recoleccionDay:yyyy-MM-dd}&hasta={entregaDay:yyyy-MM-dd}&ruta={rutaId}");
@@ -183,9 +209,10 @@ public class EndToEndTests(ApiFactory api)
     }
 
     /// <summary>En camino, llegué at the address, the photo (and the signature on an entrega), and the close.</summary>
-    private static async Task WorkVisitAsync(HttpClient chofer, int paradaId, bool signs, object close)
+    private static async Task WorkVisitAsync(HttpClient chofer, int paradaId, bool signs, object close, Func<Task>? onTheWay = null)
     {
         await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/en-camino", new { lat = 19.44, lng = -99.14, localId = $"e2e-camino-{paradaId}" });
+        if (onTheWay is not null) await onTheWay();
         await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/llegue", new { lat = Lat, lng = Lng, confirmOutsideRadius = false, localId = $"e2e-llegue-{paradaId}" });
         await (await chofer.PostAsync("/chofer/evidencias", PhotoForm(paradaId))).ReadOkAsync();
         if (signs)
@@ -197,6 +224,24 @@ public class EndToEndTests(ApiFactory api)
             });
         }
         await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/cerrar", close);
+    }
+
+    /// <summary>The chofer leaves the pedido at Leones or takes it from there, with a photo.</summary>
+    private static async Task SucursalAsync(HttpClient chofer, int pedidoId, string kind)
+    {
+        var leones = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("sucursal").GetProperty("lugares").EnumerateArray()
+            .First(l => l.GetProperty("name").GetString() == "Leones").GetProperty("id").GetInt32();
+        var png = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+        png.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(pedidoId.ToString()), "PedidoId" },
+            { new StringContent(kind), "Kind" },
+            { new StringContent($"e2e-suc-foto-{kind}"), "LocalId" },
+            { png, "File", "sucursal.png" },
+        };
+        await (await chofer.PostAsync("/chofer/sucursal/fotos", form)).ReadOkAsync();
+        await chofer.PostOkAsync("/chofer/sucursal", new { pedidoId, kind, lugarId = leones, localId = $"e2e-suc-{kind}" });
     }
 
     private static async Task<int> ParadaAsync(HttpClient chofer, int pedidoId, string kind)
@@ -237,6 +282,14 @@ public class EndToEndTests(ApiFactory api)
             serviceEveryKm = (int?)null, serviceEveryMonths = (int?)null, state = "Activa", notes = (string?)null,
         });
         return (rutaId, unidad.GetProperty("card").GetProperty("id").GetInt32());
+    }
+
+    /// <summary>A 1×1 PNG in a form field.</summary>
+    private static MultipartFormDataContent PngForm(string field)
+    {
+        var png = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+        png.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        return new MultipartFormDataContent { { png, field, "foto.png" } };
     }
 
     /// <summary>A 1×1 PNG taken at the address.</summary>

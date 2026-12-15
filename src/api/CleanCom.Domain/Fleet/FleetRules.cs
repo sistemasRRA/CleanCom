@@ -23,6 +23,13 @@ public record FleetAlert(FleetAlertEvent Event, FleetAlertLevel Level, string Me
 /// </summary>
 public static class FleetRules
 {
+    /// <summary>
+    /// The unidad of a ruta on a day: the one the office assigned; without one, the usual unidad of the day's chofer while
+    /// it is in service and no other ruta has it that day.
+    /// </summary>
+    public static int? DayUnidad(int? assigned, int? usual, bool usualInService, bool usualTakenElsewhere) =>
+        assigned ?? (usual is not null && usualInService && !usualTakenElsewhere ? usual : null);
+
     /// <summary>After the date, the reminder repeats every this many days until something is registered.</summary>
     public const int ReminderEveryDays = 7;
 

@@ -3448,6 +3448,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("usual_ruta_id");
 
+                    b.Property<int?>("UsualUnidadId")
+                        .HasColumnType("int")
+                        .HasColumnName("usual_unidad_id");
+
                     b.HasKey("Id")
                         .HasName("pk_operadores");
 
@@ -3458,6 +3462,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasIndex("UsualRutaId")
                         .HasDatabaseName("ix_operadores_usual_ruta_id");
+
+                    b.HasIndex("UsualUnidadId")
+                        .HasDatabaseName("ix_operadores_usual_unidad_id");
 
                     b.ToTable("operadores", (string)null);
                 });
@@ -4965,6 +4972,186 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("shift_checklist_answers", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Routing.SucursalHandoff", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<int?>("DistanceMeters")
+                        .HasColumnType("int")
+                        .HasColumnName("distance_meters");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LocalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("local_id");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography")
+                        .HasColumnName("location");
+
+                    b.Property<int>("LugarId")
+                        .HasColumnType("int")
+                        .HasColumnName("lugar_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("PedidoId")
+                        .HasColumnType("int")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<int>("RutaDiaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_dia_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sucursal_handoffs");
+
+                    b.HasIndex("LocalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sucursal_handoffs_local_id")
+                        .HasFilter("[local_id] IS NOT NULL");
+
+                    b.HasIndex("LugarId")
+                        .HasDatabaseName("ix_sucursal_handoffs_lugar_id");
+
+                    b.HasIndex("PedidoId")
+                        .HasDatabaseName("ix_sucursal_handoffs_pedido_id");
+
+                    b.HasIndex("RutaDiaId", "PedidoId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sucursal_handoffs_ruta_dia_id_pedido_id_kind")
+                        .HasFilter("[active] = 1");
+
+                    b.ToTable("sucursal_handoffs", (string)null);
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.SucursalHandoffPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("file_path");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LocalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("local_id");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography")
+                        .HasColumnName("location");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<int>("PedidoId")
+                        .HasColumnType("int")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<int>("RutaDiaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_dia_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("taken_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sucursal_handoff_photos");
+
+                    b.HasIndex("LocalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sucursal_handoff_photos_local_id")
+                        .HasFilter("[local_id] IS NOT NULL");
+
+                    b.HasIndex("PedidoId")
+                        .HasDatabaseName("ix_sucursal_handoff_photos_pedido_id");
+
+                    b.HasIndex("RutaDiaId", "PedidoId", "Kind")
+                        .HasDatabaseName("ix_sucursal_handoff_photos_ruta_dia_id_pedido_id_kind");
+
+                    b.ToTable("sucursal_handoff_photos", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Routing.TravelLeg", b =>
                 {
                     b.Property<int>("Id")
@@ -5789,7 +5976,15 @@ namespace CleanCom.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_operadores_rutas_usual_ruta_id");
 
+                    b.HasOne("CleanCom.Domain.Fleet.Unidad", "UsualUnidad")
+                        .WithMany()
+                        .HasForeignKey("UsualUnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operadores_unidades_usual_unidad_id");
+
                     b.Navigation("UsualRuta");
+
+                    b.Navigation("UsualUnidad");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Promociones.Beneficio", b =>
@@ -6051,6 +6246,53 @@ namespace CleanCom.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_shift_checklist_answers_ruta_dias_ruta_dia_id");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.SucursalHandoff", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Catalogs.Lugar", "Lugar")
+                        .WithMany()
+                        .HasForeignKey("LugarId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sucursal_handoffs_lugares_lugar_id");
+
+                    b.HasOne("CleanCom.Domain.Pedidos.Pedido", "Pedido")
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sucursal_handoffs_pedidos_pedido_id");
+
+                    b.HasOne("CleanCom.Domain.Routing.RutaDia", "RutaDia")
+                        .WithMany()
+                        .HasForeignKey("RutaDiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sucursal_handoffs_ruta_dias_ruta_dia_id");
+
+                    b.Navigation("Lugar");
+
+                    b.Navigation("Pedido");
+
+                    b.Navigation("RutaDia");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Routing.SucursalHandoffPhoto", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Pedidos.Pedido", null)
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sucursal_handoff_photos_pedidos_pedido_id");
+
+                    b.HasOne("CleanCom.Domain.Routing.RutaDia", null)
+                        .WithMany()
+                        .HasForeignKey("RutaDiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sucursal_handoff_photos_ruta_dias_ruta_dia_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Routing.Viaje", b =>

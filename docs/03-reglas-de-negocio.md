@@ -56,6 +56,7 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Unidad.KmMaximoPorTurno` | 400 | Km en un turno a partir de los cuales la app del chofer pide confirmar el kilometraje (evita errores de captura) |
 | `Checklist.ToleranciaMinutos` | 20 | Minutos después de `Ruta.SalidaBase` (inicio) o de `Ruta.RegresoMaximo` (cierre) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, lo que falte se avisa por correo |
 | `Checklist.CorreosAviso` | hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx | Quiénes reciben el correo de checklist faltante, separados por coma |
+| `Sucursal.FotoObligatoria` | Sí | Foto obligatoria cuando el chofer entrega un pedido en sucursal o lo recibe de una |
 
 Notas de implementación:
 
@@ -188,7 +189,7 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 
 ## Turno del chofer
 
-1. **Inicio de turno:** el chofer hace el checklist de inicio con sus fotos (ver [Checklist del turno](#checklist-del-turno)) y anota el kilometraje del tablero de su unidad. Sin checklist completo no puede iniciar. La unidad siempre la asigna oficina a la ruta ese día (Rutas); el chofer no la elige y sin ella no puede iniciar turno. La app muestra como aviso, sin bloquear, si la unidad está fuera de servicio o tiene falla abierta o documentos vencidos.
+1. **Inicio de turno:** el chofer hace el checklist de inicio con sus fotos (ver [Checklist del turno](#checklist-del-turno)) y anota el kilometraje del tablero de su unidad. Sin checklist completo no puede iniciar. La unidad la asigna oficina a la ruta ese día (Panel del día o Rutas); si no asignó ninguna, el chofer sale con su **unidad habitual** (Usuarios › Operadores), siempre que esté activa, en servicio y ninguna otra ruta la tenga asignada ese día. Lo que asigne oficina manda sobre la habitual. Al iniciar turno la unidad queda fija en el día, y de ahí salen la placa de los avisos, el checklist y el kilometraje. Una unidad es la habitual de un solo chofer activo. El chofer no la elige, y sin ninguna de las dos no puede iniciar turno. Ejemplo: Juan tiene como habitual la NY9050C y oficina no asignó unidad a su ruta → inicia turno con la NY9050C; si ese día oficina le dio la NY9050C a la ruta B, Juan no puede iniciar hasta que le asignen otra. La app muestra como aviso, sin bloquear, si la unidad está fuera de servicio o tiene falla abierta o documentos vencidos.
 2. **El turno es obligatorio:** las acciones sobre las paradas de hoy (en camino, llegué, fotos, firma, cerrar visita, no realizada) solo se aceptan entre "Iniciar turno" y "Cerrar turno". Una acción de otro día que llega tarde (sin señal) no se revisa.
 3. **El kilometraje nunca baja.** El inicial no puede ser menor que el último de la unidad. Ejemplo: la unidad va en 45,200 km; 45,150 se rechaza y 45,210 se acepta.
 4. **Posible error de captura:** si el inicial supera en más de `Unidad.KmMaximoPorTurno` al último de la unidad, la app pide confirmar. Ejemplo: de 45,200 a 452,100 (un dígito de más) pide confirmar; de 45,200 a 45,600 no. Una unidad sin kilometraje registrado (0) acepta cualquier valor.
@@ -226,6 +227,28 @@ Al iniciar y al cerrar su turno, el chofer revisa la unidad con un checklist en 
    - **Cierre:** a la hora de `Ruta.RegresoMaximo` de la ruta (en sábado, `Ruta.RegresoMaximoSabado`) más `Checklist.ToleranciaMinutos` (18:00 + 20 = 18:20; sábado 14:20), avisa si no ha cerrado el turno, si se cerró sin checklist de cierre (también cuando lo cierra oficina) o si le faltan fotos.
    - El aviso va por correo a `Checklist.CorreosAviso` y a la campana de oficina (quien ve Unidades, Rutas o Panel del día), una sola vez por turno y momento. Dice la ruta, el chofer, la unidad y qué falta. Si el correo no sale (no hay servidor de correo configurado o este falla), el motivo queda en Evidencias y caja.
 7. **Dónde lo revisa oficina:** en Evidencias y caja › Checklist, por día y ruta, con cada punto, su comentario y su foto; y en Unidades › Checklists de turno, con los últimos 30 días de la unidad.
+
+## Entregas en sucursal
+
+Entre el invitado y planta, la ropa pasa por una sucursal. El chofer recolecta con el invitado y deja el pedido en una sucursal (por ejemplo, Leones). Para entregarlo, lo recoge de una sucursal o tienda y lo lleva al invitado. En las cuatro entregas queda evidencia con foto.
+
+1. **Con el invitado:** la recolección y la entrega ya piden foto según `Visita.FotoObligatoria` (ver [Pedidos](#pedidos)).
+2. **Sucursal:** cualquier lugar activo de Operación › Lugares (la base, una bodega o una tienda). El chofer la elige al registrar.
+3. **Por pedido:** el chofer registra cada pedido por separado, con sus fotos y notas opcionales ("bolsa abierta", "falta una prenda"). No firma nadie de la sucursal: bastan las fotos del chofer.
+4. **Fotos:** solo con la cámara, nunca de la galería. Se suben antes de registrar, como las de una visita. Con `Sucursal.FotoObligatoria` activo, no se registra sin al menos una foto. Ejemplo: "Toma la foto de cómo entregas el pedido en la sucursal."
+5. **Quién trae el pedido:** la ropa viaja en la unidad de la ruta. El chofer solo recolecta y entrega lo de su ruta; si debe atender un pedido de otra ruta, oficina se lo asigna en la web. El chofer de una ruta trae un pedido si lo último que pasó con él en esa ruta fue que lo recolectó o lo recibió de una sucursal. Deja de traerlo al entregarlo en sucursal o al invitado. Una entrega no realizada no cambia nada: lo sigue trayendo y lo regresa a una sucursal.
+6. **Entregar en sucursal:** la app lista los pedidos que trae el chofer:
+   - los que recolectó su ruta y siguen en Recolectado (el primer ticket del POS indica que ya llegó a planta);
+   - los que recibió de una sucursal y no ha entregado.
+
+   No se puede entregar un pedido que no trae: "Este pedido no lo traes tú: no lo recolectaste ni lo recibiste de una sucursal."
+7. **Recibir de sucursal:** la app lista los pedidos de las entregas pendientes de hoy de su ruta que todavía no trae. No se recibe dos veces: "Ya traes este pedido."
+8. **Una vez al día:** cada pedido se registra una vez por ruta del día y por tipo (entregar o recibir).
+   - **Entregar al invitado:** la entrega se cierra como realizada solo si el chofer registró que recibió el pedido de una sucursal. Si no: "Primero registra en Sucursal que recibiste el pedido 12; sin eso no se puede cerrar la entrega." Como no realizada sí se puede cerrar.
+   - **Cerrar el turno:** solo cuando dejó en sucursal lo que recolectó ese día. Si no: "Antes de cerrar tu turno, registra en Sucursal que dejaste lo que recolectaste: pedido 12 (Ana López)." No lo bloquean lo recolectado otro día ni lo recibido de una sucursal que no se entregó (siguen en la lista). El cierre que hace oficina no se bloquea.
+9. **Turno:** solo con el turno abierto, como las visitas. Sin señal se guarda en el teléfono y se envía solo, con la hora en que pasó.
+10. **Las etapas no cambian:** el pedido sigue pasando a En planta con el ticket del POS y a Entregado al cerrar la entrega. La sucursal queda en el historial del pedido, por ejemplo "Entregó en sucursal Leones (13:40, 2 fotos): Bolsa cerrada".
+11. **Dónde lo revisa oficina:** en la ficha del pedido (Pedidos), sección **Sucursal**: qué pasó, día, sucursal, ruta, hora, distancia a la sucursal, notas y fotos.
 
 ## CRM
 
@@ -355,7 +378,7 @@ Cómo funciona (semana 6, modo de prueba):
 
 1. **Eventos:** recolección agendada (oficina o app), cambio de día (el invitado, oficina, o el chofer no la hizo), pedido cancelado, chofer en camino (recolección), recolección realizada (el chofer la cierra, u oficina pasa el pedido de Agendado a otra etapa), prendas en proceso (llega a En planta; inactiva), entrega confirmada (al programar o mover la entrega, con fecha y turno), entrega en camino y entregado. La encuesta NPS llega con las encuestas.
 2. **Canal:** push si el invitado tiene la app registrada en algún dispositivo; si no, WhatsApp de utilidad solo si acepta avisos por WhatsApp. Sin ninguno, el aviso queda registrado como "No se avisó" con el motivo. Las tiendas internas no reciben avisos.
-3. **Plantilla por evento** (WhatsApp y metas): nombre en Meta, texto de WhatsApp con variables `{{1}}`, `{{2}}`… y título y texto del push. Una plantilla inactiva no avisa su evento. Variables: nombre (el primer nombre), fecha ("jueves 26 de noviembre"), turno ("en la mañana"), número de pedido o prendas, según el evento.
+3. **Plantilla por evento** (WhatsApp y metas): nombre en Meta, texto de WhatsApp con variables `{{1}}`, `{{2}}`… y título y texto del push. Una plantilla inactiva no avisa su evento. Variables: nombre (el primer nombre), fecha ("jueves 26 de noviembre"), turno ("en la mañana"), número de pedido o prendas, según el evento. Los avisos de chofer en camino y entrega en camino llevan, como las apps de viajes, el nombre de pila del chofer (`{{2}}`) y la placa de la unidad del día (`{{3}}`); sin unidad asignada dicen "de CleanCom". Al arrancar, el API pasa a los textos nuevos las plantillas en camino que seguían con el texto anterior sin cambios; las que oficina ya editó se respetan. En la app, el seguimiento muestra además la foto del chofer.
 4. **Bandeja de salida:** el aviso se registra con el texto ya armado en la misma operación que lo dispara y un proceso lo envía cada 10 segundos; un proveedor lento nunca frena al chofer ni a oficina.
 5. **Repetidos:** el mismo aviso del mismo pedido con los mismos datos dentro de 10 minutos no se repite (doble clic, reenvío). Una fecha distinta sí avisa.
 6. **Modo de prueba** (sin cuenta de Meta ni proyecto de Expo): el WhatsApp queda "Por mandar a mano" con el botón "Abrir WhatsApp" (texto escrito) y "Ya lo mandé"; el push queda "Simulado". Al conectar Meta o Expo cambia solo el remitente. Si un envío real de WhatsApp falla, también queda para mandar a mano.
@@ -439,7 +462,7 @@ Cómo se calcula (semana 7, en el API):
 
 Ejemplo: con lecturas cada 30 s sin moverse, se guardan las de 10:02 y 10:04 después de la de 10:00. Si a las 10:01 ya avanzó 150 m, esa también se guarda.
 
-5. **El invitado ve a su chofer** solo mientras su parada está "en camino": antes (aunque el chofer ya esté en ruta) y después de "Llegué" no ve su ubicación. Ve su nombre de pila, la ruta, la última posición (gris pasados `Gps.SinSenalMinutos`) y la hora estimada de llegada: desde la hora de esa posición, la línea recta a su dirección por `Ruta.FactorDistancia` a `Ruta.VelocidadPromedio`, el mismo cálculo del plan de ruta mientras no se conecta Google. Ejemplo: a unos 3 km en línea recta, × 1.4 = 4.2 km a 18 km/h → 14 minutos después de la lectura.
+5. **El invitado ve a su chofer** solo mientras su parada está "en camino": antes (aunque el chofer ya esté en ruta) y después de "Llegué" no ve su ubicación. Ve su foto (la que puso oficina en Usuarios o el chofer en su app; sin foto, un ícono), su nombre de pila, la placa de la unidad, la ruta, la última posición (gris pasados `Gps.SinSenalMinutos`) y la hora estimada de llegada: desde la hora de esa posición, la línea recta a su dirección por `Ruta.FactorDistancia` a `Ruta.VelocidadPromedio`, el mismo cálculo del plan de ruta mientras no se conecta Google. Ejemplo: a unos 3 km en línea recta, × 1.4 = 4.2 km a 18 km/h → 14 minutos después de la lectura.
 
 ## Comida del chofer
 

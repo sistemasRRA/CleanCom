@@ -34,7 +34,8 @@ public class ChoferService(
     AvisoService avisos,
     UnidadService unidades,
     ChecklistItemService checklistItems,
-    ShiftChecklistService checklists)
+    ShiftChecklistService checklists,
+    SucursalQueries sucursal)
 {
     /// <summary>The chofer's ruta on a day, or why there is none.</summary>
     private sealed record Resolved(Operador? Operador, Ruta? Ruta, RutaDia? RutaDia, bool Assigned, string? Problem);
@@ -99,7 +100,7 @@ public class ChoferService(
         {
             return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, false,
                 nonWorking is null ? $"La ruta {ruta.Code} no tiene paradas el {label}." : $"Día inhábil: {nonWorking}.", [],
-                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, day, 0, ct));
+                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, resolved.Operador?.Id, day, 0, ct));
         }
 
         // Same order and estimated times as the Rutas screen.
@@ -143,18 +144,20 @@ public class ChoferService(
         var notice = nonWorking is not null ? $"Día inhábil: {nonWorking}." : paradas.Count == 0 ? $"La ruta {ruta.Code} no tiene paradas el {label}." : null;
         var open = paradas.Count(p => p.State is ParadaState.Pendiente or ParadaState.EnCamino or ParadaState.EnSitio);
         return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, resolved.Assigned, notice, paradas,
-            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, day, open, ct));
+            isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, resolved.Operador?.Id, day, open, ct),
+            Sucursal: isToday ? await sucursal.ForRutaDiaAsync(rutaDia, ct) : null);
     }
 
     /// <summary>
     /// The shift on the day shown: start and end, the unidad (or the ones to choose from) and the payments recorded and
     /// declared for the corte de caja.
     /// </summary>
-    private async Task<ChoferShiftDto> ShiftAsync(RutaDia? rutaDia, DateOnly day, int openParadas, CancellationToken ct)
+    private async Task<ChoferShiftDto> ShiftAsync(RutaDia? rutaDia, int? operadorId, DateOnly day, int openParadas, CancellationToken ct)
     {
         var maxKm = await settings.GetIntegerAsync(SettingKeys.UnidadMaxKmPerShift, ct);
-        // Always the one the office assigned in Rutas; the chofer does not choose.
-        var unidad = rutaDia?.UnidadId is { } unidadId ? await UnidadAsync(unidadId, ct) : null;
+        // The one the office assigned in Rutas, else the chofer's usual one (fixed when the shift starts); the chofer does not choose.
+        var (dayUnidadId, _) = await DayUnidad.ResolveAsync(db, rutaDia?.UnidadId, operadorId, day, rutaDia?.Id, ct);
+        var unidad = dayUnidadId is { } unidadId ? await UnidadAsync(unidadId, ct) : null;
 
         IReadOnlyList<PaymentTotalDto> recorded = [], declared = [];
         if (rutaDia is not null)
@@ -246,21 +249,33 @@ public class ChoferService(
         parada.State = ParadaState.EnCamino;
         parada.EnCaminoAt = at;
         parada.EnCaminoLocation = r.Lat is { } fromLat && r.Lng is { } fromLng ? Geo.CreatePoint(fromLat, fromLng) : null;
+        var choferAviso = await ChoferAvisoAsync(parada.RutaDia, ct);
         // EntregaConfirmada → EnCamino when the chofer goes to that entrega (Pedidos › Etapas).
         if (parada.Kind == ParadaKind.Entrega && parada.PedidoId is { } pedidoId
             && await db.Pedidos.FirstOrDefaultAsync(p => p.Id == pedidoId && p.Active, ct) is { } pedido)
         {
             PedidoFlow.Advance(pedido, PedidoEtapa.EnCamino, at, "El chofer va en camino.");
-            await avisos.PedidoAsync(pedido, AvisoEvento.EntregaEnCamino, ct);
+            await avisos.PedidoAsync(pedido, AvisoEvento.EntregaEnCamino, ct, chofer: choferAviso);
         }
         else if (parada.Kind == ParadaKind.Recoleccion && parada.PedidoId is { } recoleccionId
                  && await db.Pedidos.FirstOrDefaultAsync(p => p.Id == recoleccionId && p.Active, ct) is { } recoleccion)
         {
-            await avisos.PedidoAsync(recoleccion, AvisoEvento.ChoferEnCamino, ct);
+            await avisos.PedidoAsync(recoleccion, AvisoEvento.ChoferEnCamino, ct, chofer: choferAviso);
         }
         await db.SaveChangesAsync(ct);
         await NotifyParadaAsync(parada.Id, parada.RutaDiaId, date, ct);
         return await RutaAsync(date, ct);
+    }
+
+    /// <summary>Who goes to the invitado, for the en camino notice: the signed-in chofer's first name and the unidad's plate.</summary>
+    private async Task<ChoferAviso?> ChoferAvisoAsync(RutaDia rutaDia, CancellationToken ct)
+    {
+        var userId = currentUser.Id;
+        var name = await db.Operadores.AsNoTracking().Where(o => o.UserId == userId && o.Active).Select(o => o.Name).FirstOrDefaultAsync(ct);
+        var plate = rutaDia.UnidadId is { } unidadId
+            ? await db.Unidades.AsNoTracking().Where(u => u.Id == unidadId).Select(u => u.Plate).FirstOrDefaultAsync(ct)
+            : null;
+        return name is null || plate is null ? null : new ChoferAviso(AvisoRules.FirstName(name), plate);
     }
 
     /// <summary>

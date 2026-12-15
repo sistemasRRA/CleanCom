@@ -22,8 +22,9 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
     /// caller saves. Nothing is recorded when the event's template is inactive or the invitado is a tienda interna.
     /// </summary>
     /// <param name="date">The date the notice tells (new recolección or entrega date); default the pedido's.</param>
+    /// <param name="chofer">Who goes and in which unidad, for the en camino notices.</param>
     /// <param name="turno">The turno the notice tells; default the pedido's (recolección).</param>
-    public async Task PedidoAsync(Pedido pedido, AvisoEvento evento, CancellationToken ct, DateOnly? date = null, Turno? turno = null)
+    public async Task PedidoAsync(Pedido pedido, AvisoEvento evento, CancellationToken ct, DateOnly? date = null, Turno? turno = null, ChoferAviso? chofer = null)
     {
         var plantilla = await db.Plantillas.AsNoTracking().FirstOrDefaultAsync(p => p.Evento == evento, ct);
         var invitado = await db.Invitados.AsNoTracking().Where(i => i.Id == pedido.InvitadoId)
@@ -42,6 +43,7 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
                 [first, (date ?? pedido.EntregaDate) is { } entrega ? AvisoRules.Date(entrega) : "", AvisoRules.Turno(turno ?? Turno.CualquierHora, null)],
             AvisoEvento.PedidoCancelado => [first, pedido.Id.ToString()],
             AvisoEvento.RecoleccionRealizada => [first, AvisoRules.Garments(pedido.GarmentsApprox)],
+            AvisoEvento.ChoferEnCamino or AvisoEvento.EntregaEnCamino => [first, chofer?.Name ?? "tu chofer", chofer?.Plate ?? "de CleanCom"],
             _ => [first],
         };
         var joined = string.Join(AvisoRules.ValueSeparator, values);
@@ -198,3 +200,6 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         }).ToList();
     }
 }
+
+/// <summary>The chofer of an en camino notice: first name and the unidad's plate.</summary>
+public record ChoferAviso(string Name, string Plate);

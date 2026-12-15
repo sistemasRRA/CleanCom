@@ -27,7 +27,8 @@ public class PedidoBoardService(
     IValidator<MoveEtapaRequest> moveValidator,
     IValidator<PedidoCommentRequest> commentValidator,
     BeneficioService beneficios,
-    AvisoService avisos)
+    AvisoService avisos,
+    Chofer.SucursalQueries sucursal)
 {
     /// <summary>Entregado shows the last days only.</summary>
     private const int DeliveredDays = 7;
@@ -116,7 +117,8 @@ public class PedidoBoardService(
                 string.Join(" · ", new[] { p.Reason, p.CloseNotes }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } note ? note : null,
                 p.Cobro?.Method, p.Cobro?.Amount, p.Evidence, p.Turno)).ToList(),
             await beneficios.ForPedidoAsync(id, ct),
-            await avisos.ForPedidoAsync(id, ct));
+            await avisos.ForPedidoAsync(id, ct),
+            await sucursal.ForPedidoAsync(id, ct));
     }
 
     /// <summary>
@@ -256,6 +258,7 @@ public class PedidoBoardService(
             PedidoEventoKind.AtrasoPlanta => $"Atraso en planta{tail}",
             PedidoEventoKind.NoRecolectado => $"No se recolectó{(e.Date is { } d3 ? $" el {AgendaCalculator.Format(d3)}" : "")}{tail}",
             PedidoEventoKind.RecoleccionProgramada => $"Recolección reprogramada el {(e.Date is { } d4 ? AgendaCalculator.Format(d4) : "—")}{tail}",
+            PedidoEventoKind.Sucursal => e.Note ?? "Sucursal",
             _ => e.Kind.ToString(),
         };
     }

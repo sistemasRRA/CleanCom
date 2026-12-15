@@ -65,6 +65,44 @@ public class ProfileTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.NotFound, (await tele.GetAsync("/perfil/foto")).StatusCode);
     }
 
+    [Fact]
+    public async Task The_office_puts_and_removes_the_photo_of_a_chofer()
+    {
+        var admin = await api.AdminAsync();
+        var created = await admin.PostOkAsync("/usuarios", new
+        {
+            fullName = "Carlos Chofer Foto",
+            userName = "chofer.foto",
+            email = (string?)null,
+            phone = (string?)null,
+            role = "Chofer",
+            initialPassword = "Chofer.Inicial2026",
+            operadorId = (int?)null,
+            createOperador = false,
+            usualRutaId = (int?)null,
+        });
+        var id = created.GetProperty("id").GetInt32();
+        Assert.Equal(JsonValueKind.Null, created.GetProperty("photoVersion").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/usuarios/{id}/foto")).StatusCode);
+
+        var user = await (await admin.PostAsync($"/usuarios/{id}/foto", Form(Convert.FromBase64String(Png)))).ReadOkAsync();
+        var version = user.GetProperty("photoVersion").GetString();
+        Assert.False(string.IsNullOrEmpty(version));
+        var photo = await admin.GetAsync($"/usuarios/{id}/foto");
+        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
+        // The list shows the same version, and the chofer sees it as their own photo.
+        var listed = (await admin.GetOkAsync("/usuarios")).EnumerateArray().Single(u => u.GetProperty("id").GetInt32() == id);
+        Assert.Equal(version, listed.GetProperty("photoVersion").GetString());
+        var chofer = api.WithToken(await api.SignInOfficeAsync("chofer.foto", "Chofer.Inicial2026", "Chofer.Foto2026"));
+        Assert.Equal(HttpStatusCode.OK, (await chofer.GetAsync("/perfil/foto")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/usuarios/{id}/foto", Form([1, 2, 3, 4, 5, 6, 7, 8, 9]))).StatusCode);
+        user = await (await admin.DeleteAsync($"/usuarios/{id}/foto")).ReadOkAsync();
+        Assert.Equal(JsonValueKind.Null, user.GetProperty("photoVersion").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/usuarios/{id}/foto")).StatusCode);
+    }
+
     private static MultipartFormDataContent Form(byte[] bytes)
     {
         var file = new ByteArrayContent(bytes);

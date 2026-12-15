@@ -18,3 +18,7 @@
 .roles__preview-item { padding: 5px 8px; border-radius: 6px; display: flex; justify-content: space-between; gap: 8px; }
 .roles__preview-item span { font-size: 11px; opacity: 0.65; }
 .roles__preview-empty { opacity: 0.7; padding: 8px; }
+
+/* Photo of the user in Editar usuario. */
+.user-photo { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.user-photo__text { display: grid; gap: 6px; }

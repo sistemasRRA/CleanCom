@@ -156,6 +156,24 @@ public static class DependencyInjection
             await db.SaveChangesAsync();
             log.LogInformation("Avisos: {Count} templates created", missing.Count);
         }
+        // En camino tells the chofer and the plate: a template the office never edited moves to the new texts.
+        var templates = Domain.Avisos.AvisoRules.Defaults().ToDictionary(p => p.Evento);
+        var enCamino = Domain.Avisos.AvisoRules.PreviousDefaults.Keys.ToArray();
+        var outdated = (await db.Plantillas.Where(p => enCamino.Contains(p.Evento)).ToListAsync())
+            .Where(p => Domain.Avisos.AvisoRules.PreviousDefaults[p.Evento] == (p.WhatsAppText, p.PushTitle, p.PushText))
+            .ToList();
+        foreach (var plantilla in outdated)
+        {
+            var current = templates[plantilla.Evento];
+            plantilla.WhatsAppText = current.WhatsAppText;
+            plantilla.PushTitle = current.PushTitle;
+            plantilla.PushText = current.PushText;
+        }
+        if (outdated.Count > 0)
+        {
+            await db.SaveChangesAsync();
+            log.LogInformation("Avisos: {Count} en camino templates now tell the chofer and the plate", outdated.Count);
+        }
 
         // Promotions of the demo, per program, only while that program has none (active or not).
         foreach (var (programa, defaults) in new[]

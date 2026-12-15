@@ -50,6 +50,8 @@ public record CancelPedidoRequest(string? Note);
 /// <param name="SignalLostAt">From then on the position is old (Gps.SinSenalMinutos without a new one).</param>
 /// <param name="DestinationLat">The invitado's address on the map; null when it has no coordinates.</param>
 /// <param name="EstimatedArrival">From the last position (Ruta.VelocidadPromedio and Ruta.FactorDistancia); null without position or address.</param>
+/// <param name="Plate">Plates of the unidad the chofer goes in.</param>
+/// <param name="PhotoVersion">The chofer's photo (GET /yo/pedidos/{id}/chofer/foto?v=…); null without photo.</param>
 public record MyChoferDto(
     string? Name,
     string RutaCode,
@@ -60,4 +62,6 @@ public record MyChoferDto(
     DateTimeOffset? SignalLostAt,
     double? DestinationLat,
     double? DestinationLng,
-    DateTimeOffset? EstimatedArrival);
+    DateTimeOffset? EstimatedArrival,
+    string? Plate = null,
+    string? PhotoVersion = null);

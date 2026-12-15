@@ -29,12 +29,17 @@ export type Action =
   | { kind: 'comida-iniciar'; paradaId: 0; body: Schemas['LunchRequest'] }
   | { kind: 'comida-terminar'; paradaId: 0; body: Schemas['LunchRequest'] }
   | { kind: 'turno-foto'; paradaId: 0; body: TableroBody; fileUri: string }
-  | { kind: 'turno-checklist-foto'; paradaId: 0; body: ChecklistFotoBody; fileUri: string };
+  | { kind: 'turno-checklist-foto'; paradaId: 0; body: ChecklistFotoBody; fileUri: string }
+  | { kind: 'sucursal-foto'; paradaId: 0; body: SucursalFotoBody; fileUri: string }
+  | { kind: 'sucursal'; paradaId: 0; body: Schemas['SucursalHandoffRequest'] };
 
 export type TableroBody = { localId: string; at: string; moment: Schemas['ShiftMoment'] };
 
 /** The photo of one point of the shift checklist, sent after "Iniciar turno" or "Cerrar turno". */
 export type ChecklistFotoBody = { localId: string; at: string; moment: Schemas['ShiftMoment']; itemId: number };
+
+/** A photo of how a pedido is handed over at a sucursal, sent before "Entregar" or "Recibir". */
+export type SucursalFotoBody = { localId: string; at: string; pedidoId: number; kind: Schemas['HandoffKind']; lat: number | null; lng: number | null };
 
 export type FallaBody = { localId: string; at: string; description: string; severity: Schemas['FailureSeverity'] };
 
@@ -58,6 +63,8 @@ export const ACTION_NAME: Record<Action['kind'], string> = {
   'comida-terminar': 'Regresé de comer',
   'turno-foto': 'Foto del tablero',
   'turno-checklist-foto': 'Foto del checklist',
+  'sucursal-foto': 'Foto en sucursal',
+  sucursal: 'Entrega en sucursal',
 };
 
 /** An action that waits for signal ("queued") or that the API already answered. */
@@ -164,7 +171,7 @@ export function savedRuta(fecha: string | null): { ruta: Ruta; savedAt: string }
  */
 export async function submit(action: Action): Promise<Submitted> {
   let fileUri: string | null = null;
-  if ((action.kind === 'foto' || action.kind === 'falla' || action.kind === 'turno-foto' || action.kind === 'turno-checklist-foto') && action.fileUri) {
+  if ((action.kind === 'foto' || action.kind === 'falla' || action.kind === 'turno-foto' || action.kind === 'turno-checklist-foto' || action.kind === 'sucursal-foto') && action.fileUri) {
     // The camera's copy may be cleaned by the system; the pending photo is kept in the app's documents.
     const dir = new Directory(Paths.document, 'pendientes');
     if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
@@ -324,6 +331,22 @@ async function send(row: Row): Promise<Ruta | null> {
       form.append('File', { uri: row.file_uri, name: 'checklist.jpg', type: 'image/jpeg' } as unknown as Blob);
       return choferApi.fotoChecklist(form, signal);
     }
+    case 'sucursal-foto': {
+      const form = new FormData();
+      form.append('PedidoId', String(body.pedidoId));
+      form.append('Kind', body.kind);
+      form.append('LocalId', body.localId);
+      form.append('TakenAt', body.at);
+      if (body.lat != null && body.lng != null) {
+        form.append('Lat', String(body.lat));
+        form.append('Lng', String(body.lng));
+      }
+      form.append('File', { uri: row.file_uri, name: 'sucursal.jpg', type: 'image/jpeg' } as unknown as Blob);
+      await choferApi.fotoSucursal(form, signal);
+      return null;
+    }
+    case 'sucursal':
+      return choferApi.sucursal(body, signal);
   }
 }
 
@@ -343,6 +366,7 @@ export function apply(ruta: Ruta, kind: Action['kind'], paradaId: number, body: 
   }
   // A checklist photo does not change the screen until the API answers.
   if (kind === 'turno-checklist-foto') return ruta;
+  if (kind === 'sucursal-foto' || kind === 'sucursal') return applySucursal(ruta, kind, body, at);
   if (!ruta.paradas.some((p) => p.id === paradaId)) return ruta;
   // Leaving for a parada ends a lunch the chofer did not mark as over (as the API does).
   if (kind === 'en-camino' && ruta.shift?.lunchStartedAt && !ruta.shift.lunchEndedAt) {
@@ -402,6 +426,48 @@ function applyShift(
   }
   // A falla does not change what the screen shows until the API answers.
   return ruta;
+}
+
+/**
+ * Entregas en sucursal waiting for signal, as the API will answer them: a photo counts for its pedido; leaving a
+ * pedido takes it off "Entregar", taking one moves it from "Recibir" to "Entregar" (the chofer has it now).
+ */
+function applySucursal(ruta: Ruta, kind: 'sucursal-foto' | 'sucursal', body: unknown, at: string): Ruta {
+  const s = ruta.sucursal;
+  if (!s) return ruta;
+  if (kind === 'sucursal-foto') {
+    const b = body as SucursalFotoBody;
+    const count = (list: Schemas['ChoferHandoffPedidoDto'][]) => list.map((p) => (p.pedidoId === b.pedidoId ? { ...p, photos: p.photos + 1 } : p));
+    return {
+      ...ruta,
+      sucursal: b.kind === 'EntregaEnSucursal' ? { ...s, entregar: count(s.entregar) } : { ...s, recibir: count(s.recibir) },
+    };
+  }
+  const b = body as Schemas['SucursalHandoffRequest'];
+  const from = b.kind === 'EntregaEnSucursal' ? s.entregar : s.recibir;
+  const pedido = from.find((p) => p.pedidoId === b.pedidoId);
+  if (!pedido) return ruta;
+  const lugar = s.lugares.find((l) => l.id === b.lugarId)?.name ?? '';
+  const hecha: Schemas['ChoferHandoffDoneDto'] = {
+    id: 0,
+    pedidoId: pedido.pedidoId,
+    invitadoName: pedido.invitadoName,
+    kind: b.kind,
+    lugarName: lugar,
+    at,
+    photos: pedido.photos,
+  };
+  const entregar = s.entregar.filter((p) => p.pedidoId !== b.pedidoId);
+  return {
+    ...ruta,
+    message: null,
+    sucursal: {
+      ...s,
+      entregar: b.kind === 'RecibeDeSucursal' ? [...entregar, { ...pedido, photos: 0, detail: `Recibido de ${lugar}` }] : entregar,
+      recibir: b.kind === 'RecibeDeSucursal' ? s.recibir.filter((p) => p.pedidoId !== b.pedidoId) : s.recibir,
+      hechas: [...s.hechas, hecha],
+    },
+  };
 }
 
 /** The checklist as the API will keep it once the shift action arrives: the photos still on their way. */

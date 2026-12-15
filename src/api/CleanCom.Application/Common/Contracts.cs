@@ -66,6 +66,8 @@ public interface ICleanComDbContext
     DbSet<ChecklistItem> ChecklistItems { get; }
     DbSet<ShiftChecklistAnswer> ShiftChecklistAnswers { get; }
     DbSet<ShiftChecklistAlert> ShiftChecklistAlerts { get; }
+    DbSet<SucursalHandoff> SucursalHandoffs { get; }
+    DbSet<SucursalHandoffPhoto> SucursalHandoffPhotos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -54,6 +54,8 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `ChecklistItem` | Nombre, Ayuda?, Orden, PideFoto, Camara (Trasera, Frontal), AlIniciar, AlCerrar, Activo | Puntos del checklist del turno (Operación › Checklist del chofer). Nombre único entre los activos. Tabla `checklist_items` |
 | `ShiftChecklistAnswer` | RutaDiaId, Momento (Inicio, Fin), ChecklistItemId, NombrePunto, PideFoto, Resultado (Bien, ConProblemas), Comentario?, RutaFoto?, TipoFoto?, FotoEn?, FotoLocalId? | Respuesta del chofer a un punto en un turno; la foto en disco. Única por ruta del día, momento y punto. Tabla `shift_checklist_answers` |
 | `ShiftChecklistAlert` | RutaDiaId, Momento, Detalle, Destinatarios, CorreoEnviado, DetalleCorreo? | Aviso de checklist faltante (correo y campana), uno por ruta del día y momento. Tabla `shift_checklist_alerts` |
+| `SucursalHandoff` | RutaDiaId, PedidoId, Tipo (EntregaEnSucursal, RecibeDeSucursal), LugarId, En, Ubicacion?, DistanciaMetros?, Notas?, LocalId? | Pedido que el chofer dejó en una sucursal o recibió de una. Uno por ruta del día, pedido y tipo. Tabla `sucursal_handoffs` |
+| `SucursalHandoffPhoto` | RutaDiaId, PedidoId, Tipo, Ruta, TipoArchivo, Tamano, TomadaEn, Ubicacion?, LocalId? | Foto de una entrega en sucursal, en disco; se sube antes de registrarla. Tabla `sucursal_handoff_photos` |
 | `UbicacionChofer` | RutaDiaId, Ubicacion, TomadaEn, PrecisionMetros? | Historial reducido (reglas en GPS del chofer); la última posición también en memoria |
 
 ## Flota

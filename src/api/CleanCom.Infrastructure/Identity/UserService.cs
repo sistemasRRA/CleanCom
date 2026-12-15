@@ -23,7 +23,7 @@ public class UserService(
     IFileStore files) : IUserService
 {
     public async Task<IReadOnlyList<UserDto>> ListAsync(string? role, CancellationToken ct) =>
-        await Query(id: null, role).ToListAsync(ct);
+        (await Query(id: null, role).ToListAsync(ct)).Select(WithVersion).ToList();
 
     public async Task<UserDto> CreateAsync(CreateUserRequest r, CancellationToken ct)
     {
@@ -54,11 +54,13 @@ public class UserService(
             {
                 throw new NotFoundException($"La ruta {rutaId} no existe.");
             }
+            await OperadorService.EnsureUsualUnidadAsync(db, r.UsualUnidadId, null, ct);
             db.Operadores.Add(new Operador
             {
                 Name = user.FullName,
                 Phone = user.PhoneNumber,
                 UsualRutaId = r.UsualRutaId,
+                UsualUnidadId = r.UsualUnidadId,
                 UserId = user.Id,
             });
         }
@@ -212,7 +214,9 @@ public class UserService(
     }
 
     private async Task<UserDto> GetAsync(int id, CancellationToken ct) =>
-        await Query(id, role: null).FirstAsync(ct);
+        WithVersion(await Query(id, role: null).FirstAsync(ct));
+
+    private static UserDto WithVersion(UserDto user) => user with { PhotoVersion = ProfilePhoto.Version(user.PhotoVersion) };
 
     /// <summary>Filters go before the projection to the DTO so EF can translate them to SQL.</summary>
     private IQueryable<UserDto> Query(int? id, string? role) =>
@@ -235,7 +239,9 @@ public class UserService(
             u.MustChangePassword,
             u.LastAccess,
             o == null ? null : o.Id,
-            o == null ? null : o.Name);
+            o == null ? null : o.Name,
+            // The path for now; WithVersion turns it into the version (EF cannot).
+            u.PhotoPath);
 
     // ---------------- Mi perfil ----------------
 
@@ -281,6 +287,27 @@ public class UserService(
         user.PhotoPath = null;
         IdentityErrors.ThrowIfFailed(await users.UpdateAsync(user));
         return await GetProfileAsync(userId, ct);
+    }
+
+    public async Task<UserDto> SetUserPhotoAsync(int id, Stream photo, long length, CancellationToken ct)
+    {
+        await EnsureCanTouchUserAsync(id, ct);
+        await SetPhotoAsync(id, photo, length, ct);
+        return await GetAsync(id, ct);
+    }
+
+    public async Task<UserDto> RemoveUserPhotoAsync(int id, CancellationToken ct)
+    {
+        await EnsureCanTouchUserAsync(id, ct);
+        await RemovePhotoAsync(id, ct);
+        return await GetAsync(id, ct);
+    }
+
+    /// <summary>The user exists and the caller may change them (only a SuperUser changes another SuperUser).</summary>
+    private async Task EnsureCanTouchUserAsync(int id, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(id.ToString()) ?? throw new NotFoundException($"El usuario {id} no existe.");
+        await EnsureCanTouchAsync((await users.GetRolesAsync(user)).FirstOrDefault(), ct);
     }
 
     public async Task<(Stream Content, string ContentType)?> OpenPhotoAsync(int userId, CancellationToken ct)

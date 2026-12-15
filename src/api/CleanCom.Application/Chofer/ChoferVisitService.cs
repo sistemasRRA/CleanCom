@@ -31,7 +31,8 @@ public class ChoferVisitService(
     AgendaService agenda,
     ChoferService chofer,
     BeneficioService beneficios,
-    AvisoService avisos)
+    AvisoService avisos,
+    SucursalQueries sucursal)
 {
     public const long MaxPhotoBytes = 8 * 1024 * 1024;
     private const int MaxStrokes = 300;
@@ -93,6 +94,11 @@ public class ChoferVisitService(
             return await chofer.RutaAsync(date, ct);
         }
         VisitClosing.EnsureCanClose(ordered.First(p => p.Id == paradaId), ordered, await OrderRequiredAsync(date, ct));
+        // An entrega is closed only with the pedido taken from a sucursal (Entregas en sucursal).
+        if (parada.Kind == ParadaKind.Entrega && parada.PedidoId is { } deliveredId)
+        {
+            HandoffRules.EnsureCanDeliver(deliveredId, await sucursal.CarriesAsync(parada.RutaDia.RutaId, deliveredId, ct));
+        }
         var photos = await db.Evidence.CountAsync(e => e.ParadaId == paradaId && e.Active && e.Kind == EvidenceKind.Foto, ct);
         var photoRequired = await settings.GetBooleanAsync(SettingKeys.VisitPhotoRequired, ct);
         VisitClosing.EnsureComplete(parada.Kind, parada.PedidoId is not null,

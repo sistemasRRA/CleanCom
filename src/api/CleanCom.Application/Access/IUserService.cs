@@ -23,6 +23,12 @@ public interface IUserService
     /// <summary>Takes the photo off the profile; the file stays on disk, like every other record.</summary>
     Task<ProfileDto> RemovePhotoAsync(int userId, CancellationToken ct);
 
+    /// <summary>Usuarios: the office puts or changes another user's photo (for example the chofer's, which the invitado sees).</summary>
+    Task<UserDto> SetUserPhotoAsync(int id, Stream photo, long length, CancellationToken ct);
+
+    /// <summary>Usuarios: takes the photo off another user; the file stays on disk.</summary>
+    Task<UserDto> RemoveUserPhotoAsync(int id, CancellationToken ct);
+
     /// <summary>The photo file and its content type; null without photo.</summary>
     Task<(Stream Content, string ContentType)?> OpenPhotoAsync(int userId, CancellationToken ct);
 }

@@ -140,7 +140,7 @@ public class PanelService(
                 visits.Count(p => PanelRules.IsClosed(p.State)),
                 progress, plan.Km, plan.ReturnAt, plan.MaxReturn, lastReading, late,
                 plan.RutaDiaId is { } rd ? collected.GetValueOrDefault(rd) : 0,
-                alerts));
+                alerts, plan.UnidadIsUsual));
         }
 
         var indicators = new PanelIndicatorsDto(

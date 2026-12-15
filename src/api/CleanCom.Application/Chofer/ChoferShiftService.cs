@@ -1,3 +1,4 @@
+using CleanCom.Application.Fleet;
 using CleanCom.Application.Common;
 using CleanCom.Domain.Agenda;
 using CleanCom.Application.Operations;
@@ -27,7 +28,8 @@ public class ChoferShiftService(
     IValidator<EndShiftRequest> endValidator,
     IValidator<ReportFailureRequest> failureValidator,
     Avisos.AvisoService avisos,
-    Checklist.ShiftChecklistService checklists)
+    Checklist.ShiftChecklistService checklists,
+    SucursalQueries sucursal)
 {
     public const long MaxPhotoBytes = ChoferVisitService.MaxPhotoBytes;
 
@@ -39,7 +41,7 @@ public class ChoferShiftService(
     {
         await startValidator.ValidateAndThrowAsync(r, ct);
         var day = chofer.ShiftDay(r.At);
-        var (rutaDia, _) = await chofer.ShiftRutaDiaAsync(day, ct);
+        var (rutaDia, operador) = await chofer.ShiftRutaDiaAsync(day, ct);
         if (rutaDia.ShiftStartedAt is { } started)
         {
             if (r.LocalId is not null && r.LocalId == rutaDia.ShiftStartLocalId)
@@ -49,7 +51,7 @@ public class ChoferShiftService(
             throw new DomainException($"Ya iniciaste tu turno a las {Time(started)}.");
         }
 
-        var unidad = await UnidadForStartAsync(rutaDia, ct);
+        var unidad = await UnidadForStartAsync(rutaDia, operador.Id, ct);
         var warning = ShiftRules.CheckStart(r.Km, unidad.Km, unidad.Plate, await settings.GetIntegerAsync(SettingKeys.UnidadMaxKmPerShift, ct));
         if (warning is not null && !r.Confirm)
         {
@@ -90,6 +92,9 @@ public class ChoferShiftService(
         {
             throw new DomainException("Primero inicia tu turno.");
         }
+
+        // What the chofer collected today is left at a sucursal before closing (Entregas en sucursal).
+        HandoffRules.EnsureCanEndShift(await sucursal.CollectedNotLeftAsync(rutaDia, ct));
 
         var open = await ShiftClosing.OpenParadasAsync(db, rutaDia.Id, ct);
         var warnings = ShiftRules.CheckEnd(r.Km, startKm, await settings.GetIntegerAsync(SettingKeys.UnidadMaxKmPerShift, ct), open);
@@ -285,14 +290,19 @@ public class ChoferShiftService(
         _ => "baja",
     };
 
-    /// <summary>The unidad of the shift: always the one the office assigned to the ruta that day (Rutas).</summary>
-    private async Task<Unidad> UnidadForStartAsync(RutaDia rutaDia, CancellationToken ct)
+    /// <summary>
+    /// The unidad of the shift: the one the office assigned to the ruta that day (Rutas), else the chofer's usual one,
+    /// which is fixed in the day here so the notices, the checklist and the km use the same one.
+    /// </summary>
+    private async Task<Unidad> UnidadForStartAsync(RutaDia rutaDia, int operadorId, CancellationToken ct)
     {
-        var unidad = rutaDia.UnidadId is { } assignedId
+        var (dayUnidadId, _) = await DayUnidad.ResolveAsync(db, rutaDia.UnidadId, operadorId, rutaDia.Date, rutaDia.Id, ct);
+        rutaDia.UnidadId = dayUnidadId;
+        var unidad = dayUnidadId is { } assignedId
             ? await db.Unidades.FirstOrDefaultAsync(u => u.Id == assignedId && u.Active, ct)
             : null;
         return unidad ?? throw new DomainException(
-            $"Oficina no te ha asignado unidad el {AgendaCalculator.Format(rutaDia.Date)}. Pide a Logística que te la asigne en Rutas.");
+            $"Oficina no te ha asignado unidad el {AgendaCalculator.Format(rutaDia.Date)}. Pide a Logística que te la asigne en el Panel del día o que registre tu unidad habitual.");
     }
 
     private static void UpdateKm(Unidad unidad, int km, DateTimeOffset at) => ShiftClosing.UpdateKm(unidad, km, at);

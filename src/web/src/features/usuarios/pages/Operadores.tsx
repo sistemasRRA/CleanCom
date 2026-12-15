@@ -3,6 +3,7 @@ import { useSession } from '../../../shared/session/Session';
 import { useOperadores } from '../services/queries';
 import { Pagination, usePaged } from '../../../shared/components/Pagination';
 import { useRutas } from '../../operacion';
+import { useUnidadesActivas } from '../../unidades';
 import type { Operador } from '../types/users';
 import { ActiveBadge, QueryState } from '../../../shared/components/Page';
 import { OperadorForm } from '../components/OperadorForm';
@@ -16,6 +17,8 @@ export function Operadores() {
   const rutas = useRutas();
   const [editing, setEditing] = useState<Operador | 'new' | null>(null);
   const findRuta = (id?: number | null) => rutas.data?.find((r) => r.id === id);
+  const unidades = useUnidadesActivas();
+  const plateOf = (id?: number | null) => unidades.data?.unidades.find((u) => u.id === id)?.plate;
 
   return (
     <section className="card">
@@ -38,6 +41,7 @@ export function Operadores() {
                 <th>Nombre</th>
                 <th>Teléfono</th>
                 <th>Ruta habitual</th>
+                <th>Unidad habitual</th>
                 <th>Usuario</th>
                 <th>Estado</th>
                 <th></th>
@@ -62,6 +66,7 @@ export function Operadores() {
                         <span className="muted">—</span>
                       )}
                     </td>
+                    <td>{plateOf(o.usualUnidadId) ?? <span className="muted">—</span>}</td>
                     <td>{o.userId ? <span className="badge brand">con usuario</span> : <span className="muted">sin usuario</span>}</td>
                     <td>
                       <ActiveBadge active={o.active} />

@@ -15,6 +15,7 @@ import { CommentForm } from './CommentForm';
 import { BeneficioLine } from '../../promociones';
 import { AvisosPedido } from './AvisosPedido';
 import { Visitas } from './Visitas';
+import { Sucursales } from './Sucursales';
 import { Historial } from './Historial';
 import { pedidosApi } from '../services/pedidosApi';
 
@@ -124,6 +125,7 @@ export function PedidoDialog({ id, onClose }: { id: number; onClose: () => void 
             )}
             {d.avisos.length > 0 && <AvisosPedido avisos={d.avisos} pedidoId={d.card.id} />}
             <Visitas paradas={d.paradas} />
+            <Sucursales handoffs={d.sucursal ?? []} />
             <Historial history={d.history} />
           </div>
         )}

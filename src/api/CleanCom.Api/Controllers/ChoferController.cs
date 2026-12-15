@@ -18,7 +18,8 @@ public class ChoferController(
     ChoferVisitService visits,
     ChoferShiftService shifts,
     LocationService locations,
-    ChoferPreviewService preview) : ControllerBase
+    ChoferPreviewService preview,
+    SucursalHandoffService sucursal) : ControllerBase
 {
     /// <summary>
     /// Inicio de turno: the unidad (the office's, or the one the chofer chooses) and its starting km. Lower than the
@@ -175,6 +176,29 @@ public class ChoferController(
     [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
     public Task<ChoferRutaDto> NotDone(int id, NotDoneRequest request, CancellationToken ct) =>
         visits.NotDoneAsync(id, request, ct);
+
+    /// <summary>
+    /// Entrega en sucursal: the chofer left a pedido they have at a sucursal, or took from one a pedido they deliver
+    /// (Kind). Photos first when Sucursal.FotoObligatoria. It goes to the pedido's history.
+    /// </summary>
+    [HttpPost("sucursal")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    public Task<ChoferRutaDto> HandOff(SucursalHandoffRequest request, CancellationToken ct) =>
+        sucursal.HandOffAsync(request, ct);
+
+    /// <summary>
+    /// Photo of how a pedido is handed over at a sucursal (JPG, PNG or WebP, up to 8 MB), before "Entregar" or
+    /// "Recibir". Same localId twice returns the first one.
+    /// </summary>
+    [HttpPost("sucursal/fotos")]
+    [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]
+    [RequestSizeLimit(SucursalHandoffService.MaxPhotoBytes + 64 * 1024)]
+    public async Task<SucursalPhotoDto> HandOffPhoto([FromForm] SucursalPhotoUpload form, CancellationToken ct)
+    {
+        await using var content = form.File.OpenReadStream();
+        return await sucursal.UploadPhotoAsync(form.PedidoId, form.Kind, content, form.File.Length, form.LocalId,
+            form.Lat, form.Lng, form.TakenAt, ct);
+    }
 }
 
 /// <summary>Multipart form of a falla of the unidad; the photo is optional.</summary>
@@ -213,4 +237,16 @@ public class ChecklistPhotoUpload
     public IFormFile? File { get; set; }
     public string? LocalId { get; set; }
     public DateTimeOffset? At { get; set; }
+}
+
+/// <summary>Multipart form of a photo of a handoff at a sucursal.</summary>
+public class SucursalPhotoUpload
+{
+    public int PedidoId { get; set; }
+    public HandoffKind Kind { get; set; }
+    public IFormFile File { get; set; } = null!;
+    public string? LocalId { get; set; }
+    public double? Lat { get; set; }
+    public double? Lng { get; set; }
+    public DateTimeOffset? TakenAt { get; set; }
 }

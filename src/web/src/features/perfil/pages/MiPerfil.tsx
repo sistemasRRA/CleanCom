@@ -7,7 +7,7 @@ import { PageHeader, QueryState } from '../../../shared/components/Page';
 import { UserAvatar } from '../../../shared/components/UserAvatar';
 import { PasswordForm } from '../../auth';
 import { perfilApi } from '../services/perfilApi';
-import { squarePhoto } from '../components/photo';
+import { squarePhoto } from '../../../shared/utils/photo';
 import type { Profile } from '../types/perfil';
 
 // The menu (session) shows the name and the photo, so it is refreshed with the profile.

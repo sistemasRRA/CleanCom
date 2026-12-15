@@ -1,4 +1,5 @@
-import { PHOTO_SIZE } from '../types/perfil';
+/** Side of the square photo that is uploaded: enough for the menu, the profile and the invitado app, and light. */
+export const PHOTO_SIZE = 512;
 
 /**
  * Crops the picture to its centered square and shrinks it to PHOTO_SIZE, as a JPG: a phone photo of several MB

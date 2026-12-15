@@ -48,6 +48,15 @@ export const choferApi = {
   /** POST /chofer/turno/checklist/foto (multipart, like a photo: the caller builds the form data). */
   fotoChecklist: (form: FormData, signal?: AbortSignal) =>
     unwrap(api.POST('/chofer/turno/checklist/foto', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
+  /** POST /chofer/sucursal */
+  sucursal: (body: ApiBody<'/chofer/sucursal', 'post'>, signal?: AbortSignal) => unwrap(api.POST('/chofer/sucursal', { body, signal })),
+  /** POST /chofer/sucursal/fotos (multipart, like a photo: the caller builds the form data). */
+  fotoSucursal: (form: FormData, signal?: AbortSignal) =>
+    unwrap(api.POST('/chofer/sucursal/fotos', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null }, signal })),
+  /** POST /perfil/foto: the chofer's own photo, the one the invitado sees (multipart: the caller builds the form data). */
+  miFoto: (form: FormData) => unwrap(api.POST('/perfil/foto', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null } })),
+  /** DELETE /perfil/foto */
+  quitarMiFoto: () => unwrap(api.DELETE('/perfil/foto')),
   /** POST /chofer/ubicacion */
   ubicacion: (body: ApiBody<'/chofer/ubicacion', 'post'>) => unwrap(api.POST('/chofer/ubicacion', { body })),
 };

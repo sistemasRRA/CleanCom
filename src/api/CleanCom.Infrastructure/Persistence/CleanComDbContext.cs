@@ -68,6 +68,8 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<ShiftChecklistAnswer> ShiftChecklistAnswers => Set<ShiftChecklistAnswer>();
     public DbSet<ShiftChecklistAlert> ShiftChecklistAlerts => Set<ShiftChecklistAlert>();
+    public DbSet<SucursalHandoff> SucursalHandoffs => Set<SucursalHandoff>();
+    public DbSet<SucursalHandoffPhoto> SucursalHandoffPhotos => Set<SucursalHandoffPhoto>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccessCode> AccessCodes => Set<AccessCode>();
 
@@ -110,6 +112,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         builder.Properties<ShiftMoment>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ChecklistCamera>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ChecklistResult>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<HandoffKind>().HaveConversion<string>().HaveMaxLength(30);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

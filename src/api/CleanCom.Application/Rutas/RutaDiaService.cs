@@ -392,14 +392,6 @@ public class RutaDiaService(
         IReadOnlyList<string>? notices = null)
     {
         var plan = await PlanSettingsAsync(ruta, date, context, ct);
-        // The unidad of the day carries its own capacity; Unidad.CapacidadPrendas otherwise.
-        var unidad = rutaDia?.UnidadId is { } unidadId
-            ? await db.Unidades.AsNoTracking().Where(u => u.Id == unidadId).Select(u => new { u.Id, u.Plate, u.GarmentCapacity }).FirstOrDefaultAsync(ct)
-            : null;
-        if (unidad?.GarmentCapacity is { } capacity)
-        {
-            plan = plan with { Capacity = capacity };
-        }
         var cupo = await settings.GetIntegerAsync(SettingKeys.RutaCupoParadas, ct, ruta.Id);
 
         // Chofer: the one assigned for the day, else the operador whose usual ruta this is (if not busy in another ruta).
@@ -415,6 +407,15 @@ public class RutaDiaService(
         }
         var operadorName = operadorId is null ? null
             : await db.Operadores.AsNoTracking().Where(o => o.Id == operadorId).Select(o => o.Name).FirstOrDefaultAsync(ct);
+
+        // Unidad: the one assigned for the day, else the chofer's usual one. It carries its own capacity; Unidad.CapacidadPrendas otherwise.
+        var (unidadId, unidadIsUsual) = await DayUnidad.ResolveAsync(db, rutaDia?.UnidadId, operadorId, date, rutaDia?.Id, ct);
+        var unidad = unidadId is null ? null
+            : await db.Unidades.AsNoTracking().Where(u => u.Id == unidadId).Select(u => new { u.Id, u.Plate, u.GarmentCapacity }).FirstOrDefaultAsync(ct);
+        if (unidad?.GarmentCapacity is { } capacity)
+        {
+            plan = plan with { Capacity = capacity };
+        }
 
         var rows = rutaDia is null ? [] : await RowsAsync(rutaDia.Id, ct);
         var ordered = Sorted(rows, context);
@@ -481,7 +482,7 @@ public class RutaDiaService(
             ruta.Id, ruta.Code, ruta.Name, ruta.Color, rutaDia?.Id, operadorId, operadorName, usual,
             occupied, cupo, optimized, Time(plan.Departure), schedule.LunchStart is { } l ? Time(l) : null,
             Time(schedule.ReturnAt), Time(plan.MaxReturn), schedule.Km, schedule.Garments, plan.Capacity, alerts, paradas,
-            unidad?.Id, unidad?.Plate);
+            unidad?.Id, unidad?.Plate, unidadIsUsual);
     }
 
     /// <summary>

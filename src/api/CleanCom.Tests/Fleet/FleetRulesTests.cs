@@ -163,4 +163,17 @@ public class FleetRulesTests
     {
         Assert.Equal("ABC1234", UnidadService.NormalizePlate("abc-123 4"));
     }
+
+    [Fact]
+    public void The_unidad_of_the_day_is_the_assigned_one_else_the_usual_one_of_the_chofer_when_free()
+    {
+        // The office assigned one: it wins over the usual one.
+        Assert.Equal(7, FleetRules.DayUnidad(assigned: 7, usual: 3, usualInService: true, usualTakenElsewhere: false));
+        // None assigned: the chofer's usual unidad.
+        Assert.Equal(3, FleetRules.DayUnidad(assigned: null, usual: 3, usualInService: true, usualTakenElsewhere: false));
+        // Out of service or already in another ruta that day: no unidad (the office assigns one).
+        Assert.Null(FleetRules.DayUnidad(assigned: null, usual: 3, usualInService: false, usualTakenElsewhere: false));
+        Assert.Null(FleetRules.DayUnidad(assigned: null, usual: 3, usualInService: true, usualTakenElsewhere: true));
+        Assert.Null(FleetRules.DayUnidad(assigned: null, usual: null, usualInService: true, usualTakenElsewhere: false));
+    }
 }

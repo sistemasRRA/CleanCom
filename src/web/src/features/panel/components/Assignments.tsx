@@ -65,10 +65,11 @@ export function Assignments({ card: r, panel, date, canEdit }: { card: Card; pan
       <label className="field">
         <span>Unidad</span>
         <select value={r.unidadId ?? ''} disabled={disabled} onChange={(e) => void setUnidad(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">Sin unidad</option>
+          <option value="">{r.unidadIsUsual ? 'Unidad habitual' : 'Sin unidad'}</option>
           {unidades.map((u) => (
             <option key={u.id} value={u.id} title={u.note ?? undefined}>
               {u.name}
+              {r.unidadIsUsual && r.unidadId === u.id ? ' (habitual)' : ''}
               {u.note ? ' ⚠' : ''}
             </option>
           ))}

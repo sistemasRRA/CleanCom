@@ -65,6 +65,7 @@ export const HISTORY_TONE: Record<HistoryKind, string> = {
   AtrasoPlanta: 'warning',
   Comentario: 'comment',
   Ticket: '',
+  Sucursal: '',
 };
 
 export const HISTORY_FIRST = 8;
