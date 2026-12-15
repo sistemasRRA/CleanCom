@@ -7,6 +7,7 @@ import { PageHeader, QueryState } from '../../../shared/components/Page';
 import { InvitadoCard, InvitadoForm, InvitadoSearch, invitadosApi } from '../../invitados';
 import { AgendarDialog } from '../components/AgendarDialog';
 import { Schedule } from '../components/Schedule';
+import { parseItems } from '../../precios';
 import { AgendaBoard } from '../components/AgendaBoard';
 
 export function Agendar() {
@@ -14,15 +15,8 @@ export function Agendar() {
   // "Agendar" from the CRM opens the screen with the invitado chosen (/agendar?invitado=12).
   const [params] = useSearchParams();
   const fromCrm = Number(params.get('invitado'));
-  // "Agendar" from a cotización brings the prendas and líneas (/agendar?prendas=5&lineas=1,3).
-  const prendas = Number(params.get('prendas'));
-  const initial = {
-    garments: Number.isInteger(prendas) && prendas > 0 ? prendas : undefined,
-    lineas: (params.get('lineas') ?? '')
-      .split(',')
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0),
-  };
+  // "Agendar" from a cotización brings its prendas (/agendar?prendas=12:2,15:3.5): precio and quantity.
+  const initialPrendas = parseItems(params.get('prendas'));
   const [invitadoId, setInvitadoId] = useState<number | null>(Number.isInteger(fromCrm) && fromCrm > 0 ? fromCrm : null);
   const [direccionId, setDireccionId] = useState<number | null>(null);
   const [capturing, setCapturing] = useState(false);
@@ -78,7 +72,13 @@ export function Agendar() {
                   canEdit={canEdit}
                 />
                 {direccionId !== null ? (
-                  <Schedule invitado={invitado.data} direccionId={direccionId} canEdit={canEdit} onScheduled={() => choose(null)} initial={initial} />
+                  <Schedule
+                    invitado={invitado.data}
+                    direccionId={direccionId}
+                    canEdit={canEdit}
+                    onScheduled={() => choose(null)}
+                    initialPrendas={initialPrendas}
+                  />
                 ) : (
                   <section className="card">
                     <div className="empty">Agrega una dirección para ver cómo se agenda.</div>

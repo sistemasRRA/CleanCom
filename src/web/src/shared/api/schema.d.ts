@@ -8827,6 +8827,7 @@ export interface components {
             /** @default false */
             signed: boolean;
             beneficios?: null | components["schemas"]["ChoferBeneficioDto"][];
+            prendas?: null | string[];
         };
         ChoferPreviewDto: {
             ruta: components["schemas"]["ChoferRutaDto"];
@@ -9985,6 +9986,7 @@ export interface components {
             canCancel: boolean;
             /** Format: date-time */
             cancelUntil?: null | string;
+            prendas?: null | components["schemas"]["PedidoPrendasDto"];
         };
         NoEntregadoRequest: {
             /** Format: int32 */
@@ -10299,6 +10301,7 @@ export interface components {
             beneficios: components["schemas"]["BeneficioDto"][];
             avisos: components["schemas"]["AvisoDto"][];
             sucursal?: null | components["schemas"]["PedidoHandoffDto"][];
+            prendas?: null | components["schemas"]["PedidoPrendasDto"];
         };
         PedidoDto: {
             /** Format: int32 */
@@ -10391,6 +10394,23 @@ export interface components {
             paymentAmount?: null | number;
             evidence?: null | components["schemas"]["EvidenceRefDto"][];
             turno?: null | components["schemas"]["Turno"];
+        };
+        PedidoPrendaDto: {
+            name: string;
+            lineaName: string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["PrecioUnit"];
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            total: number;
+            text: string;
+        };
+        PedidoPrendasDto: {
+            items: components["schemas"]["PedidoPrendaDto"][];
+            /** Format: double */
+            estimatedTotal: number;
         };
         PedidoVisitaEvidenceDto: {
             /** Format: int32 */
@@ -11169,6 +11189,7 @@ export interface components {
             /** Format: date */
             date: null | string;
             beneficioIds?: null | number[];
+            prendas?: null | components["schemas"]["CotizarItemRequest"][];
         };
         ScheduleResultDto: {
             scheduled: boolean;

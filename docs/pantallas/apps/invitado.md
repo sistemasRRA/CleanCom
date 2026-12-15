@@ -35,7 +35,8 @@ Autoservicio como Uber o DiDi, pero para tintorería: el invitado pide su servic
 ## Otras secciones
 
 - **Mis beneficios:** sellos y cupones con vencimiento y código.
-- **Precios (hecho):** pestaña con la lista de precios de oficina por grupo; con + y − suma sus prendas (el total lo calcula `POST /precios/cotizar`, sin descuentos: se aplican al recibir el pedido), muestra la nota de la cotización y "Pedir servicio" abre Pedir con esas líneas y prendas ya marcadas (`/pedir?lineas=1,3&prendas=5`). Ver [Precios y cotización](../../03-reglas-de-negocio.md#precios-y-cotización).
+- **Nuestros servicios (hecho):** pestaña "Servicios" (entre Pedir y Mis pedidos) con la lista de precios de oficina por servicio: cada uno con su ícono y "Desde $59"; al abrirlo, sus prendas con − y +. El total estimado lo calcula `POST /precios/cotizar` (sin descuentos: se aplican al recibir el pedido) con la nota de la cotización, y "Pedir servicio" abre Pedir con esas prendas (`/pedir?prendas=12:2,15:3.5`). Ver [Precios y cotización](../../03-reglas-de-negocio.md#precios-y-cotización).
+- **Prendas al pedir (hecho):** en "Pedir servicio", cada servicio elegido trae "Elige tus prendas de … (opcional)", plegado, con − y + y el total estimado. Cada prenda marca su servicio, las prendas aproximadas vacías toman las piezas elegidas y se mandan en `POST /agenda/agendar` (`prendas`). El seguimiento del pedido las muestra con el total estimado (`prendas` en `GET /yo/pedidos/{id}/seguimiento`). Reglas en [Prendas del pedido](../../03-reglas-de-negocio.md#prendas-del-pedido).
 - **Mis pedidos:** historial con tickets.
 - **Mis direcciones** y **Mis datos**.
 - **Avisos (hecho, semana 7):** en Mis datos, interruptores de notificaciones en la app, WhatsApp de tu servicio y promociones por WhatsApp (`receivesPush`, `receivesWhatsApp`, `receivesPromotions` en `GET|PUT /yo`). Ver [preferencias de aviso](../../03-reglas-de-negocio.md#tipos-de-invitado).

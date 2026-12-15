@@ -8,6 +8,7 @@ import { Dialog } from '../../../shared/components/Dialog';
 import { QueryState } from '../../../shared/components/Page';
 import { etapaName } from '../types/pedidos';
 import { formatDateTime, shortDay } from '../../../shared/utils/dates';
+import { price } from '../../../shared/utils/format';
 import { MoveForm } from './MoveForm';
 import { EntregaForm, entregaTurno } from './EntregaForm';
 import { NoEntregadoForm } from './NoEntregadoForm';
@@ -99,6 +100,22 @@ export function PedidoDialog({ id, onClose }: { id: number; onClose: () => void 
             {action === 'no-entregado' && <NoEntregadoForm id={id} onDone={() => setAction(null)} />}
             {action === 'comentar' && <CommentForm id={id} onDone={() => setAction(null)} />}
 
+            {d.prendas && d.prendas.items.length > 0 && (
+              <>
+                <h3 className="form-section">Prendas al agendar (estimado)</h3>
+                <ul className="plain-list">
+                  {d.prendas.items.map((p, i) => (
+                    <li key={i}>
+                      {p.text} · <span className="muted">{p.lineaName}</span> · {price(p.total)}
+                    </li>
+                  ))}
+                  <li>
+                    <strong>Estimado: {price(d.prendas.estimatedTotal)}</strong>{' '}
+                    <span className="muted">con los precios del día que se agendó, sin descuentos</span>
+                  </li>
+                </ul>
+              </>
+            )}
             {d.tickets.length > 0 && (
               <>
                 <h3 className="form-section">Tickets</h3>

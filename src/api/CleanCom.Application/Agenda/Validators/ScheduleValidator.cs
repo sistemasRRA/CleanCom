@@ -17,5 +17,7 @@ public class ScheduleValidator : AbstractValidator<ScheduleRequest>
         RuleFor(x => x.GarmentsApprox).InclusiveBetween(0, 500).When(x => x.GarmentsApprox is not null).WithName("Prendas aproximadas");
         RuleFor(x => x.DriverNotes).MaximumLength(500).WithName("Notas para el chofer");
         RuleForEach(x => x.LineaServicioIds).GreaterThan(0).WithName("Línea de servicio");
+        RuleFor(x => x.Prendas).Must(p => p is null || p.Count <= 100).WithMessage("Son demasiadas prendas para un pedido (máximo 100 renglones).");
+        RuleForEach(x => x.Prendas).Must(p => p.PrecioId > 0).WithMessage("Falta la prenda de la lista de precios.");
     }
 }

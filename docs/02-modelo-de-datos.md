@@ -15,6 +15,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `TipoParada` | Nombre (Convenio, Insumos, Traspaso), CamposRequeridos | Editable |
 | `LineaServicio` | Nombre (Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado (7shoes), Sastrería, Piel y especiales), Icono? (emoji), Orden, DiasProceso, Activa | Cada una es un grupo de la lista de Precios |
 | `Precio` | LineaServicioId, Nombre, Monto, Unidad (Pieza, Kg), Orden, Activo | La lista de Precios; quitar una prenda es baja lógica |
+| `PedidoPrenda` | PedidoId, PrecioId?, LineaServicioId, Nombre, Unidad, Cantidad, Monto (precio del día), Activa | Prendas elegidas al agendar: estimado del pedido, sin descuentos |
 | `DiaInhabil` | Fecha, Motivo | La agenda los salta |
 | `MotivoCatalogo` | Tipo (NoEntrega, AtrasoPlanta, ResultadoContacto), Texto | |
 

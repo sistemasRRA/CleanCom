@@ -1,3 +1,4 @@
+using CleanCom.Application.Precios;
 using CleanCom.Domain.Pedidos;
 
 namespace CleanCom.Application.Agenda;
@@ -11,6 +12,9 @@ namespace CleanCom.Application.Agenda;
 /// <param name="Date">Another visit day chosen from the list. Empty = the first one with cupo.</param>
 /// <param name="BeneficioIds">Sellos or cupones of the invitado to apply: reserved for this pedido and used when its
 /// recolección closes.</param>
+/// <param name="Prendas">Optional: garments from the price list (Precios). Each one brings its línea, and without
+/// <paramref name="GarmentsApprox"/> their pieces become the prendas aproximadas. They are saved with the pedido at
+/// today's price.</param>
 public record ScheduleRequest(
     int InvitadoId,
     int AddressId,
@@ -22,4 +26,5 @@ public record ScheduleRequest(
     IReadOnlyList<int>? LineaServicioIds,
     DateTimeOffset? RegisteredAt,
     DateOnly? Date,
-    IReadOnlyList<int>? BeneficioIds = null);
+    IReadOnlyList<int>? BeneficioIds = null,
+    IReadOnlyList<CotizarItemRequest>? Prendas = null);

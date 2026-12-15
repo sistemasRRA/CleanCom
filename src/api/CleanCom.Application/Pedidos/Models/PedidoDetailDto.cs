@@ -15,4 +15,5 @@ public record PedidoDetailDto(
     IReadOnlyList<PedidoParadaDto> Paradas,
     IReadOnlyList<BeneficioDto> Beneficios,
     IReadOnlyList<AvisoDto> Avisos,
-    IReadOnlyList<Chofer.PedidoHandoffDto>? Sucursal = null);
+    IReadOnlyList<Chofer.PedidoHandoffDto>? Sucursal = null,
+    Precios.PedidoPrendasDto? Prendas = null);

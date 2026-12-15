@@ -148,6 +148,56 @@ public class PreciosTests(ApiFactory api)
         await (await admin.GetAsync("/responder/llegamos?q=a")).ReadProblemAsync(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Prendas_chosen_when_scheduling_are_saved_with_the_pedido_and_bring_their_linea()
+    {
+        await api.ScenarioAsync();
+        var invitado = await api.InvitadoAsync("5530000302");
+        var howFoundUs = (await invitado.GetOkAsync("/motivos?type=HowFoundUs"))[0].GetProperty("text").GetString();
+        await invitado.PutOkAsync("/yo", new { name = "Pablo Prendas", email = (string?)null, otherPhone = (string?)null, howFoundUs, receivesWhatsApp = true });
+        var me = await invitado.PostOkAsync("/yo/direcciones", new
+        {
+            label = "Casa", street = "Calz. de Tlalpan", exteriorNumber = "1300", interiorNumber = (string?)null, postalCode = "03340",
+            neighborhood = "Portales", borough = "Benito Juárez", references = (string?)null, lat = Scenario.Lat, lng = Scenario.Lng, zonaId = (int?)null,
+        });
+        var groups = (await invitado.GetOkAsync("/precios")).GetProperty("groups").EnumerateArray().ToList();
+        var tintoreria = groups.First(g => g.GetProperty("name").GetString() == "Tintorería");
+        var planchado = groups.First(g => g.GetProperty("name").GetString() == "Planchado");
+        var lavanderia = groups.First(g => g.GetProperty("name").GetString() == "Lavandería");
+        var camisa = Item(planchado, "Camisa / blusa");
+        var kilo = Item(lavanderia, "Lavandería por kilo");
+
+        // Tintorería chosen by hand; the prendas bring Planchado and Lavandería. Without prendas aproximadas, they are
+        // the 3 camisas (the kilos do not count).
+        var scheduled = await invitado.PostOkAsync("/agenda/agendar", new
+        {
+            invitadoId = me.GetProperty("id").GetInt32(),
+            addressId = me.GetProperty("addresses")[0].GetProperty("id").GetInt32(),
+            turno = "CualquierHora",
+            priority = false,
+            lineaServicioIds = new[] { Id(tintoreria, "lineaServicioId") },
+            prendas = new[] { new { precioId = Id(camisa), quantity = 3m }, new { precioId = Id(kilo), quantity = 2.5m } },
+        });
+        Assert.True(scheduled.GetProperty("scheduled").GetBoolean());
+        var pedidoId = scheduled.GetProperty("pedidoId").GetInt32();
+
+        var seguimiento = await invitado.GetOkAsync($"/yo/pedidos/{pedidoId}/seguimiento");
+        var pedido = seguimiento.GetProperty("pedido");
+        Assert.Equal(["Lavandería", "Planchado", "Tintorería"],
+            pedido.GetProperty("lineasServicio").EnumerateArray().Select(l => l.GetString()).Order());
+        Assert.Equal(3, pedido.GetProperty("garmentsApprox").GetInt32());
+        var prendas = seguimiento.GetProperty("prendas");
+        Assert.Equal(["3 × Camisa / blusa", "2.5 kg de Lavandería por kilo"],
+            prendas.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("text").GetString()));
+        var expected = 3 * camisa.GetProperty("amount").GetDecimal() + 2.5m * kilo.GetProperty("amount").GetDecimal();
+        Assert.Equal(expected, prendas.GetProperty("estimatedTotal").GetDecimal());
+
+        // The office sees them in the pedido's detail.
+        var admin = await api.AdminAsync();
+        var detail = await admin.GetOkAsync($"/pedidos/{pedidoId}");
+        Assert.Equal(2, detail.GetProperty("prendas").GetProperty("items").GetArrayLength());
+    }
+
     private static JsonElement Item(JsonElement group, string name) =>
         group.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("name").GetString() == name);
 

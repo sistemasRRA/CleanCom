@@ -9,6 +9,7 @@ import { ChoferCard } from '../components/ChoferCard';
 import { day, ETAPA_ICON, stamp, TURNOS } from '../../../common/format';
 import { CambiosPedido } from '../components/CambiosPedido';
 import { pedidosApi } from '../services/pedidosApi';
+import { price } from '../../precios';
 
 const VISIT: Partial<Record<Schemas['ParadaState'], string>> = {
   Pendiente: 'Tu visita es hoy.',
@@ -82,6 +83,15 @@ export function Pedido() {
             {p.entregaDate && <Body>Entrega: {day(p.entregaDate, true)}</Body>}
             {p.lineasServicio.length > 0 && <Body muted>{p.lineasServicio.join(', ')}</Body>}
             {p.garmentsApprox != null && <Body muted>{p.garmentsApprox} prendas aproximadas</Body>}
+            {s.data!.prendas && s.data!.prendas.items.length > 0 && (
+              <View style={{ gap: space.xs, marginTop: space.sm }}>
+                {s.data!.prendas.items.map((item, i) => (
+                  <Body key={i}>{`${item.text}: ${price(item.total)}`}</Body>
+                ))}
+                <Body>{`Total estimado: ${price(s.data!.prendas.estimatedTotal)}`}</Body>
+                <Body muted>El precio final se confirma al recibir tu pedido.</Body>
+              </View>
+            )}
           </Card>
           <CambiosPedido
             s={s.data!}

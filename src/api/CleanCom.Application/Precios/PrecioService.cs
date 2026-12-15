@@ -159,15 +159,7 @@ public class PrecioService(ICleanComDbContext db, ISettingService settings, IVal
         {
             throw new DomainException("Los descuentos se aplican al recibir tu pedido.");
         }
-        var ids = r.Items.Select(i => i.PrecioId).Distinct().ToList();
-        var precios = await db.Precios.AsNoTracking().Include(p => p.LineaServicio)
-            .Where(p => ids.Contains(p.Id) && p.Active && p.LineaServicio!.Active).ToDictionaryAsync(p => p.Id, ct);
-        var items = r.Items
-            .GroupBy(i => i.PrecioId)
-            .Select(g => precios.TryGetValue(g.Key, out var p)
-                ? new CotizacionItem(p.Id, p.Name, p.LineaServicioId, p.Amount, p.Unit, g.Sum(i => i.Quantity))
-                : throw new NotFoundException($"El precio {g.Key} no existe o ya no está en la lista."))
-            .ToList();
+        var (items, lineaNames) = await ItemsAsync(r.Items, ct);
 
         CotizacionPromocion? promocion = null;
         if (r.PromocionId is { } promocionId)
@@ -185,11 +177,40 @@ public class PrecioService(ICleanComDbContext db, ISettingService settings, IVal
 
         var cotizacion = CotizacionRules.Calculate(items, promocion, manual);
         var note = await settings.GetAsync(SettingKeys.CotizacionNote, null, ct);
-        var lineaNames = precios.Values.DistinctBy(p => p.LineaServicioId).ToDictionary(p => p.LineaServicioId, p => p.LineaServicio!.Name);
         return new CotizacionDto(
             cotizacion.Lines.Select(l => new CotizacionLineDto(l.PrecioId, l.Name, l.LineaServicioId, lineaNames[l.LineaServicioId], l.Quantity, l.Unit, l.Amount, l.Total)).ToList(),
             cotizacion.Subtotal, cotizacion.Discount, cotizacion.DiscountLabel, cotizacion.DiscountNotApplied, cotizacion.Total,
             cotizacion.Garments, cotizacion.Lines.Select(l => l.LineaServicioId).Distinct().ToList(), CotizacionRules.Text(cotizacion, note));
+    }
+
+    /// <summary>
+    /// The prendas of a pedido priced with the current list, without discounts (Agendar and the invitado app). Null
+    /// without prendas.
+    /// </summary>
+    public async Task<Cotizacion?> EstimateAsync(IReadOnlyList<CotizarItemRequest>? prendas, CancellationToken ct)
+    {
+        if (prendas is null || prendas.Count == 0)
+        {
+            return null;
+        }
+        var (items, _) = await ItemsAsync(prendas, ct);
+        return CotizacionRules.Calculate(items, null, null);
+    }
+
+    /// <summary>The items with their current price (repeated ones together) and the names of their líneas.</summary>
+    private async Task<(List<CotizacionItem> Items, Dictionary<int, string> LineaNames)> ItemsAsync(IReadOnlyList<CotizarItemRequest> requested, CancellationToken ct)
+    {
+        var ids = requested.Select(i => i.PrecioId).Distinct().ToList();
+        var precios = await db.Precios.AsNoTracking().Include(p => p.LineaServicio)
+            .Where(p => ids.Contains(p.Id) && p.Active && p.LineaServicio!.Active).ToDictionaryAsync(p => p.Id, ct);
+        var items = requested
+            .GroupBy(i => i.PrecioId)
+            .Select(g => precios.TryGetValue(g.Key, out var p)
+                ? new CotizacionItem(p.Id, p.Name, p.LineaServicioId, p.Amount, p.Unit, g.Sum(i => i.Quantity))
+                : throw new NotFoundException($"El precio {g.Key} no existe o ya no está en la lista."))
+            .ToList();
+        var lineaNames = precios.Values.DistinctBy(p => p.LineaServicioId).ToDictionary(p => p.LineaServicioId, p => p.LineaServicio!.Name);
+        return (items, lineaNames);
     }
 
     private async Task<IReadOnlyList<CotizacionPromocionDto>> PromocionesAsync(IReadOnlyList<LineaServicio> lineas, CancellationToken ct)

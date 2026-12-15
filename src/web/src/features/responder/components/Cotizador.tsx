@@ -6,11 +6,20 @@ import { QueryState } from '../../../shared/components/Page';
 import { useNotify } from '../../../shared/components/Toasts';
 import { useSession } from '../../../shared/session/Session';
 import { copyText, price } from '../../../shared/utils/format';
-import { preciosApi, UNIT, type CotizarRequest, type Precio, type PrecioGroup } from '../../precios';
+import {
+  addQuantity,
+  chosenItems,
+  itemsParam,
+  preciosApi,
+  PrendaList,
+  type CotizarRequest,
+  type Precio,
+  type PrecioGroup,
+  type Quantities,
+} from '../../precios';
 
 type Manual = { kind: 'percent' | 'amount'; value: string };
 
-const step = (p: Precio) => (p.unit === 'Kg' ? 0.5 : 1);
 const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** "Precios y cotización": the price list with +/- per item; the API adds it up, applies the discount and writes the text. */
@@ -18,15 +27,13 @@ export function Cotizador() {
   const { can } = useSession();
   const notify = useNotify();
   const precios = useQuery({ queryKey: keys.precios, queryFn: preciosApi.list });
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [quantities, setQuantities] = useState<Quantities>({});
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [promocionId, setPromocionId] = useState<number | null>(null);
   const [manual, setManual] = useState<Manual>({ kind: 'percent', value: '' });
 
-  const items = Object.entries(quantities)
-    .filter(([, q]) => q > 0)
-    .map(([id, quantity]) => ({ precioId: Number(id), quantity }));
+  const items = chosenItems(quantities);
   const manualValue = Number(manual.value);
   const hasManual = manual.value.trim() !== '' && manualValue > 0;
   const body: CotizarRequest = {
@@ -45,10 +52,7 @@ export function Cotizador() {
   const cotizacion = items.length > 0 ? quote.data : undefined;
 
   function add(p: Precio, by: number) {
-    setQuantities((q) => {
-      const next = Math.max(0, Math.round(((q[p.id] ?? 0) + by) * 100) / 100);
-      return { ...q, [p.id]: next };
-    });
+    setQuantities((q) => addQuantity(q, p, by));
   }
 
   function clear() {
@@ -98,34 +102,9 @@ export function Cotizador() {
                   <span className="cotizador__chevron">{isOpen(g) ? '▾' : '▸'}</span>
                 </button>
                 {isOpen(g) && (
-                  <ul className="cotizador__items">
-                    {list.map((p) => {
-                      const q = quantities[p.id] ?? 0;
-                      return (
-                        <li key={p.id} className={q > 0 ? 'chosen' : undefined}>
-                          <span>{p.name}</span>
-                          <span className="muted">
-                            {price(p.amount)} / {UNIT[p.unit]}
-                          </span>
-                          <span className="cotizador__stepper">
-                            <button
-                              type="button"
-                              className="small"
-                              disabled={q === 0}
-                              aria-label={`Quitar ${p.name}`}
-                              onClick={() => add(p, -step(p))}
-                            >
-                              −
-                            </button>
-                            <span className="cotizador__qty">{p.unit === 'Kg' ? `${q} kg` : q}</span>
-                            <button type="button" className="small" aria-label={`Agregar ${p.name}`} onClick={() => add(p, step(p))}>
-                              +
-                            </button>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="cotizador__items">
+                    <PrendaList items={list} quantities={quantities} onAdd={add} />
+                  </div>
                 )}
               </section>
             );
@@ -217,13 +196,7 @@ export function Cotizador() {
                 </button>
               )}
               {cotizacion && can('agendar', 'edit') && (
-                <Link
-                  className="button"
-                  to={`/agendar?${new URLSearchParams({
-                    ...(cotizacion.garments > 0 ? { prendas: String(Math.round(cotizacion.garments)) } : {}),
-                    lineas: cotizacion.lineaServicioIds.join(','),
-                  })}`}
-                >
+                <Link className="button" to={`/agendar?${new URLSearchParams({ prendas: itemsParam(quantities) })}`}>
                   Agendar
                 </Link>
               )}

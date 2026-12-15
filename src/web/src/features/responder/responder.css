@@ -99,31 +99,7 @@
   color: var(--text-muted);
 }
 .cotizador__items {
-  list-style: none;
-  margin: 0;
   padding: 0 16px 8px;
-  display: grid;
-}
-.cotizador__items li {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 12px;
-  align-items: center;
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
-}
-.cotizador__items li.chosen > span:first-child {
-  font-weight: 600;
-}
-.cotizador__stepper {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-.cotizador__qty {
-  min-width: 44px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 .cotizador__manual {
   width: 90px;

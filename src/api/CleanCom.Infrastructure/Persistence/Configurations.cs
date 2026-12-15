@@ -152,6 +152,20 @@ internal class PrecioConfig : IEntityTypeConfiguration<CleanCom.Domain.Precios.P
     }
 }
 
+internal class PedidoPrendaConfig : IEntityTypeConfiguration<CleanCom.Domain.Precios.PedidoPrenda>
+{
+    public void Configure(EntityTypeBuilder<CleanCom.Domain.Precios.PedidoPrenda> e)
+    {
+        e.ToTable("PedidoPrendas");
+        e.Property(x => x.Name).HasMaxLength(150);
+        e.Property(x => x.Quantity).HasPrecision(8, 2);
+        e.Property(x => x.Amount).HasPrecision(12, 2);
+        e.HasOne(x => x.Pedido).WithMany(p => p.Prendas).HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.LineaServicio).WithMany().HasForeignKey(x => x.LineaServicioId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => x.PedidoId);
+    }
+}
+
 internal class LineaServicioConfig : IEntityTypeConfiguration<LineaServicio>
 {
     public void Configure(EntityTypeBuilder<LineaServicio> e)

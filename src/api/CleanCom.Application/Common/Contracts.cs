@@ -29,6 +29,7 @@ public interface ICleanComDbContext
     DbSet<ParadaType> ParadaTypes { get; }
     DbSet<LineaServicio> LineasServicio { get; }
     DbSet<CleanCom.Domain.Precios.Precio> Precios { get; }
+    DbSet<CleanCom.Domain.Precios.PedidoPrenda> PedidoPrendas { get; }
     DbSet<NonWorkingDay> NonWorkingDays { get; }
     DbSet<Reason> Reasons { get; }
     DbSet<Operador> Operadores { get; }

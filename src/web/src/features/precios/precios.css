@@ -54,3 +54,32 @@
     grid-template-columns: 1fr 110px;
   }
 }
+
+/* The prices of a group with − and + (Responder rápido and Agendar). */
+.prenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.prenda-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.prenda-list li.chosen > span:first-child {
+  font-weight: 600;
+}
+.prenda-list__stepper {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.prenda-list__qty {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

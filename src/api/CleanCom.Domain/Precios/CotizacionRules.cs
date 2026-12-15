@@ -118,8 +118,7 @@ public static class CotizacionRules
         var text = new StringBuilder("*Cotización CleanCom*\n");
         foreach (var line in cotizacion.Lines)
         {
-            var quantity = line.Unit == PrecioUnit.Kg ? $"{Quantity(line.Quantity)} kg de" : $"{Quantity(line.Quantity)} ×";
-            text.Append($"{quantity} {line.Name}: {Money(line.Total)}\n");
+            text.Append($"{Describe(line.Name, line.Quantity, line.Unit)}: {Money(line.Total)}\n");
         }
         if (cotizacion.Discount > 0)
         {
@@ -133,6 +132,10 @@ public static class CotizacionRules
         }
         return text.ToString();
     }
+
+    /// <summary>"2 × Camisa / blusa" or "3.5 kg de Lavandería por kilo".</summary>
+    public static string Describe(string name, decimal quantity, PrecioUnit unit) =>
+        unit == PrecioUnit.Kg ? $"{Quantity(quantity)} kg de {name}" : $"{Quantity(quantity)} × {name}";
 
     /// <summary>"$1,199" or "$1,199.50".</summary>
     public static string Money(decimal amount) =>

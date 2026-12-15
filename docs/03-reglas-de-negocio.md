@@ -376,6 +376,16 @@ Pantallas: [Precios](pantallas/oficina/precios.md) y [Responder rápido](pantall
 8. **Texto para WhatsApp:** "*Cotización CleanCom*", una línea por prenda ("2 × Camisa / blusa: $178", "3.5 kg de Lavandería por kilo: $241.50"), subtotal y descuento si hay, "*Total: $x*" y la nota `Cotizacion.Nota`.
 9. **Invitado:** ve los grupos con prendas, sin promociones, y cotiza sin descuentos (400: "Los descuentos se aplican al recibir tu pedido.").
 
+### Prendas del pedido
+
+Al agendar (Agendar o "Pedir servicio" en la app) se pueden elegir **prendas de la lista de Precios**. Es opcional: sin prendas todo sigue igual (líneas y prendas aproximadas a mano).
+
+1. Cada prenda **marca su línea** de servicio; las líneas elegidas a mano se quedan. Ejemplo: Tintorería a mano más 3 camisas de Planchado y 4.5 kg de Lavandería → Tintorería, Planchado y Lavandería.
+2. **Prendas aproximadas:** si se escriben, mandan; si se dejan vacías, son las **piezas** elegidas (los kilos no cuentan). En el mismo ejemplo: 3 camisas + 2 pantalones y 4.5 kg → 5 prendas aproximadas.
+3. Se guardan **con el pedido** con nombre, cantidad y precio **del día que se agendó**: si después cambia la lista de Precios, el estimado no se mueve. Quitar una línea al agendar quita sus prendas.
+4. Es un **estimado sin descuentos**; el ticket real lo hace planta (o el POS). El chofer ve las prendas en la recolección ("3 × Camisa / blusa", "4.5 kg de Lavandería por kilo"); oficina en el detalle del pedido y el invitado en su seguimiento, con el total estimado.
+5. Hasta 100 renglones por pedido; cada prenda debe estar activa en la lista.
+
 ### ¿Llegamos?
 
 `GET /responder/llegamos?q=` busca en la **Cobertura** activa (de zonas activas). Un CP se busca exacto; si no es CP, por parte del nombre de la colonia (al menos 3 letras). Da un resultado por CP y zona, hasta 6:

@@ -63,6 +63,9 @@ public class Pedido : Entity, IActivatable
     public List<PedidoEvento> Eventos { get; set; } = [];
 
     public List<PedidoLineaServicio> LineasServicio { get; set; } = [];
+
+    /// <summary>Prendas chosen from the price list when scheduling (optional, an estimate).</summary>
+    public List<CleanCom.Domain.Precios.PedidoPrenda> Prendas { get; set; } = [];
 }
 
 public class PedidoLineaServicio

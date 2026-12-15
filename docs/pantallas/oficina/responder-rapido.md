@@ -19,7 +19,7 @@ Para contestar por teléfono o WhatsApp sin salir de una pantalla: si llegamos a
 - La lista de [Precios](precios.md) por grupo (con su ícono), plegable y con buscador de prenda.
 - **+ / −** por prenda: de 1 en 1 por pieza y de 0.5 kg por kilo.
 - **Descuento:** botones con las promociones activas de tipo porcentaje o monto ("Docena con 15%"), o un descuento escrito a mano en % o $. Uno a la vez. Una promoción de una línea solo descuenta esa línea; si no aplica (otra línea, no llega al mínimo) lo dice y no descuenta.
-- **Barra de abajo:** prendas, subtotal, descuento y **Total**; "Copiar" copia la cotización ("*Cotización CleanCom* … *Total: $1,199*" más la nota de Precios), "Agendar" abre Agendar con las prendas y líneas de la cotización (`/agendar?prendas=5&lineas=1,3`) y "Limpiar".
+- **Barra de abajo:** prendas, subtotal, descuento y **Total**; "Copiar" copia la cotización ("*Cotización CleanCom* … *Total: $1,199*" más la nota de Precios), "Agendar" abre Agendar con las prendas de la cotización (`/agendar?prendas=12:2,15:3.5`, precio y cantidad); ahí cada prenda marca su línea y "Limpiar".
 - "Editar precios" lleva a Precios (con permiso de editar Precios).
 
 ## Endpoints
@@ -32,4 +32,4 @@ Para contestar por teléfono o WhatsApp sin salir de una pantalla: si llegamos a
 - Un CP cubierto muestra la misma próxima fecha que Agendar para esa zona.
 - Un CP fuera de la cobertura dice "No llegamos" y se puede copiar.
 - La cotización suma en el API, aplica una promoción solo a su línea y avisa cuando no aplica.
-- "Agendar" desde la cotización llega a Agendar con prendas y líneas ya marcadas.
+- "Agendar" desde la cotización llega a Agendar con las prendas elegidas y sus líneas marcadas.
