@@ -77,7 +77,8 @@ public static class AgendaCalculator
     public static string Format(DateOnly date) =>
         date.ToString("ddd d MMM", Spanish).Replace(".", "", StringComparison.Ordinal);
 
-    private static string DayList(IEnumerable<DayOfWeek> days)
+    /// <summary>"miércoles y sábado", Monday first.</summary>
+    public static string DayList(IEnumerable<DayOfWeek> days)
     {
         // Monday first, as the office reads the week.
         var names = days.Distinct()

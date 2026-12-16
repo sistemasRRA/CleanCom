@@ -57,6 +57,7 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Checklist.ToleranciaMinutos` | 20 | Minutos después de `Ruta.SalidaBase` (inicio) o de `Ruta.RegresoMaximo` (cierre) para hacer el checklist del turno y subir sus fotos; pasado ese tiempo, lo que falte se avisa por correo |
 | `Checklist.CorreosAviso` | hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx | Quiénes reciben el correo de checklist faltante, separados por coma |
 | `Sucursal.FotoObligatoria` | Sí | Foto obligatoria cuando el chofer entrega un pedido en sucursal o lo recibe de una |
+| `Cotizacion.Nota` | (vacía) | Nota al final de cada cotización (Precios). Es la única clave que puede quedar vacía |
 
 Notas de implementación:
 
@@ -357,6 +358,42 @@ Cómo funciona (semana 6):
 8. **Liberar:** si el pedido se cancela o se da de baja, sus beneficios apartados regresan al invitado.
 9. **Tiendas internas** no reciben beneficios.
 10. **Tope de un sello:** si un sello pasa de `Promociones.TopeSello` de los sellos otorgados, Promociones lo marca y al darlo a mano se avisa; se sigue pudiendo dar.
+
+## Precios y cotización
+
+Pantallas: [Precios](pantallas/oficina/precios.md) y [Responder rápido](pantallas/oficina/responder-rapido.md); en la app del invitado, la pestaña Precios.
+
+1. **Grupos = líneas de servicio.** Cada grupo de la lista es una `LineaServicio` con ícono y orden; sus prendas son `Precio` (nombre, monto, por pieza o por kg). Quitar un grupo da de baja la línea.
+2. **Lista original:** "Lista original 2026 AA" (la de la demo). Se carga sola la primera vez que el API arranca sin precios y con "Regresar a la lista original". Liga cada grupo con la línea del mismo nombre o de su nombre anterior (Planchaduría → Planchado, Calzado → Calzado (7shoes)).
+3. **Cotizar** (`POST /precios/cotizar`): suma cantidad × precio de cada prenda. Por pieza, cantidades enteras; por kg, con decimales. Cada cantidad entre 0 y 999 (sin incluir el 0). Las prendas repetidas se juntan.
+4. **Un descuento a la vez:** una promoción activa de tipo **porcentaje o monto** (los demás tipos no se pueden cotizar), o un descuento a mano: porcentaje de más de 0 a 100, o monto mayor que 0.
+5. **Promoción de una línea:** descuenta solo el subtotal de esa línea. Si la cotización no la incluye, o no llega a su mínimo, no descuenta y lo dice. Ejemplos:
+   - 2 camisas de Tintorería ($89) y 3.5 kg de Lavandería por kilo ($69) → subtotal $419.50; con "Lavado 20%" (Lavandería) el descuento es $48.30 (20% de $241.50) y el total $371.20.
+   - 2 camisas de Tintorería con "Tenis $50" (Calzado (7shoes)) → sin descuento: "Tenis $50 es para Calzado (7shoes) y la cotización no la incluye."
+   - 2 camisas ($178) con una promoción desde $300 → "Bienvenida aplica desde $300; la cotización suma $178."
+6. **Monto:** nunca pasa del subtotal al que aplica (el total no queda negativo).
+7. **Prendas** de la cotización = suma de las cantidades por pieza (los kilos no cuentan). Es lo que pasa a "Prendas aproximadas" al agendar.
+8. **Texto para WhatsApp:** "*Cotización CleanCom*", una línea por prenda ("2 × Camisa / blusa: $178", "3.5 kg de Lavandería por kilo: $241.50"), subtotal y descuento si hay, "*Total: $x*" y la nota `Cotizacion.Nota`.
+9. **Invitado:** ve los grupos con prendas, sin promociones, y cotiza sin descuentos (400: "Los descuentos se aplican al recibir tu pedido.").
+
+### Prendas del pedido
+
+Al agendar (Agendar o "Pedir servicio" en la app) se pueden elegir **prendas de la lista de Precios**. Es opcional: sin prendas todo sigue igual (líneas y prendas aproximadas a mano).
+
+1. Cada prenda **marca su línea** de servicio; las líneas elegidas a mano se quedan. Ejemplo: Tintorería a mano más 3 camisas de Planchado y 4.5 kg de Lavandería → Tintorería, Planchado y Lavandería.
+2. **Prendas aproximadas:** si se escriben, mandan; si se dejan vacías, son las **piezas** elegidas (los kilos no cuentan). En el mismo ejemplo: 3 camisas + 2 pantalones y 4.5 kg → 5 prendas aproximadas.
+3. Se guardan **con el pedido** con nombre, cantidad y precio **del día que se agendó**: si después cambia la lista de Precios, el estimado no se mueve. Quitar una línea al agendar quita sus prendas.
+4. Es un **estimado sin descuentos**; el ticket real lo hace planta (o el POS). El chofer ve las prendas en la recolección ("3 × Camisa / blusa", "4.5 kg de Lavandería por kilo"); oficina en el detalle del pedido y el invitado en su seguimiento, con el total estimado.
+5. Hasta 100 renglones por pedido; cada prenda debe estar activa en la lista.
+
+### ¿Llegamos?
+
+`GET /responder/llegamos?q=` busca en la **Cobertura** activa (de zonas activas). Un CP se busca exacto; si no es CP, por parte del nombre de la colonia (al menos 3 letras). Da un resultado por CP y zona, hasta 6:
+
+- **Cubierto:** días de visita de la zona (con los de su núcleo) y la próxima fecha del motor de agenda (la misma de `/agenda/disponibilidad` con esa zona), más dos fechas con lugar. Texto: "¡Sí llegamos a La Otra Banda (CP 01090)! Pasamos miércoles y sábado. La próxima visita es el miércoles 16 de diciembre, o el sábado 19 de diciembre."
+- **No cubierto:** "Por ahora no llegamos al CP 54690." (o "a {texto}" si se buscó una colonia).
+- Más de tres colonias en un CP se resumen: "A, B y 4 colonias más (CP …)".
+
 
 ## Avisos al invitado
 

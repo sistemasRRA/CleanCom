@@ -30,6 +30,8 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<Lugar> Lugares => Set<Lugar>();
     public DbSet<ParadaType> ParadaTypes => Set<ParadaType>();
     public DbSet<LineaServicio> LineasServicio => Set<LineaServicio>();
+    public DbSet<CleanCom.Domain.Precios.Precio> Precios => Set<CleanCom.Domain.Precios.Precio>();
+    public DbSet<CleanCom.Domain.Precios.PedidoPrenda> PedidoPrendas => Set<CleanCom.Domain.Precios.PedidoPrenda>();
     public DbSet<NonWorkingDay> NonWorkingDays => Set<NonWorkingDay>();
     public DbSet<Reason> Reasons => Set<Reason>();
     public DbSet<Operador> Operadores => Set<Operador>();
@@ -80,6 +82,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         builder.Properties<LugarType>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ReasonType>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<AccessLevel>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<CleanCom.Domain.Precios.PrecioUnit>().HaveConversion<string>().HaveMaxLength(10);
         builder.Properties<DayOfWeek>().HaveConversion<string>().HaveMaxLength(10);
         builder.Properties<InvitadoType>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<PedidoEtapa>().HaveConversion<string>().HaveMaxLength(30);

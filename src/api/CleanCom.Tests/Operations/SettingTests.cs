@@ -64,7 +64,7 @@ public class SettingCatalogTests
     {
         foreach (var d in SettingCatalog.Definitions)
         {
-            Assert.Equal(d.InitialValue, SettingValue.Normalize(d.Type, d.InitialValue));
+            Assert.Equal(d.InitialValue, SettingValue.Normalize(d.Type, d.InitialValue, d.Optional));
         }
     }
 

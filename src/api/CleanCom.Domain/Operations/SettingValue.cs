@@ -16,9 +16,14 @@ public static class SettingValue
     /// <summary>
     /// Returns the value in its canonical form or throws <see cref="DomainException"/> with the reason.
     /// </summary>
-    public static string Normalize(SettingValueType type, string? value)
+    /// <param name="optional">An optional text may be empty.</param>
+    public static string Normalize(SettingValueType type, string? value, bool optional = false)
     {
         var text = value?.Trim() ?? "";
+        if (text.Length == 0 && optional && type == SettingValueType.Text)
+        {
+            return "";
+        }
         if (text.Length == 0)
         {
             throw new DomainException("El valor no puede ir vacío.");

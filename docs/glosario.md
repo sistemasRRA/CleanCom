@@ -30,7 +30,9 @@ En pantallas, mensajes y documentos se usa el término. En el código se usa la 
 | Cupo | Paradas máximas por ruta al día (14) | `Ruta.CupoParadas` |
 | Pedido | Lo que se recolecta a un invitado y recorre las etapas hasta entregarse | `Pedido` |
 | Ticket | Comprobante del POS por línea de servicio dentro de un pedido | `Ticket` |
-| Línea de servicio | Tintorería, lavandería, planchaduría, sastrería, calzado | `LineaServicio` |
+| Línea de servicio | Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado (7shoes), Sastrería, Piel y especiales. Cada una es un grupo de la lista de Precios, con ícono y orden | `LineaServicio` |
+| Precio | Una prenda o servicio de la lista, con su monto por pieza o por kg | `Precio` |
+| Cotización | Suma de prendas de la lista con un descuento opcional, lista para copiar a WhatsApp | `Cotizacion` |
 | Planta | Donde se procesan las prendas y se marcan los tickets como listos | |
 | Operador | Chofer de la nómina | `Operador` |
 | Unidad | Vehículo de reparto | `Unidad` |

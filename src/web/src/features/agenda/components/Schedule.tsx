@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type Schemas } from '../../../shared/api/client';
 import type { Invitado } from '../../invitados';
 import { useNotify } from '../../../shared/components/Toasts';
 import { keys } from '../../../shared/api/queryKeys';
 import { beneficiosKey, expiry, promocionesApi } from '../../promociones';
 import { useSave } from '../../../shared/hooks/useSave';
-import { optional, optionalNumber } from '../../../shared/utils/format';
+import { optional, optionalNumber, price } from '../../../shared/utils/format';
 import { QueryState } from '../../../shared/components/Page';
 import { formatDate } from '../../../shared/utils/dates';
 import { Checkbox, Field } from '../../../shared/components/Form';
 import { agendaApi } from '../services/agendaApi';
 import { operacionApi } from '../../operacion';
+import { addQuantity, chosenItems, preciosApi, PrendaList, type Quantities } from '../../precios';
 
 type Turno = Schemas['Turno'];
 
@@ -41,17 +42,43 @@ export function Schedule({
   direccionId,
   canEdit,
   onScheduled,
+  initialPrendas,
 }: {
   invitado: Invitado;
   direccionId: number;
   canEdit: boolean;
   onScheduled: () => void;
+  /** Prendas brought from a cotización (Responder rápido › Agendar). */
+  initialPrendas?: Quantities;
 }) {
   const notify = useNotify();
   const [turno, setTurno] = useState<Turno>('CualquierHora');
   const [specificTime, setSpecificTime] = useState('');
   const [garments, setGarments] = useState('');
-  const [lineas, setLineas] = useState<number[]>([]);
+  const [checked, setChecked] = useState<number[]>([]);
+  // Optional prendas from the price list: each one marks its línea, and they are saved with the pedido.
+  const [prendas, setPrendas] = useState<Quantities>(initialPrendas ?? {});
+  const precios = useQuery({ queryKey: keys.precios, queryFn: preciosApi.list });
+  const groups = precios.data?.groups ?? [];
+  const items = chosenItems(prendas);
+  const prendaOf = (id: number) => groups.flatMap((g) => g.items.map((p) => ({ ...p, lineaServicioId: g.lineaServicioId }))).find((p) => p.id === id);
+  const lineas = [...new Set([...checked, ...items.map((i) => prendaOf(i.precioId)?.lineaServicioId ?? 0).filter((id) => id > 0)])];
+  const pieces = items.reduce((n, i) => n + (prendaOf(i.precioId)?.unit === 'Pieza' ? i.quantity : 0), 0);
+  const estimate = useQuery({
+    queryKey: [...keys.precios, 'cotizar', items],
+    queryFn: () => preciosApi.quote({ items, promocionId: null, discountPercent: null, discountAmount: null }),
+    enabled: items.length > 0,
+    placeholderData: keepPreviousData,
+  });
+
+  function toggleLinea(id: number, on: boolean) {
+    setChecked(on ? [...checked, id] : checked.filter((x) => x !== id));
+    // Unchecking a línea also takes out its prendas.
+    if (!on) {
+      const group = groups.find((g) => g.lineaServicioId === id);
+      setPrendas((q) => Object.fromEntries(Object.entries(q).filter(([pid]) => !group?.items.some((p) => p.id === Number(pid)))));
+    }
+  }
   const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState(false);
   const [registeredAt, setRegisteredAt] = useState('');
@@ -100,6 +127,7 @@ export function Schedule({
         garmentsApprox: optionalNumber(garments),
         driverNotes: optional(notes),
         lineaServicioIds: lineas,
+        prendas: items,
         registeredAt: registered,
         date: date,
         beneficioIds,
@@ -208,8 +236,15 @@ export function Schedule({
                   <input type="time" value={specificTime} onChange={(e) => setSpecificTime(e.target.value)} required />
                 </Field>
               )}
-              <Field label="Prendas aproximadas">
-                <input type="number" min={0} max={500} value={garments} onChange={(e) => setGarments(e.target.value)} />
+              <Field label="Prendas aproximadas" hint={pieces > 0 ? `Vacío = las ${pieces} piezas elegidas abajo.` : undefined}>
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={garments}
+                  placeholder={pieces > 0 ? String(pieces) : undefined}
+                  onChange={(e) => setGarments(e.target.value)}
+                />
               </Field>
               <Field label="Hora de registro" hint="Vacía = ahora. Cámbiala para una llamada de antes del corte.">
                 <input type="datetime-local" value={registeredAt} onChange={(e) => setRegisteredAt(e.target.value)} />
@@ -220,16 +255,40 @@ export function Schedule({
                 {lineasServicio.data
                   ?.filter((l) => l.active)
                   .map((l) => (
-                    <Checkbox
-                      key={l.id}
-                      checked={lineas.includes(l.id)}
-                      onChange={(on) => setLineas(on ? [...lineas, l.id] : lineas.filter((x) => x !== l.id))}
-                    >
+                    <Checkbox key={l.id} checked={lineas.includes(l.id)} onChange={(on) => toggleLinea(l.id, on)}>
                       {l.name}
                     </Checkbox>
                   ))}
               </div>
             </Field>
+            {groups.some((g) => lineas.includes(g.lineaServicioId) && g.items.length > 0) && (
+              <Field label="Prendas (opcional)" hint="De la lista de Precios. Se guardan con el pedido como estimado; el ticket real lo hace planta.">
+                <div className="schedule-prendas">
+                  {groups
+                    .filter((g) => lineas.includes(g.lineaServicioId) && g.items.length > 0)
+                    .map((g) => {
+                      const count = g.items.filter((p) => (prendas[p.id] ?? 0) > 0).length;
+                      return (
+                        <details key={g.lineaServicioId} open={count > 0 || undefined}>
+                          <summary>
+                            {g.icon} {g.name}
+                            {count > 0 && <span className="badge brand">{count}</span>}
+                          </summary>
+                          <PrendaList items={g.items} quantities={prendas} onAdd={(p, by) => setPrendas((q) => addQuantity(q, p, by))} />
+                        </details>
+                      );
+                    })}
+                  {items.length > 0 && estimate.data && (
+                    <p className="schedule-prendas__total">
+                      Estimado: <strong>{price(estimate.data.total)}</strong>
+                      <button type="button" className="link" onClick={() => setPrendas({})}>
+                        Quitar prendas
+                      </button>
+                    </p>
+                  )}
+                </div>
+              </Field>
+            )}
             <Field label="Notas para el chofer">
               <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
             </Field>

@@ -139,8 +139,8 @@ public class CatalogService(ICleanComDbContext db, IServiceProvider validators)
     // Líneas de servicio
 
     public async Task<IReadOnlyList<LineaServicioDto>> ListLineasServicioAsync(CancellationToken ct) =>
-        await db.LineasServicio.AsNoTracking().OrderBy(l => l.Name)
-            .Select(l => new LineaServicioDto(l.Id, l.Name, l.ProcessingDays, l.Active)).ToListAsync(ct);
+        await db.LineasServicio.AsNoTracking().OrderBy(l => l.SortOrder).ThenBy(l => l.Name)
+            .Select(l => new LineaServicioDto(l.Id, l.Name, l.ProcessingDays, l.Active, l.Icon)).ToListAsync(ct);
 
     public async Task<LineaServicioDto> SaveLineaServicioAsync(int? id, SaveLineaServicioRequest r, CancellationToken ct)
     {
@@ -158,7 +158,7 @@ public class CatalogService(ICleanComDbContext db, IServiceProvider validators)
             db.LineasServicio.Add(linea);
         }
         await db.SaveChangesAsync(ct);
-        return new LineaServicioDto(linea.Id, linea.Name, linea.ProcessingDays, linea.Active);
+        return new LineaServicioDto(linea.Id, linea.Name, linea.ProcessingDays, linea.Active, linea.Icon);
     }
 
     // Reasons

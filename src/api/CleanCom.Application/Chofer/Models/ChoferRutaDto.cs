@@ -46,7 +46,8 @@ public record ChoferParadaDto(
     DateTimeOffset? ClosedAt = null,
     int Photos = 0,
     bool Signed = false,
-    IReadOnlyList<ChoferBeneficioDto>? Beneficios = null);
+    IReadOnlyList<ChoferBeneficioDto>? Beneficios = null,
+    IReadOnlyList<string>? Prendas = null);
 
 /// <summary>
 /// Answer of <c>GET /chofer/ruta</c>: what the signed-in chofer does on a day.

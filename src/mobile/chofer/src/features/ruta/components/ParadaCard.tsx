@@ -78,6 +78,10 @@ export function ParadaCard({
               {p.garmentsApprox != null && `${p.lineasServicio.length ? ' · ' : ''}${p.garmentsApprox} prendas aprox.`}
             </Text>
           )}
+          {(p.prendas ?? []).length > 0 && (
+            // Prendas chosen when scheduling: what to expect at the door (an estimate).
+            <Text style={{ color: colors.text, fontSize: 13 }}>Prendas: {(p.prendas ?? []).join(', ')}</Text>
+          )}
           {p.notes && <Text style={{ color: colors.warning, fontSize: 13 }}>Nota: {p.notes}</Text>}
           {(p.beneficios ?? []).map((b) => (
             // A sello or cupón the invitado applied: tell planta; the POS applies the discount.

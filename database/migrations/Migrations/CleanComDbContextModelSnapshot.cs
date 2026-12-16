@@ -845,6 +845,11 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("created_by");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("icon");
+
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("modified_at");
@@ -863,6 +868,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("processing_days");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("sort_order");
+
                     b.HasKey("Id")
                         .HasName("pk_lineas_servicio");
 
@@ -878,35 +887,40 @@ namespace CleanCom.Migrations.Migrations
                             Id = 1,
                             Active = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Name = "Tintorería"
+                            Name = "Tintorería",
+                            SortOrder = 0
                         },
                         new
                         {
                             Id = 2,
                             Active = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Name = "Lavandería"
+                            Name = "Lavandería",
+                            SortOrder = 0
                         },
                         new
                         {
                             Id = 3,
                             Active = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Name = "Planchaduría"
+                            Name = "Planchaduría",
+                            SortOrder = 0
                         },
                         new
                         {
                             Id = 4,
                             Active = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Name = "Sastrería"
+                            Name = "Sastrería",
+                            SortOrder = 0
                         },
                         new
                         {
                             Id = 5,
                             Active = true,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Name = "Calzado"
+                            Name = "Calzado",
+                            SortOrder = 0
                         });
                 });
 
@@ -3469,6 +3483,144 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("operadores", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Precios.PedidoPrenda", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("LineaServicioId")
+                        .HasColumnType("int")
+                        .HasColumnName("linea_servicio_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PedidoId")
+                        .HasColumnType("int")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<int?>("PrecioId")
+                        .HasColumnType("int")
+                        .HasColumnName("precio_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pedido_prendas");
+
+                    b.HasIndex("LineaServicioId")
+                        .HasDatabaseName("ix_pedido_prendas_linea_servicio_id");
+
+                    b.HasIndex("PedidoId")
+                        .HasDatabaseName("ix_pedido_prendas_pedido_id");
+
+                    b.ToTable("pedido_prendas", (string)null);
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Precios.Precio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("LineaServicioId")
+                        .HasColumnType("int")
+                        .HasColumnName("linea_servicio_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id")
+                        .HasName("pk_precios");
+
+                    b.HasIndex("LineaServicioId", "SortOrder")
+                        .HasDatabaseName("ix_precios_linea_servicio_id_sort_order");
+
+                    b.ToTable("precios", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Promociones.Beneficio", b =>
                 {
                     b.Property<int>("Id")
@@ -5987,6 +6139,39 @@ namespace CleanCom.Migrations.Migrations
                     b.Navigation("UsualUnidad");
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Precios.PedidoPrenda", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Catalogs.LineaServicio", "LineaServicio")
+                        .WithMany()
+                        .HasForeignKey("LineaServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pedido_prendas_lineas_servicio_linea_servicio_id");
+
+                    b.HasOne("CleanCom.Domain.Pedidos.Pedido", "Pedido")
+                        .WithMany("Prendas")
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pedido_prendas_pedidos_pedido_id");
+
+                    b.Navigation("LineaServicio");
+
+                    b.Navigation("Pedido");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Precios.Precio", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Catalogs.LineaServicio", "LineaServicio")
+                        .WithMany()
+                        .HasForeignKey("LineaServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_precios_lineas_servicio_linea_servicio_id");
+
+                    b.Navigation("LineaServicio");
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Promociones.Beneficio", b =>
                 {
                     b.HasOne("CleanCom.Domain.Pedidos.Pedido", null)
@@ -6404,6 +6589,8 @@ namespace CleanCom.Migrations.Migrations
                     b.Navigation("Eventos");
 
                     b.Navigation("LineasServicio");
+
+                    b.Navigation("Prendas");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.People.Invitado", b =>

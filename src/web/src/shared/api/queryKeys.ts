@@ -34,4 +34,6 @@ export const keys = {
   inicio: ['inicio'] as const,
   /** The nightly jobs of Usuarios › Procesos. */
   procesos: ['procesos'] as const,
+  /** The price list (Precios, Responder rápido). */
+  precios: ['precios'] as const,
 };

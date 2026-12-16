@@ -28,6 +28,7 @@ public record MyPedidoStepDto(PedidoEtapa Etapa, string Name, DateTimeOffset? At
 /// <param name="CanChangeDay">The recolección is still to be done (Agendado, chofer not on the way): "Cambiar día" is offered.</param>
 /// <param name="CanCancel">Same, and before Agenda.CorteCancelacion of the day before; afterwards only the office cancels.</param>
 /// <param name="CancelUntil">Last instant to cancel from the app, while the recolección is still to be done.</param>
+/// <param name="Prendas">The prendas chosen when asking for the service, with their estimated total; null without them.</param>
 public record MySeguimientoDto(
     MyPedidoDto Pedido,
     IReadOnlyList<MyPedidoStepDto> Steps,
@@ -35,7 +36,8 @@ public record MySeguimientoDto(
     MyChoferDto? Chofer = null,
     bool CanChangeDay = false,
     bool CanCancel = false,
-    DateTimeOffset? CancelUntil = null);
+    DateTimeOffset? CancelUntil = null,
+    CleanCom.Application.Precios.PedidoPrendasDto? Prendas = null);
 
 /// <summary>"Cambiar día": the new date, one of the days of GET /yo/pedidos/{id}/cambiar-dia.</summary>
 public record ChangeDayRequest(DateOnly Date);

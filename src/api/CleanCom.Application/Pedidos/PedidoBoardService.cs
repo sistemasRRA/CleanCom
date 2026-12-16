@@ -118,7 +118,8 @@ public class PedidoBoardService(
                 p.Cobro?.Method, p.Cobro?.Amount, p.Evidence, p.Turno)).ToList(),
             await beneficios.ForPedidoAsync(id, ct),
             await avisos.ForPedidoAsync(id, ct),
-            await sucursal.ForPedidoAsync(id, ct));
+            await sucursal.ForPedidoAsync(id, ct),
+            await Precios.PedidoPrendaQueries.ForPedidoAsync(db, id, ct));
     }
 
     /// <summary>

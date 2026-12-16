@@ -30,13 +30,25 @@ public class PermissionsTests
     [Fact]
     public void Administracion_edits_every_office_screen_except_roles_and_none_of_the_apps()
     {
-        var admin = Permissions.Initial.Where(p => p.RoleId == Roles.AdministracionId).Select(p => p.Screen).ToHashSet();
+        var admin = Permissions.Initial.Concat(Permissions.Later).Where(p => p.RoleId == Roles.AdministracionId).Select(p => p.Screen).ToHashSet();
         Assert.Contains(Screens.Usuarios, admin);
         Assert.Contains(Screens.Operacion, admin);
         Assert.DoesNotContain(Screens.AppChofer, admin);
         Assert.DoesNotContain(Screens.AppInvitado, admin);
         Assert.DoesNotContain(Screens.RolesYPermisos, admin);
         Assert.Equal(Screens.All.Count(s => s.Group != Screens.SpecialGroup) - 3, admin.Count);
+    }
+
+    [Fact]
+    public void Screens_added_later_are_granted_at_startup_and_do_not_move_the_seeded_ids()
+    {
+        Assert.Equal([Screens.ResponderRapido, Screens.Precios], Screens.AddedLater.Order().Reverse());
+        Assert.DoesNotContain(Permissions.Initial, p => Screens.AddedLater.Contains(p.Screen));
+        Assert.All(Permissions.Later, p => Assert.Contains(p.Screen, Screens.AddedLater));
+        // Logística and Telemarketing answer WhatsApp; only Administración edits the prices.
+        Assert.Contains((Roles.LogisticaId, Screens.ResponderRapido, AccessLevel.Edit), Permissions.Later);
+        Assert.Contains((Roles.TelemarketingId, Screens.ResponderRapido, AccessLevel.Edit), Permissions.Later);
+        Assert.Single(Permissions.Later, p => p.Screen == Screens.Precios && p.Level == AccessLevel.Edit);
     }
 
     [Fact]

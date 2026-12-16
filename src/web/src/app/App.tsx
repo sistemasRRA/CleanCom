@@ -43,6 +43,8 @@ const VistaDelChofer = screen(() => import('../features/chofer'), 'VistaDelChofe
 const RutasDelDia = screen(() => import('../features/rutas'), 'Rutas');
 const Pedidos = screen(() => import('../features/pedidos'), 'Pedidos');
 const TicketsEnPlanta = screen(() => import('../features/planta'), 'TicketsEnPlanta');
+const ResponderRapido = screen(() => import('../features/responder'), 'ResponderRapido');
+const Precios = screen(() => import('../features/precios'), 'Precios');
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -112,6 +114,8 @@ export function App() {
         {can('kpis') && <Route path="kpis" element={<Kpis />} />}
         {can('evidencias-y-caja') && <Route path="evidencias-y-caja" element={<EvidenciasYCaja />} />}
         {can('clientes-y-fuentes') && <Route path="clientes-y-fuentes" element={<ClientesYFuentes />} />}
+        {can('responder-rapido') && <Route path="responder-rapido" element={<ResponderRapido />} />}
+        {can('precios') && <Route path="precios" element={<Precios />} />}
 
         {SCREENS.filter((s) => s.week && can(s.key)).map((s) => (
           <Route key={s.key} path={s.path.slice(1)} element={<ComingSoon screen={s} />} />

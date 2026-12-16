@@ -251,10 +251,13 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
 | Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |
 | Agenda | `GET /agenda/tablero` (`?from=&days=`) | Agendar: View |
-| Agenda | `POST /agenda/disponibilidad`, `POST /agenda/agendar` | Agendar o App del invitado: View para consultar, Edit para agendar (políticas `UsesAgenda`, `SchedulesAgenda`). Con rol Invitado aplican sus reglas |
+| Agenda | `POST /agenda/disponibilidad`, `POST /agenda/agendar` (con `prendas: [{ precioId, quantity }]` opcional) | Agendar o App del invitado: View para consultar, Edit para agendar (políticas `UsesAgenda`, `SchedulesAgenda`). Con rol Invitado aplican sus reglas |
 | App del invitado | `POST /auth/codigo`, `POST /auth/verificar` (límite por IP) | Ninguno |
 | App del invitado | `GET|PUT /yo`, `GET|POST|PUT|DELETE /yo/direcciones`, `GET /yo/pedidos`, `GET /yo/pedidos/{id}/seguimiento` (con `chofer.plate` y `chofer.photoVersion` mientras va en camino), `GET /yo/pedidos/{id}/chofer/foto` (404 sin foto o si el chofer no va en camino), `GET|POST /yo/pedidos/{id}/cambiar-dia`, `POST /yo/pedidos/{id}/cancelar`, `GET /yo/beneficios` | App del invitado: View para leer, Edit para cambiar |
 | Promociones | `GET /promociones`, `POST /promociones`, `PUT /promociones/{id}` | Promociones: View para leer, Edit para cambiar |
+| Precios | `GET /precios` (con rol Invitado: sin promociones ni grupos vacíos), `POST /precios/cotizar` (el invitado sin descuentos) | Ver Responder rápido, Precios o App del invitado (política `SeesPrecios`) |
+| Precios | `PUT /precios`, `POST /precios/restaurar` | Precios: Edit |
+| Responder rápido | `GET /responder/llegamos?q=` | Responder rápido: View |
 | App del invitado | `POST /yo/dispositivos` | App del invitado: View |
 | Avisos | `GET /avisos?estado=&pedidoId=` | Ver WhatsApp y metas o Pedidos (política `SeesAvisos`) |
 | Avisos | `POST /avisos/{id}/mandado` | Editar WhatsApp y metas o Pedidos (política `SendsAvisos`) |

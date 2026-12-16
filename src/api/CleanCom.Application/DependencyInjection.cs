@@ -40,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<InvitadoAgendaService>();
         services.AddScoped<PedidoService>();
         services.AddScoped<PostalCodeService>();
+        services.AddScoped<CleanCom.Application.Precios.PrecioService>();
+        services.AddScoped<CleanCom.Application.Precios.LlegamosService>();
         services.AddScoped<CrmService>();
         services.AddScoped<CrmSnapshotService>();
         services.AddScoped<ChoferService>();

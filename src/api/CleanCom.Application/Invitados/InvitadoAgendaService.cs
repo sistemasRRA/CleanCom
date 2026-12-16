@@ -124,7 +124,8 @@ public class InvitadoAgendaService(
         var corteCancelacion = await settings.GetTimeAsync(SettingKeys.AgendaCorteCancellation, ct);
         var canCancel = InvitadoScheduling.CanCancel(row.Etapa, recoleccion, clock.UtcNow, row.RecoleccionDate, corteCancelacion);
         var result = new MySeguimientoDto(ToDto(row), steps, visit?.State, null, changeable, canCancel,
-            changeable ? AgendaCutoffs.CancellationDeadline(row.RecoleccionDate, corteCancelacion) : null);
+            changeable ? AgendaCutoffs.CancellationDeadline(row.RecoleccionDate, corteCancelacion) : null,
+            await CleanCom.Application.Precios.PedidoPrendaQueries.ForPedidoAsync(db, row.Id, ct));
         if (visit is null || !InvitadoTracking.ShowsChofer(visit.State))
         {
             return result;

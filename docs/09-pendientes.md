@@ -96,6 +96,11 @@
 - [ ] Corte de caja: mientras no se conecta el POS, oficina captura su monto a mano al cerrar. Con el POS conectado se llenará solo.
 - [ ] Evidencias y caja: "Exportar a Excel" baja hasta 20,000 visitas por archivo (aprox. 4 meses de operación con 2 rutas). Para periodos más largos se exporta por partes.
 
+- [ ] Promoción "Edredón o cobija al 20%": está ligada a Tintorería, pero en la lista de Precios los edredones y cobijas quedaron en "Blancos y hogar". Al cotizar no descuenta un edredón hasta que oficina cambie la línea de esa promoción en Promociones. ¿Se cambia?
+- [ ] Cotizador: solo las promociones de porcentaje o monto son botones; los sellos de "artículo gratis" y "precio especial" (por ejemplo "Sneaker sencillo a $100") no se cotizan. ¿Se quieren también? Y ¿la cuponera debe salir como botón o solo los sellos y campañas?
+- [ ] Permisos de Responder rápido y Precios: el API los da al arrancar solo mientras ningún rol tenga esa pantalla. Si oficina le quita la pantalla a todos los roles, al siguiente arranque vuelven los permisos iniciales.
+- [ ] Precios del invitado: la app muestra la misma lista que oficina, con la leyenda "El precio final se confirma al recibir tu pedido". Confirmar si hay precios que no deben verse en la app (por ejemplo los de convenio).
+- [ ] Prendas del pedido: hoy se eligen solo al agendar. ¿Oficina debe poder corregirlas después (por ejemplo al confirmar por WhatsApp)? ¿Y comparar el estimado con el ticket real del POS como indicador cuando esté conectado?
 ## Reglas propuestas que conviene validar
 
 - [ ] Promociones: los sellos se dan del segundo servicio en adelante al cerrar la recolección, según la línea "se da al cerrar un servicio de", y no se repiten mientras el invitado tenga uno sin usar. Confirmar la mecánica real de "Promociones Cruzadas" (por ejemplo, si un sello se gana con varias visitas). Los cinco sellos de la demo se capturaron sin línea que los dé ("cualquier servicio"), así que hoy un invitado recurrente recibe los cinco: confirmar qué servicio da cada uno (por ejemplo, ofrecer el de una línea que el pedido no trae). "Pago de contado" quedó en la mecánica en texto, no como forma de pago, porque contado puede ser efectivo o tarjeta: confirmar.

@@ -126,6 +126,8 @@ public class ChoferService(
 
         var reserved = await beneficios.ForPedidosAsync(
             plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
+        var prendas = await CleanCom.Application.Precios.PedidoPrendaQueries.ByPedidoAsync(db,
+            plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
         var paradas = plan.Paradas.Select(p =>
         {
             var d = details[p.Id];
@@ -137,7 +139,10 @@ public class ChoferService(
                 p.Id, p.Order, p.Kind, p.Category, p.State, p.Turno, p.SpecificTime, p.Before, p.Priority, p.PedidoId,
                 p.Name, d.Phone, address, d.References, p.ZonaCode, p.Lat, p.Lng, p.GarmentsApprox, d.Lineas, p.Notes,
                 p.Activity, p.Viaje, p.Arrival, d.EnCaminoAt, d.ArrivedAt, d.ArrivedDistanceMeters, d.ArrivedOutsideRadius,
-                d.ClosedAt, d.Photos, d.Signed, applied);
+                d.ClosedAt, d.Photos, d.Signed, applied,
+                p.Kind == ParadaKind.Recoleccion && p.PedidoId is { } withPrendas && prendas.TryGetValue(withPrendas, out var list)
+                    ? list.Items.Select(i => i.Text).ToList()
+                    : null);
         }).ToList();
 
         var next = isToday ? ChoferFlow.Next(Flow(paradas)) : null;

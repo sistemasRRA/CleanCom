@@ -115,6 +115,8 @@ public static class Screens
     public const string ReabrirCortes = "reabrir-cortes";
     /// <summary>Special permission (not a screen): close a chofer's shift from the office. Only Edit counts.</summary>
     public const string CerrarTurnos = "cerrar-turnos";
+    public const string ResponderRapido = "responder-rapido";
+    public const string Precios = "precios";
 
     private const string OperacionDiaria = "Operación diaria";
     private const string Clientes = "Clientes";
@@ -151,7 +153,15 @@ public static class Screens
         new(RolesYPermisos, "Roles y permisos", AdministracionGroup),
         new(ReabrirCortes, "Reabrir un corte de caja cerrado", SpecialGroup),
         new(CerrarTurnos, "Cerrar el turno de un chofer desde oficina", SpecialGroup),
+        new(ResponderRapido, "Responder rápido", OperacionDiaria),
+        new(Precios, "Precios", AdministracionGroup),
     ];
+
+    /// <summary>
+    /// Screens added after the first seed: their initial permissions are <see cref="Permissions.Later"/>, granted at
+    /// startup, and they stay out of <see cref="Permissions.Initial"/> so its seeded ids do not move.
+    /// </summary>
+    public static IReadOnlySet<string> AddedLater { get; } = new HashSet<string> { ResponderRapido, Precios };
 
     public static IEnumerable<Screen> Office => All.Where(s => s.Group != Apps);
 
@@ -208,12 +218,14 @@ public static class Permissions
     [
         .. Screens.Office.Where(s => s.Group != Screens.SpecialGroup)
             .Where(s => s.Key != Screens.RolesYPermisos)
+            .Where(s => !Screens.AddedLater.Contains(s.Key))
             .Select(s => (Roles.AdministracionId, s.Key, AccessLevel.Edit)),
         (Roles.ChoferId, Screens.AppChofer, AccessLevel.Edit),
         (Roles.InvitadoId, Screens.AppInvitado, AccessLevel.Edit),
 
         .. Screens.Office.Where(s => s.Group != Screens.SpecialGroup)
             .Where(s => s.Key is not Screens.Usuarios and not Screens.Operacion and not Screens.RolesYPermisos)
+            .Where(s => !Screens.AddedLater.Contains(s.Key))
             .Select(s => (Roles.GerenciaId, s.Key, AccessLevel.View)),
 
         (Roles.LogisticaId, Screens.PanelDelDia, AccessLevel.Edit),
@@ -243,6 +255,21 @@ public static class Permissions
     [
         (Roles.AdministracionId, Screens.ReabrirCortes, AccessLevel.Edit),
         (Roles.AdministracionId, Screens.CerrarTurnos, AccessLevel.Edit),
+    ];
+
+    /// <summary>
+    /// Initial grants of <see cref="Screens.AddedLater"/>, given at startup to a screen no role has any permission for
+    /// yet (not seeded: saving a role replaces its rows with new ids). Once a role has one, the office decides.
+    /// </summary>
+    public static IReadOnlyList<(int RoleId, string Screen, AccessLevel Level)> Later { get; } =
+    [
+        (Roles.AdministracionId, Screens.ResponderRapido, AccessLevel.Edit),
+        (Roles.GerenciaId, Screens.ResponderRapido, AccessLevel.View),
+        (Roles.LogisticaId, Screens.ResponderRapido, AccessLevel.Edit),
+        (Roles.TelemarketingId, Screens.ResponderRapido, AccessLevel.Edit),
+        (Roles.AdministracionId, Screens.Precios, AccessLevel.Edit),
+        (Roles.GerenciaId, Screens.Precios, AccessLevel.View),
+        (Roles.TelemarketingId, Screens.Precios, AccessLevel.View),
     ];
 
     public const int SpecialSeedFirstId = 10_001;

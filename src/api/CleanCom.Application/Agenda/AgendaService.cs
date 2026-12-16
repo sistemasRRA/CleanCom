@@ -3,6 +3,7 @@ using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
 using CleanCom.Application.ParadasFijas;
 using CleanCom.Application.Pedidos;
+using CleanCom.Application.Precios;
 using CleanCom.Application.Promociones;
 using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Agenda;
@@ -11,6 +12,7 @@ using CleanCom.Domain.Common;
 using CleanCom.Domain.Geography;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Pedidos;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using FluentValidation;
@@ -33,7 +35,8 @@ public class AgendaService(
     IValidator<AvailabilityRequest> availabilityValidator,
     IValidator<ScheduleRequest> scheduleValidator,
     BeneficioService beneficios,
-    AvisoService avisos)
+    AvisoService avisos,
+    PrecioService precios)
 {
     /// <summary>Safety limit for the search; the answer explains when nothing is found.</summary>
     private const int SearchDays = 90;
@@ -104,7 +107,10 @@ public class AgendaService(
         var address = await db.Addresses.AsNoTracking()
             .FirstOrDefaultAsync(d => d.Id == r.AddressId && d.InvitadoId == r.InvitadoId && d.Active && d.Invitado!.Active, ct)
             ?? throw new NotFoundException("La dirección no existe o no es de este invitado.");
-        await EnsureLineasServicioAsync(r.LineaServicioIds, ct);
+        // Prendas from the price list (optional): priced today, and each one brings its línea.
+        var prendas = await precios.EstimateAsync(r.Prendas, ct);
+        var lineaIds = PedidoPrendaRules.Lineas(r.LineaServicioIds, prendas);
+        await EnsureLineasServicioAsync(lineaIds, ct);
 
         var registeredAt = r.RegisteredAt ?? clock.UtcNow;
         var location = await LocateAsync(new AvailabilityRequest(address.Id, null, null, null, null, null), ct);
@@ -120,7 +126,7 @@ public class AgendaService(
         {
             await EnsureDayCanBeChosenAsync(r.Date.Value, location.Zona!, availability, ct);
         }
-        var applied = await beneficios.CheckReserveAsync(r.InvitadoId, r.BeneficioIds, (r.LineaServicioIds ?? []).Distinct().ToList(), date, ct);
+        var applied = await beneficios.CheckReserveAsync(r.InvitadoId, r.BeneficioIds, lineaIds.ToList(), date, ct);
 
         var rutaId = availability.RutaId!.Value;
         var cupo = availability.Cupo!.Value;
@@ -150,7 +156,7 @@ public class AgendaService(
             InvitadoId = r.InvitadoId,
             AddressId = address.Id,
             Etapa = PedidoEtapa.Agendado,
-            GarmentsApprox = r.GarmentsApprox,
+            GarmentsApprox = PedidoPrendaRules.Garments(r.GarmentsApprox, prendas),
             Turno = r.Turno,
             SpecificTime = r.SpecificTime,
             Priority = r.Priority,
@@ -170,7 +176,16 @@ public class AgendaService(
                     Note = origin == PedidoOrigin.App ? "Desde la app del invitado." : null,
                 },
             ],
-            LineasServicio = (r.LineaServicioIds ?? []).Distinct().Select(id => new PedidoLineaServicio { LineaServicioId = id }).ToList(),
+            LineasServicio = lineaIds.Select(id => new PedidoLineaServicio { LineaServicioId = id }).ToList(),
+            Prendas = (prendas?.Lines ?? []).Select(l => new PedidoPrenda
+            {
+                PrecioId = l.PrecioId,
+                LineaServicioId = l.LineaServicioId,
+                Name = l.Name,
+                Unit = l.Unit,
+                Quantity = l.Quantity,
+                Amount = l.Amount,
+            }).ToList(),
         };
         var parada = new Parada
         {

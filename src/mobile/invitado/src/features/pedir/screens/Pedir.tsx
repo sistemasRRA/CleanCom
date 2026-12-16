@@ -1,7 +1,7 @@
 import { Alert, Body, Button, type Schemas, Screen, space, TextField, Title, useTheme } from '@cleancom/mobile-shared';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLoad } from '../../../common/hooks/useLoad';
 import { Step } from '../components/Step';
@@ -11,6 +11,7 @@ import { Chip } from '../../../common/components/Chip';
 import { pedirApi } from '../services/pedirApi';
 import { beneficiosApi } from '../../beneficios';
 import { cuentaApi } from '../../cuenta';
+import { addQuantity, parseItems, PrendaRow, preciosApi, price, useEstimate, type Quantities } from '../../precios';
 
 type Availability = Schemas['AvailabilityDto'];
 
@@ -22,13 +23,28 @@ type Availability = Schemas['AvailabilityDto'];
  */
 export function Pedir() {
   const { colors } = useTheme();
+  // From Nuestros servicios: the prendas chosen there (/pedir?prendas=12:2,15:3.5).
+  const params = useLocalSearchParams<{ prendas?: string }>();
   // Back from adding an address: show it.
   const me = useLoad(() => cuentaApi.me(), [], { reloadOnFocus: true });
   const lineas = useLoad(() => pedirApi.lineasServicio(), []);
   const beneficios = useLoad(() => beneficiosApi.mine(), []);
+  const precios = useLoad(() => preciosApi.list(), []);
 
   const [addressId, setAddressId] = useState<number | null>(null);
-  const [selectedLineas, setSelectedLineas] = useState<number[]>([]);
+  const [checkedLineas, setSelectedLineas] = useState<number[]>([]);
+  // Optional prendas of the price list: each one marks its service and they go with the pedido as an estimate.
+  const [prendas, setPrendas] = useState<Quantities>(() => parseItems(params.prendas));
+  const { items: prendaItems, cotizacion: estimate } = useEstimate(prendas);
+  const groups = precios.data?.groups ?? [];
+  const lineaOf = (precioId: number) => groups.find((g) => g.items.some((p) => p.id === precioId));
+  const selectedLineas = [
+    ...new Set([...checkedLineas, ...prendaItems.map((i) => lineaOf(i.precioId)?.lineaServicioId ?? 0).filter((id) => id > 0)]),
+  ];
+  const pieces = prendaItems.reduce(
+    (n, i) => n + (lineaOf(i.precioId)?.items.find((p) => p.id === i.precioId)?.unit === 'Pieza' ? i.quantity : 0),
+    0,
+  );
   const [garments, setGarments] = useState('');
   const [notes, setNotes] = useState('');
   const [turno, setTurno] = useState<Schemas['Turno']>('CualquierHora');
@@ -66,6 +82,17 @@ export function Pedir() {
     };
   }, [chosenId, daysKey, turno]);
 
+  function toggleLinea(id: number) {
+    if (!selectedLineas.includes(id)) {
+      setSelectedLineas((s) => [...s, id]);
+      return;
+    }
+    // Taking out a service also takes out its prendas.
+    setSelectedLineas((s) => s.filter((x) => x !== id));
+    const group = groups.find((g) => g.lineaServicioId === id);
+    setPrendas((q) => Object.fromEntries(Object.entries(q).filter(([pid]) => !group?.items.some((p) => p.id === Number(pid)))));
+  }
+
   async function confirm() {
     if (!me.data || chosenId == null) return;
     setBusy(true);
@@ -80,6 +107,7 @@ export function Pedir() {
         garmentsApprox: garments.trim() ? Number(garments) : null,
         driverNotes: notes.trim() || null,
         lineaServicioIds: selectedLineas,
+        prendas: prendaItems,
         registeredAt: null,
         date,
         beneficioIds,
@@ -161,17 +189,22 @@ export function Pedir() {
           {(lineas.data ?? [])
             .filter((l) => l.active)
             .map((l) => (
-              <Chip
-                key={l.id}
-                label={l.name}
-                selected={selectedLineas.includes(l.id)}
-                onPress={() => setSelectedLineas((s) => (s.includes(l.id) ? s.filter((x) => x !== l.id) : [...s, l.id]))}
-              />
+              <Chip key={l.id} label={l.name} selected={selectedLineas.includes(l.id)} onPress={() => toggleLinea(l.id)} />
             ))}
         </View>
+        {groups
+          .filter((g) => selectedLineas.includes(g.lineaServicioId) && g.items.length > 0)
+          .map((g) => (
+            <PrendasDe key={g.lineaServicioId} name={g.name} icon={g.icon} chosen={g.items.filter((p) => (prendas[p.id] ?? 0) > 0).length}>
+              {g.items.map((p) => (
+                <PrendaRow key={p.id} precio={p} quantity={prendas[p.id] ?? 0} onAdd={(x, by) => setPrendas((q) => addQuantity(q, x, by))} />
+              ))}
+            </PrendasDe>
+          ))}
+        {estimate && <Body>{`Total estimado: ${price(estimate.total)}. El precio final se confirma al recibir tu pedido.`}</Body>}
         <TextField
           label="Prendas aproximadas (opcional)"
-          placeholder="10"
+          placeholder={pieces > 0 ? String(pieces) : '10'}
           keyboardType="number-pad"
           maxLength={3}
           value={garments}
@@ -247,5 +280,30 @@ export function Pedir() {
       {error && <Alert>{error}</Alert>}
       <Button title={date ? `Confirmar · ${day(date)}` : 'Confirmar'} busy={busy} disabled={!canConfirm} onPress={() => void confirm()} />
     </Screen>
+  );
+}
+
+/** The prendas of a chosen service, folded until the invitado wants to add some (optional). */
+function PrendasDe({ name, icon, chosen, children }: { name: string; icon: string | null; chosen: number; children: ReactNode }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(chosen > 0);
+  return (
+    <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 }}
+      >
+        {icon ? <Text style={{ fontSize: 20 }}>{icon}</Text> : null}
+        <View style={{ flex: 1 }}>
+          <Body>
+            {chosen > 0 ? `${name}: ${chosen} ${chosen === 1 ? 'prenda elegida' : 'prendas elegidas'}` : `Elige tus prendas de ${name} (opcional)`}
+          </Body>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+      </Pressable>
+      {open && children}
+    </View>
   );
 }
