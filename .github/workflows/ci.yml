@@ -32,6 +32,9 @@ jobs:
       - run: dotnet test CleanCom.Tests/CleanCom.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
       # The real API over SQL Server in a container (Testcontainers; the runner has Docker).
       - run: dotnet test CleanCom.IntegrationTests/CleanCom.IntegrationTests.csproj -c Release --no-build --logger "console;verbosity=normal"
+        env:
+          # Ryuk comes from Docker Hub, which rate-limits anonymous pulls; the runner is thrown away anyway.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
 
   web:
     name: Web de oficina
