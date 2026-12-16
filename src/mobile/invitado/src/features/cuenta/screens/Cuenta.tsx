@@ -4,7 +4,7 @@ import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLoad } from '../../../common/hooks/useLoad';
 import { Row } from '../../../common/components/Row';
-import { addressLine } from '../../../common/format';
+import { addressLine, phone } from '../../../common/format';
 import { cuentaApi } from '../services/cuentaApi';
 import { PreferenceSwitch } from '../components/PreferenceSwitch';
 import { biometricKind, biometricsEnabled, disableBiometrics } from '../../acceso';
@@ -50,7 +50,10 @@ export function Cuenta() {
           <Row
             icon="person-outline"
             title={d.name}
-            text={[d.whatsAppPhone, d.email].filter(Boolean).join(' · ')}
+            details={[
+              { icon: 'call-outline' as const, text: phone(d.whatsAppPhone) },
+              ...(d.email ? [{ icon: 'mail-outline' as const, text: d.email }] : []),
+            ]}
             onPress={() => router.push('/perfil')}
           />
 

@@ -49,3 +49,8 @@ export function stamp(iso: string | null | undefined) {
       })
     : '';
 }
+
+/** "55 8769 3992": a 10-digit phone split as it is said in CDMX; any other value as it comes. */
+export function phone(value: string) {
+  return /^\d{10}$/.test(value) ? `${value.slice(0, 2)} ${value.slice(2, 6)} ${value.slice(6)}` : value;
+}
