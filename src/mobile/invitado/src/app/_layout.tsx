@@ -40,6 +40,7 @@ function Routes() {
         <Stack.Screen name="pedir" />
         <Stack.Screen name="direccion" />
         <Stack.Screen name="pedido/[id]" />
+        <Stack.Screen name="pin" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'mustChangePassword'}>
         <Stack.Screen name="cambiar-contrasena" />

@@ -16,4 +16,15 @@ public interface IAuthService
     /// created; the invitado gets a user with the Invitado role the first time.
     /// </summary>
     Task<InvitadoSessionDto> VerifyCodeAsync(VerifyCodeRequest request, CancellationToken ct);
+
+    /// <summary>Invitado app: signs in again with the phone and the PIN (Acceso.PinIntentos before it blocks).</summary>
+    Task<SessionDto> PinLoginAsync(PinLoginRequest request, CancellationToken ct);
+
+    Task<PinStatusDto> GetPinStatusAsync(int userId, CancellationToken ct);
+
+    /// <summary>Creates the PIN, or changes it giving the current one.</summary>
+    Task<PinStatusDto> SavePinAsync(int userId, SavePinRequest request, CancellationToken ct);
+
+    /// <summary>Confirms the PIN, before the app keeps it for the fingerprint or Face ID sign-in.</summary>
+    Task CheckPinAsync(int userId, CheckPinRequest request, CancellationToken ct);
 }

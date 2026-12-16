@@ -15,6 +15,7 @@ public class JwtOptions
     /// <summary>Signing key (HS256), at least 32 characters. Lives in user-secrets or an environment variable.</summary>
     public string Key { get; set; } = "";
     public int AccessMinutes { get; set; } = 30;
+    /// <summary>Office and chofer sessions. The invitado app uses Acceso.SesionDias instead.</summary>
     public int RefreshDays { get; set; } = 14;
 
     public SymmetricSecurityKey SigningKey() => new(Encoding.UTF8.GetBytes(Key));
@@ -70,10 +71,10 @@ public class TokenService(IOptions<JwtOptions> options)
         return (new JsonWebTokenHandler().CreateToken(descriptor), expiresAt);
     }
 
-    public (string Token, string Hash, DateTimeOffset ExpiresAt) CreateRefreshToken(DateTimeOffset now)
+    public (string Token, string Hash, DateTimeOffset ExpiresAt) CreateRefreshToken(DateTimeOffset now, int? days = null)
     {
         var token = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(64));
-        return (token, Hash(token), now.AddDays(_options.RefreshDays));
+        return (token, Hash(token), now.AddDays(days ?? _options.RefreshDays));
     }
 
     public static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

@@ -46,7 +46,7 @@ public static class ChangeLogRules
     public static readonly IReadOnlySet<string> IgnoredFields = new HashSet<string>
     {
         nameof(Entity.Id), nameof(Entity.CreatedAt), nameof(Entity.CreatedBy), nameof(Entity.ModifiedAt), nameof(Entity.ModifiedBy),
-        "LastAccess", "SecurityStamp", "ConcurrencyStamp", "PasswordHash", "AccessFailedCount", "LockoutEnd",
+        "LastAccess", "SecurityStamp", "ConcurrencyStamp", "PasswordHash", "AccessFailedCount", "LockoutEnd", "PinHash", "PinFailedCount",
         "NormalizedUserName", "NormalizedEmail",
     };
 

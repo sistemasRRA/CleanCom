@@ -74,9 +74,15 @@ function refreshSession(): Promise<Session | null> {
     body: JSON.stringify({ refreshToken }),
   })
     .then(async (r) => {
-      const next = r.ok ? ((await r.json()) as Session) : null;
-      await saveSession(next);
-      return next;
+      if (r.ok) {
+        const next = (await r.json()) as Session;
+        await saveSession(next);
+        return next;
+      }
+      // Only an expired or revoked session signs out. A server that is restarting or failing (5xx, 429) keeps the
+      // saved session: the next request tries again instead of sending the user back to sign in.
+      if (r.status === 401 || r.status === 403) await saveSession(null);
+      return null;
     })
     .catch(() => null)
     .finally(() => {

@@ -101,6 +101,7 @@
 - [ ] Permisos de Responder rápido y Precios: el API los da al arrancar solo mientras ningún rol tenga esa pantalla. Si oficina le quita la pantalla a todos los roles, al siguiente arranque vuelven los permisos iniciales.
 - [ ] Precios del invitado: la app muestra la misma lista que oficina, con la leyenda "El precio final se confirma al recibir tu pedido". Confirmar si hay precios que no deben verse en la app (por ejemplo los de convenio).
 - [ ] Prendas del pedido: hoy se eligen solo al agendar. ¿Oficina debe poder corregirlas después (por ejemplo al confirmar por WhatsApp)? ¿Y comparar el estimado con el ticket real del POS como indicador cuando esté conectado?
+- [ ] Huella y Face ID de la app del invitado: probarlos en un build de desarrollo o de tienda. En Expo Go para iPhone Face ID no está disponible (la app pide el PIN); la huella en Android sí funciona.
 ## Reglas propuestas que conviene validar
 
 - [ ] Promociones: los sellos se dan del segundo servicio en adelante al cerrar la recolección, según la línea "se da al cerrar un servicio de", y no se repiten mientras el invitado tenga uno sin usar. Confirmar la mecánica real de "Promociones Cruzadas" (por ejemplo, si un sello se gana con varias visitas). Los cinco sellos de la demo se capturaron sin línea que los dé ("cualquier servicio"), así que hoy un invitado recurrente recibe los cinco: confirmar qué servicio da cada uno (por ejemplo, ofrecer el de una línea que el pedido no trae). "Pago de contado" quedó en la mecánica en texto, no como forma de pago, porque contado puede ser efectivo o tarjeta: confirmar.
@@ -132,6 +133,7 @@ Se escribieron en `03-reglas-de-negocio.md` como propuesta razonable; confirmar 
 - [ ] Definición de estatus "Le toca" frente a la próxima visita de zona.
 - [ ] Ventana de una hora específica (por ejemplo ±30 minutos).
 - [ ] Vigencia del código de verificación (10 minutos, 5 intentos).
+- [ ] PIN de la app del invitado: 4 números sin repetidos ni series, 5 intentos antes de bloquearlo y sesión abierta 90 días sin usarse (`Acceso.PinIntentos`, `Acceso.SesionDias`). La app no pide el PIN al abrir con la sesión abierta (como DiDi); si se quiere como en las apps de banco, sería una opción en Mi cuenta.
 
 ## Fase 2
 

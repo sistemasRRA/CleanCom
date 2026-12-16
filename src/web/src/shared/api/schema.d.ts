@@ -302,6 +302,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PinStatusDto"];
+                        "application/json": components["schemas"]["PinStatusDto"];
+                        "text/json": components["schemas"]["PinStatusDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavePinRequest"];
+                    "text/json": components["schemas"]["SavePinRequest"];
+                    "application/*+json": components["schemas"]["SavePinRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PinStatusDto"];
+                        "application/json": components["schemas"]["PinStatusDto"];
+                        "text/json": components["schemas"]["PinStatusDto"];
+                    };
+                };
+            };
+        };
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PinLoginRequest"];
+                    "text/json": components["schemas"]["PinLoginRequest"];
+                    "application/*+json": components["schemas"]["PinLoginRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SessionDto"];
+                        "application/json": components["schemas"]["SessionDto"];
+                        "text/json": components["schemas"]["SessionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/pin/comprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckPinRequest"];
+                    "text/json": components["schemas"]["CheckPinRequest"];
+                    "application/*+json": components["schemas"]["CheckPinRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/renovar": {
         parameters: {
             query?: never;
@@ -8725,6 +8855,9 @@ export interface components {
         };
         /** @enum {unknown} */
         ChecklistResult: "Bien" | "ConProblemas";
+        CheckPinRequest: {
+            pin: string;
+        };
         ChoferBeneficioDto: {
             code: string;
             name: string;
@@ -9551,6 +9684,8 @@ export interface components {
         InvitadoSessionDto: {
             session: components["schemas"]["SessionDto"];
             newInvitado: boolean;
+            /** @default false */
+            needsPin: boolean;
         };
         /** @enum {unknown} */
         InvitadoType: "ClienteFinal" | "Convenio" | "Empresa" | "TiendaInterna";
@@ -10478,6 +10613,13 @@ export interface components {
             otherPhone: null | string;
             blocksSave: boolean;
         };
+        PinLoginRequest: {
+            phone: string;
+            pin: string;
+        };
+        PinStatusDto: {
+            hasPin: boolean;
+        };
         PlantaBoardDto: {
             /** Format: date */
             today: string;
@@ -11022,6 +11164,10 @@ export interface components {
             /** @default true */
             active: boolean;
         };
+        SavePinRequest: {
+            newPin: string;
+            currentPin?: null | string;
+        };
         SavePlantillaRequest: {
             metaName: string;
             whatsAppText: string;
@@ -11554,6 +11700,8 @@ export interface components {
             phone: string;
             code: string;
             campaign?: null | string;
+            /** @default false */
+            forgotPin: boolean;
         };
         Vertex: {
             /** Format: double */

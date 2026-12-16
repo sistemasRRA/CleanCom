@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Body, Button, Logo, Screen, space, Title, useLayout, useTheme } from '@cleancom/mobile-shared';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { rememberedAccount } from '../services/device';
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }[] = [
   { icon: 'calendar-outline', title: 'Pide tu recolección', text: 'Elige el día disponible para tu zona en segundos.' },
@@ -12,6 +14,11 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: str
 export function Bienvenida() {
   const { colors } = useTheme();
   const { isTablet } = useLayout();
+
+  // A phone that already signed in here goes straight to its PIN.
+  useEffect(() => {
+    void rememberedAccount().then((account) => account && router.push('/acceso'));
+  }, []);
 
   return (
     <Screen center maxWidth={isTablet ? 760 : 480}>

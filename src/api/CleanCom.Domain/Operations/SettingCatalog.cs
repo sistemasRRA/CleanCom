@@ -71,6 +71,8 @@ public static class SettingCatalog
         new(ChecklistAlertEmails, T.EmailList, "hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx", "Correos que reciben el aviso cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos. Separados por coma"),
         new(SucursalPhotoRequired, T.Boolean, "true", "Foto obligatoria cuando el chofer entrega un pedido en una sucursal o lo recibe de una sucursal"),
         new(CotizacionNote, T.Text, "", "Nota al final de cada cotización de Responder rápido y de la app del invitado, por ejemplo: Recolección y entrega sin costo en tu zona. Puede quedar vacía", Optional: true),
+        new(PinAttempts, T.Integer, "5", "Intentos para escribir bien el PIN de la app del invitado; al agotarlos el PIN se bloquea y entra con un código para crear uno nuevo"),
+        new(InvitadoSessionDays, T.Integer, "90", "Días que la app del invitado mantiene la sesión abierta sin usarse; cada vez que la usa vuelven a contar"),
     ];
 
     /// <summary>

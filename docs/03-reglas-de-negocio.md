@@ -58,6 +58,8 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Checklist.CorreosAviso` | hola@cleancom.mx, marketing@7clean.mx, administracion@7clean.mx, luismiguel@ruizripol.mx | Quiénes reciben el correo de checklist faltante, separados por coma |
 | `Sucursal.FotoObligatoria` | Sí | Foto obligatoria cuando el chofer entrega un pedido en sucursal o lo recibe de una |
 | `Cotizacion.Nota` | (vacía) | Nota al final de cada cotización (Precios). Es la única clave que puede quedar vacía |
+| `Acceso.PinIntentos` | 5 | PIN equivocados seguidos de la app del invitado; al agotarlos el PIN se bloquea hasta entrar con un código y crear uno nuevo |
+| `Acceso.SesionDias` | 90 | Días que la app del invitado mantiene la sesión abierta sin usarse; cada uso los vuelve a contar. Oficina y chofer usan `Jwt:RefreshDays` (14) |
 
 Notas de implementación:
 
@@ -318,6 +320,18 @@ En la ficha: **gasto total** (importe de sus tickets de pedidos no cancelados), 
 - **Estado de la cuenta de la app:** Sin app (nunca entró ni se le invitó), Invitado (oficina le mandó la invitación y no ha entrado), Activa y Bloqueada. Último acceso: la última vez que inició sesión o renovó su sesión.
 - **Invitar a la app:** arma el WhatsApp con `AppInvitado.MensajeInvitacion` y guarda la fecha; no se invita a quien ya tiene cuenta ni a quien pidió no ser contactado. Oficina lo manda desde su WhatsApp.
 - **Bloquear acceso:** desactiva su usuario y revoca sus sesiones; la app responde "Tu cuenta está bloqueada. Escríbenos por WhatsApp para ayudarte." Desbloquear lo regresa.
+
+### Acceso a la app del invitado
+
+1. **Registro con código:** la primera vez entra con su celular y un código por WhatsApp (`Acceso.Codigo*`). Al terminar crea un PIN de 4 números; quien ya tenía cuenta antes del PIN lo crea la siguiente vez que entra con código.
+2. **Sesión abierta:** la app no vuelve a pedir nada hasta que el invitado toque "Cerrar sesión" o deje de usarla `Acceso.SesionDias` (90) días; cada uso los vuelve a contar. Un servidor que se reinicia o falla no cierra la sesión; solo una sesión vencida o revocada.
+3. **Entrar con PIN:** con su celular y su PIN, sin código. El celular queda recordado en el teléfono, así que después solo se pide el PIN. Un celular que no existe o no tiene PIN recibe la misma respuesta que un PIN equivocado ("Celular o PIN incorrectos."), para que nadie sepa quién es cliente.
+4. **PIN válido:** 4 números, que no sean el mismo repetido ni una serie seguida. Ejemplos: 2580 y 1357 sí; 1111, 1234 y 9876 no.
+5. **Bloqueo:** cada PIN equivocado seguido cuenta y dice cuántos intentos quedan ("Te quedan 4 intentos."). Al llegar a `Acceso.PinIntentos` (5) el PIN se bloquea, ni el correcto abre, y solo se entra con código. Un PIN correcto o un código válido vuelven a contar desde cero.
+6. **¿Olvidaste tu PIN?:** manda un código; si es válido se borra el PIN anterior y crea uno nuevo, sin pedir el anterior. Ejemplo: PIN 2580 bloqueado → código → PIN 4821; después 2580 ya no entra y 4821 sí.
+7. **Cambiar el PIN:** desde Mi cuenta, con el PIN actual (cuenta para el bloqueo igual que al entrar).
+8. **Huella o Face ID:** opcional por teléfono, desde Mi cuenta o al crear el PIN. Se confirma el PIN y el teléfono lo guarda en su almacenamiento seguro; al abrir la app pide la huella o la cara y entra con ese PIN. Si el PIN cambió en otro teléfono, se apaga y pide escribirlo.
+9. **Seguridad:** del PIN solo se guarda su hash. Entrar con PIN tiene el mismo límite por IP que el código (10 por minuto). Una renovación de sesión que llega con un token ya usado cierra todas las sesiones del usuario, salvo si llega dentro del minuto siguiente: eso es la app que se cerró mientras renovaba, y solo termina esa sesión.
 
 ### Tipos de invitado
 

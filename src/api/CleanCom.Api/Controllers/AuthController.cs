@@ -1,6 +1,7 @@
 using CleanCom.Api.Common;
 using CleanCom.Application.Access;
 using CleanCom.Application.Common;
+using CleanCom.Domain.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -37,6 +38,43 @@ public class AuthController(IAuthService service) : ControllerBase
     [EnableRateLimiting(RateLimits.AccessCodes)]
     public Task<InvitadoSessionDto> VerifyCode(VerifyCodeRequest request, CancellationToken ct) =>
         service.VerifyCodeAsync(request, ct);
+
+    /// <summary>
+    /// Invitado app: signs in again with the phone and the 4-digit PIN, without a code. A wrong PIN counts toward
+    /// Acceso.PinIntentos; out of attempts the PIN is blocked until a code signs in (POST /auth/verificar). An unknown
+    /// phone and a phone without PIN get the same answer as a wrong PIN.
+    /// </summary>
+    [HttpPost("pin")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.AccessCodes)]
+    public Task<SessionDto> PinLogin(PinLoginRequest request, CancellationToken ct) =>
+        service.PinLoginAsync(request, ct);
+
+    /// <summary>Invitado app: whether I already created my PIN.</summary>
+    [HttpGet("pin")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    public Task<PinStatusDto> PinStatus(CancellationToken ct) =>
+        service.GetPinStatusAsync(UserId(), ct);
+
+    /// <summary>
+    /// Invitado app: creates my PIN (after the code), or changes it giving the current one. Four digits, not all the same
+    /// nor a run like 1234.
+    /// </summary>
+    [HttpPut("pin")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    public Task<PinStatusDto> SavePin(SavePinRequest request, CancellationToken ct) =>
+        service.SavePinAsync(UserId(), request, ct);
+
+    /// <summary>Invitado app: confirms my PIN before the app keeps it for the fingerprint or Face ID sign-in.</summary>
+    [HttpPost("pin/comprobar")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    [EnableRateLimiting(RateLimits.AccessCodes)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> CheckPin(CheckPinRequest request, CancellationToken ct)
+    {
+        await service.CheckPinAsync(UserId(), request, ct);
+        return NoContent();
+    }
 
     [HttpPost("renovar")]
     [AllowAnonymous]

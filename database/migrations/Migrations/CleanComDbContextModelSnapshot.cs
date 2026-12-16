@@ -5662,6 +5662,15 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("nvarchar(300)")
                         .HasColumnName("photo_path");
 
+                    b.Property<int>("PinFailedCount")
+                        .HasColumnType("int")
+                        .HasColumnName("pin_failed_count");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("pin_hash");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("security_stamp");

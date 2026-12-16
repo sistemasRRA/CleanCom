@@ -60,4 +60,6 @@ public static class SettingKeys
     public const string ChecklistAlertEmails = "Checklist.CorreosAviso";
     public const string SucursalPhotoRequired = "Sucursal.FotoObligatoria";
     public const string CotizacionNote = "Cotizacion.Nota";
+    public const string PinAttempts = "Acceso.PinIntentos";
+    public const string InvitadoSessionDays = "Acceso.SesionDias";
 }

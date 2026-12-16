@@ -1,4 +1,4 @@
-import { Alert, Body, Button, Screen, space, Title, useSession, useTheme } from '@cleancom/mobile-shared';
+import { Alert, authApi, Body, Button, Screen, space, Title, useSession, useTheme } from '@cleancom/mobile-shared';
 import { router } from 'expo-router';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -6,12 +6,24 @@ import { useLoad } from '../../../common/hooks/useLoad';
 import { Row } from '../../../common/components/Row';
 import { addressLine } from '../../../common/format';
 import { cuentaApi } from '../services/cuentaApi';
+import { PreferenceSwitch } from '../components/PreferenceSwitch';
+import { biometricKind, biometricsEnabled, disableBiometrics } from '../../acceso';
 
 /** Mi cuenta: my data (GET /yo), my addresses (/yo/direcciones), theme and sign out. */
 export function Cuenta() {
   const { logout } = useSession();
   const { colors, scheme, toggleScheme } = useTheme();
   const me = useLoad(() => cuentaApi.me(), [], { reloadOnFocus: true });
+  // PIN and fingerprint or Face ID of this phone; read again when coming back from the PIN screen.
+  const security = useLoad(
+    async () => {
+      const [status, kind, enabled] = await Promise.all([authApi.pinStatus(), biometricKind(), biometricsEnabled()]);
+      return { hasPin: status.hasPin, kind, enabled };
+    },
+    [],
+    { reloadOnFocus: true },
+  );
+  const s = security.data;
 
   function remove(addressId: number, name: string) {
     NativeAlert.alert('¿Quitar esta dirección?', name, [
@@ -82,6 +94,27 @@ export function Cuenta() {
             />
           </View>
         </>
+      )}
+      {s && (
+        <View style={{ gap: space.sm }}>
+          <Title size="lg">Seguridad</Title>
+          <Row
+            icon="keypad-outline"
+            title={s.hasPin ? 'Cambiar mi PIN' : 'Crea tu PIN'}
+            text={s.hasPin ? 'Con tu PIN entras sin esperar un código.' : 'Para entrar sin esperar un código cuando cierres sesión.'}
+            onPress={() => router.push('/pin')}
+          />
+          {s.hasPin && s.kind && (
+            <PreferenceSwitch
+              label={`Entrar con ${s.kind}`}
+              hint="En este celular, sin escribir tu PIN."
+              value={s.enabled}
+              onChange={(on) =>
+                on ? router.push({ pathname: '/pin', params: { modo: 'huella' } }) : void disableBiometrics().then(() => security.reload())
+              }
+            />
+          )}
+        </View>
       )}
       <Button
         title={scheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
