@@ -77,12 +77,36 @@ Autoservicio como Uber o DiDi, pero para tintorería: el invitado pide su servic
 
 Lo que piden App Store y Google Play y dónde está:
 
-- **Política de privacidad pública:** `https://<web de oficina>/aviso-de-privacidad` (sin sesión). También dentro de la app (bienvenida y Mi cuenta).
+- **Política de privacidad pública:** `<liga pública>/aviso-de-privacidad` (sin sesión). También dentro de la app (bienvenida y Mi cuenta).
 - **Eliminar la cuenta dentro de la app:** Mi cuenta › Eliminar mi cuenta. Google pide además una liga web: `/eliminar-cuenta`.
 - **Términos y condiciones:** no los piden; están en `/terminos-y-condiciones` y en la app.
 - **Permisos con su motivo:** ubicación ("Usar mi ubicación") y Face ID, en `app.json`.
 - **Cuenta para el revisor de Apple:** un celular de prueba con PIN; el revisor entra con "Ya tengo PIN" sin necesitar el código de WhatsApp.
 - **Formularios de datos** ("Privacidad de la app" en App Store Connect y "Seguridad de los datos" en Play Console): nombre, teléfono, correo, dirección y ubicación aproximada y precisa (solo al tocarla), historial de compras (pedidos), identificador del dispositivo (notificaciones). Se usan para el servicio y, con permiso, para promociones; no se usan para rastrear ni se venden; se cifran en tránsito y el invitado puede pedir que se eliminen.
+
+Campos que se llenan en cada consola. `<liga pública>` es la dirección donde quede la web para clientes (ver [Dominios](../../07-despliegue-vps.md#dominios-sugeridos)); se decide antes de subir la app, porque cambiarla obliga a actualizarla en las dos consolas.
+
+**App Store Connect (Apple)**
+
+| Campo | Qué va |
+| --- | --- |
+| Privacidad de la app › URL de la política de privacidad (obligatorio) | `<liga pública>/aviso-de-privacidad` |
+| Privacidad de la app › Tipos de datos | Los del punto "Formularios de datos" de arriba |
+| Información de la app › URL de soporte (obligatorio) | Página de contacto de CleanCom (sitio web o WhatsApp) |
+| Información de la app › Contrato de licencia (EULA) (opcional) | `<liga pública>/terminos-y-condiciones`, o el estándar de Apple |
+| Revisión de la app › Información de inicio de sesión | Celular de prueba y su PIN |
+| Revisión de la app › Notas | "Entra con *Ya tengo PIN*. El aviso de privacidad está en la bienvenida y en Mi cuenta. Para eliminar la cuenta: Mi cuenta › Eliminar mi cuenta." |
+
+**Google Play Console**
+
+| Campo | Qué va |
+| --- | --- |
+| Contenido de la app › Política de privacidad (obligatorio) | `<liga pública>/aviso-de-privacidad` |
+| Contenido de la app › Seguridad de los datos | Los del punto "Formularios de datos" de arriba |
+| Seguridad de los datos › Eliminación de la cuenta: URL (obligatorio) | `<liga pública>/eliminar-cuenta` |
+| Contenido de la app › Acceso a la app | Celular de prueba, su PIN y las mismas instrucciones que para Apple |
+
+Antes de enviar: abrir las tres ligas en un navegador sin sesión y entrar a la app con el celular de prueba.
 
 ## Criterios de aceptación
 

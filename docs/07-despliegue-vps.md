@@ -33,6 +33,12 @@ El API, la web, los procesos programados y la base de datos se alojan en el VPS 
 
 La web se compila con `VITE_API_URL=https://api.<dominio>` y el API debe aceptar su origen en `Cors__Origins__0=https://oficina.<dominio>`. El proxy sirve `index.html` para cualquier ruta de `oficina.<dominio>`.
 
+**Ligas públicas para clientes y tiendas.** La web también sirve, sin sesión, `/aviso-de-privacidad`, `/terminos-y-condiciones` y `/eliminar-cuenta`, en cualquier dirección donde se publique. Para no dar a los clientes una liga con "oficina", elegir una (ver pendientes):
+
+1. **Sitio de CleanCom (recomendada):** `cleancom.mx/aviso-de-privacidad` (y las otras dos) redirige con 301 a `https://oficina.<dominio>/aviso-de-privacidad`, o el sitio muestra el texto leyendo `GET https://api.<dominio>/legal/aviso-de-privacidad` (público). El texto se sigue editando en Operación.
+2. **Subdominio para clientes:** por ejemplo `clientes.<dominio>` en el DNS, apuntando al mismo VPS; en el proxy, el mismo sitio estático de la web (con `index.html` para cualquier ruta); y en el API un origen más: `Cors__Origins__1=https://clientes.<dominio>`.
+3. **Tal cual:** `https://oficina.<dominio>/aviso-de-privacidad`; no hay que configurar nada.
+
 ## Respaldos
 
 - Base de datos: respaldo completo diario y de registro de transacciones cada hora, copiados fuera del VPS.
