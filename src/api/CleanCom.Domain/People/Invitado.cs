@@ -61,6 +61,8 @@ public class Invitado : Entity, IActivatable
     public DateOnly? CallRequestedOn { get; set; }
     /// <summary>When the office last sent the invitation to the app (WhatsApp).</summary>
     public DateTimeOffset? InvitedToAppAt { get; set; }
+    /// <summary>When the invitado deleted their account from the app: the personal data was anonymized (AccountDeletion).</summary>
+    public DateTimeOffset? AccountDeletedAt { get; set; }
 
     public List<Address> Addresses { get; set; } = [];
 }

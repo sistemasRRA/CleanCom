@@ -16,6 +16,8 @@ export const cuentaApi = {
   addDireccion: (body: ApiBody<'/yo/direcciones', 'post'>) => unwrap(api.POST('/yo/direcciones', { body })),
   /** DELETE /yo/direcciones/{addressId} */
   removeDireccion: (addressId: number) => unwrap(api.DELETE('/yo/direcciones/{addressId}', { params: { path: { addressId } } })),
+  /** POST /yo/eliminar-cuenta: anonymizes my data; not while a pedido is in progress */
+  deleteAccount: () => unwrap(api.POST('/yo/eliminar-cuenta')),
   /** PUT /yo/direcciones/{addressId} */
   updateDireccion: (addressId: number, body: ApiBody<'/yo/direcciones/{addressId}', 'put'>) =>
     unwrap(api.PUT('/yo/direcciones/{addressId}', { params: { path: { addressId } }, body })),

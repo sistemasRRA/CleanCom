@@ -58,6 +58,19 @@ export function Bienvenida() {
       </View>
 
       <Button title="Entrar con mi celular" onPress={() => router.push('/acceso')} />
+      {/* Before signing in, as the stores ask: how the data is used and the conditions of the service. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md }}>
+        <Button
+          title="Aviso de privacidad"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'aviso-de-privacidad' } })}
+        />
+        <Button
+          title="Términos y condiciones"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terminos-y-condiciones' } })}
+        />
+      </View>
     </Screen>
   );
 }

@@ -333,6 +333,22 @@ En la ficha: **gasto total** (importe de sus tickets de pedidos no cancelados), 
 8. **Huella o Face ID:** opcional por teléfono, desde Mi cuenta o al crear el PIN. Se confirma el PIN y el teléfono lo guarda en su almacenamiento seguro; al abrir la app pide la huella o la cara y entra con ese PIN. Si el PIN cambió en otro teléfono, se apaga y pide escribirlo.
 9. **Seguridad:** del PIN solo se guarda su hash. Entrar con PIN tiene el mismo límite por IP que el código (10 por minuto). Una renovación de sesión que llega con un token ya usado cierra todas las sesiones del usuario, salvo si llega dentro del minuto siguiente: eso es la app que se cerró mientras renovaba, y solo termina esa sesión.
 
+### Documentos legales
+
+1. **Cuáles:** aviso de privacidad y términos y condiciones. Los exige la ley (el aviso) y las tiendas de apps (el aviso, con una liga pública); los términos protegen a CleanCom en reclamos.
+2. **Versiones:** cada cambio se publica como versión nueva en Operación › Documentos legales; las anteriores se conservan y no se editan. La app y las páginas públicas (`/aviso-de-privacidad`, `/terminos-y-condiciones`) muestran la más reciente.
+3. **Borradores:** el primer arranque publica como versión 1 los borradores del sistema, con lo que falta por llenar entre corchetes ([RAZÓN SOCIAL]), mientras el área legal entrega los textos finales.
+4. **Aceptar:** antes de usar la app el invitado lee y acepta las versiones vigentes; se guarda qué versión aceptó y cuándo. Una versión publicada con "Pedir que lo acepten otra vez" se vuelve a pedir al abrir la app; una errata corregida no. Ejemplo: aceptó la v1; la v2 corrige una errata → no se le pide nada; la v3 agrega una finalidad (pide aceptar otra vez) → se le pide la v3. Quien se registra después de la v2 acepta la v2.
+5. **Solo versiones vigentes:** aceptar una versión que ya fue reemplazada responde "Ese documento ya cambió. Vuelve a abrirlo para leer la versión actual."
+
+### Eliminar la cuenta
+
+1. **Desde la app:** Mi cuenta › Eliminar mi cuenta, con confirmación. Sin la app, la página pública `/eliminar-cuenta` explica cómo pedirlo (lo exige Google Play).
+2. **Pedidos en curso:** no se puede mientras tenga un pedido que no esté entregado ni cancelado ("Tienes un pedido en curso. Cuando te lo entreguemos (o si lo cancelas) podrás eliminar tu cuenta.").
+3. **Anonimizar, no borrar:** nada se borra de la base. Se borran el nombre (queda "Cuenta eliminada"), WhatsApp, otro teléfono, correo, observaciones, la calle, números, referencias, etiqueta y ubicación de sus direcciones, las notas para el chofer y de las visitas de sus pedidos, las notas de sus contactos del CRM, el texto y teléfono de sus avisos, sus dispositivos de notificaciones y su PIN y foto. En los avisos de oficina y notas de sus pedidos se cambia su nombre por "Cuenta eliminada" y sus teléfonos por "(dato eliminado)". En la bitácora, los valores de su ficha, direcciones y usuario, y las notas de sus pedidos, quedan como "(dato eliminado)".
+4. **Se conserva sin datos personales:** pedidos, tickets, montos, prendas, beneficios usados, el código postal, colonia, alcaldía y zona de sus direcciones, "¿cómo nos conociste?" y la campaña, para obligaciones fiscales y KPIs. Las fotos de evidencia se conservan (ver pendientes sobre su plazo).
+5. **Después:** la ficha queda de baja con la fecha de eliminación, no se le contacta, su sesión se cierra y la cuenta ya no entra. Si el mismo celular se registra otra vez, es un invitado nuevo.
+
 ### Tipos de invitado
 
 Cliente final (servicio a domicilio), Convenio, Empresa y Tienda / uso interno, como en la captura de clientes del sistema actual. Las tiendas no cuentan en las métricas del CRM; convenio y empresa sí. Tienda interna no se ofrece al capturar un invitado nuevo.

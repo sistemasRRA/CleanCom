@@ -31,4 +31,27 @@ public class InvitadoAccounts(CleanComDbContext db, IBusinessClock clock) : IInv
         }
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task AnonymizeAsync(int userId, IReadOnlyCollection<string> phones, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new NotFoundException("La cuenta de la app no existe.");
+        // A user name nobody signs in with: the phone can sign up again as a new invitado.
+        user.UserName = $"eliminado{user.Id}";
+        user.NormalizedUserName = user.UserName.ToUpperInvariant();
+        user.FullName = Domain.People.AccountDeletion.DeletedName;
+        user.Email = null;
+        user.NormalizedEmail = null;
+        user.PhoneNumber = null;
+        user.PinHash = null;
+        user.PinFailedCount = 0;
+        user.PhotoPath = null;
+        user.Active = false;
+        await db.SaveChangesAsync(ct);
+
+        var now = clock.UtcNow;
+        await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+        await db.AccessCodes.Where(c => phones.Contains(c.Phone)).ExecuteUpdateAsync(s => s.SetProperty(c => c.Phone, ""), ct);
+    }
 }

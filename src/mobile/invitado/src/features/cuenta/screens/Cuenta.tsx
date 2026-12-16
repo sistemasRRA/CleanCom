@@ -7,9 +7,9 @@ import { Row } from '../../../common/components/Row';
 import { addressLine, phone } from '../../../common/format';
 import { cuentaApi } from '../services/cuentaApi';
 import { PreferenceSwitch } from '../components/PreferenceSwitch';
-import { biometricKind, biometricsEnabled, disableBiometrics } from '../../acceso';
+import { biometricKind, biometricsEnabled, disableBiometrics, forgetAccount } from '../../acceso';
 
-/** Mi cuenta: my data (GET /yo), my addresses (/yo/direcciones), theme and sign out. */
+/** Mi cuenta: my data (GET /yo), my addresses (/yo/direcciones), security, privacy, theme, sign out and delete my account. */
 export function Cuenta() {
   const { logout } = useSession();
   const { colors, scheme, toggleScheme } = useTheme();
@@ -24,6 +24,32 @@ export function Cuenta() {
     { reloadOnFocus: true },
   );
   const s = security.data;
+
+  /**
+   * Eliminar mi cuenta (POST /yo/eliminar-cuenta): the stores ask for it inside the app. Name, phones, email,
+   * addresses and PIN are erased; the phone forgets this account and the session closes.
+   */
+  function askDelete() {
+    NativeAlert.alert(
+      '¿Eliminar tu cuenta?',
+      'Borraremos tu nombre, teléfonos, correo, direcciones y PIN, y perderás tus beneficios. Tus pedidos se conservan sin tus datos por obligaciones fiscales. No se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar mi cuenta',
+          style: 'destructive',
+          onPress: () =>
+            void cuentaApi
+              .deleteAccount()
+              .then(async () => {
+                await forgetAccount();
+                await logout();
+              })
+              .catch((e: Error) => NativeAlert.alert('No se pudo eliminar tu cuenta', e.message)),
+        },
+      ],
+    );
+  }
 
   function remove(addressId: number, name: string) {
     NativeAlert.alert('¿Quitar esta dirección?', name, [
@@ -125,7 +151,21 @@ export function Cuenta() {
         onPress={toggleScheme}
         icon={<Ionicons name={scheme === 'dark' ? 'sunny-outline' : 'moon-outline'} size={20} color={colors.text} />}
       />
+      <View style={{ gap: space.sm }}>
+        <Title size="lg">Privacidad</Title>
+        <Row
+          icon="shield-checkmark-outline"
+          title="Aviso de privacidad"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'aviso-de-privacidad' } })}
+        />
+        <Row
+          icon="document-text-outline"
+          title="Términos y condiciones"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terminos-y-condiciones' } })}
+        />
+      </View>
       <Button title="Cerrar sesión" variant="danger" onPress={() => void logout()} />
+      <Button title="Eliminar mi cuenta" variant="ghost" onPress={askDelete} />
     </Screen>
   );
 }

@@ -196,6 +196,11 @@ public static class DependencyInjection
             await Application.Precios.PrecioService.LoadDefaultsAsync(db, CancellationToken.None);
             log.LogInformation("Price list created: {List}", Domain.Precios.PrecioDefaults.ListName);
         }
+        // The drafts of the aviso de privacidad and the términos y condiciones, while a type has no version.
+        if (await Application.Legal.LegalService.LoadDefaultsAsync(db, CancellationToken.None) is > 0 and var drafts)
+        {
+            log.LogInformation("Legal documents: {Count} drafts published", drafts);
+        }
         // Screens added after the first seed: their initial permissions, while no role has any permission for them.
         foreach (var screen in Domain.Access.Screens.AddedLater)
         {

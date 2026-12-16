@@ -2357,6 +2357,117 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("kpi_values", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Legal.LegalAcceptance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("InvitadoId")
+                        .HasColumnType("int")
+                        .HasColumnName("invitado_id");
+
+                    b.Property<int>("LegalDocumentId")
+                        .HasColumnType("int")
+                        .HasColumnName("legal_document_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_legal_acceptances");
+
+                    b.HasIndex("LegalDocumentId")
+                        .HasDatabaseName("ix_legal_acceptances_legal_document_id");
+
+                    b.HasIndex("InvitadoId", "LegalDocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_legal_acceptances_invitado_id_legal_document_id");
+
+                    b.ToTable("legal_acceptances", (string)null);
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Legal.LegalDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AskAgain")
+                        .HasColumnType("bit")
+                        .HasColumnName("ask_again");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(100000)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("type");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_legal_documents");
+
+                    b.HasIndex("Type", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_legal_documents_type_version");
+
+                    b.ToTable("legal_documents", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Operations.Setting", b =>
                 {
                     b.Property<int>("Id")
@@ -3285,6 +3396,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnName("id");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("AccountDeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("account_deleted_at");
 
                     b.Property<bool>("Active")
                         .HasColumnType("bit")
@@ -6015,6 +6130,25 @@ namespace CleanCom.Migrations.Migrations
                         .HasForeignKey("RutaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_kpi_values_rutas_ruta_id");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Legal.LegalAcceptance", b =>
+                {
+                    b.HasOne("CleanCom.Domain.People.Invitado", null)
+                        .WithMany()
+                        .HasForeignKey("InvitadoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_legal_acceptances_invitados_invitado_id");
+
+                    b.HasOne("CleanCom.Domain.Legal.LegalDocument", "LegalDocument")
+                        .WithMany()
+                        .HasForeignKey("LegalDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_legal_acceptances_legal_documents_legal_document_id");
+
+                    b.Navigation("LegalDocument");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Pedidos.Pedido", b =>

@@ -41,3 +41,5 @@ En pantallas, mensajes y documentos se usa el término. En el código se usa la 
 | Le toca / En riesgo / Inactivo / Prospecto | Estatus del CRM | `EstatusInvitado` |
 | Máster | Excel con zonas, días y catálogos de referencia. Ya no es fuente: sus datos se capturan en Operación | |
 | POS | Punto de venta; fuente oficial de cobros y tickets | `IProveedorPos` |
+| Aviso de privacidad / Términos y condiciones | Documentos legales que el invitado acepta en la app; versionados | `LegalDocument` (`LegalDocumentType.AvisoPrivacidad`, `TerminosCondiciones`) |
+| Cuenta eliminada | Invitado que eliminó su cuenta desde la app: sus datos personales se anonimizan y la ficha queda de baja | `AccountDeletion`, `Invitado.AccountDeletedAt` |

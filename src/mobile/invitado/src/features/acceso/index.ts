@@ -2,4 +2,4 @@
 export { Acceso } from './screens/Acceso';
 export { Bienvenida } from './screens/Bienvenida';
 export { Pin } from './screens/Pin';
-export { biometricKind, biometricsEnabled, disableBiometrics } from './services/device';
+export { biometricKind, biometricsEnabled, disableBiometrics, forgetAccount } from './services/device';

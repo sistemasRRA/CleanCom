@@ -36,4 +36,6 @@ export const keys = {
   procesos: ['procesos'] as const,
   /** The price list (Precios, Responder rápido). */
   precios: ['precios'] as const,
+  /** Versions of the aviso de privacidad and the términos y condiciones (Operación). */
+  legal: ['legal'] as const,
 };

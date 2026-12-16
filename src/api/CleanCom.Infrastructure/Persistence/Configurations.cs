@@ -946,3 +946,26 @@ internal class SucursalHandoffPhotoConfig : IEntityTypeConfiguration<SucursalHan
         e.HasIndex(x => x.LocalId).IsUnique().HasFilter("[local_id] IS NOT NULL");
     }
 }
+
+internal class LegalDocumentConfig : IEntityTypeConfiguration<CleanCom.Domain.Legal.LegalDocument>
+{
+    public void Configure(EntityTypeBuilder<CleanCom.Domain.Legal.LegalDocument> e)
+    {
+        e.ToTable("LegalDocuments");
+        e.Property(x => x.Title).HasMaxLength(CleanCom.Domain.Legal.LegalDocuments.MaxTitle);
+        e.Property(x => x.Body).HasMaxLength(CleanCom.Domain.Legal.LegalDocuments.MaxBody);
+        // One row per version; a version is never edited.
+        e.HasIndex(x => new { x.Type, x.Version }).IsUnique();
+    }
+}
+
+internal class LegalAcceptanceConfig : IEntityTypeConfiguration<CleanCom.Domain.Legal.LegalAcceptance>
+{
+    public void Configure(EntityTypeBuilder<CleanCom.Domain.Legal.LegalAcceptance> e)
+    {
+        e.ToTable("LegalAcceptances");
+        e.HasOne(x => x.LegalDocument).WithMany().HasForeignKey(x => x.LegalDocumentId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<CleanCom.Domain.People.Invitado>().WithMany().HasForeignKey(x => x.InvitadoId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.InvitadoId, x.LegalDocumentId }).IsUnique();
+    }
+}

@@ -2,6 +2,11 @@
 
 ## Por confirmar con CleanCom
 
+- [ ] **Textos legales (pedidos al área legal):** aviso de privacidad y términos y condiciones finales. Hoy están publicados como versión 1 los borradores del sistema, con lo que falta entre corchetes: razón social, domicilio, correo y teléfono para derechos ARCO, área responsable, plazos de respuesta según la ley vigente, autoridad de protección de datos vigente, proveedor del servidor y del POS, formas de pago y facturación, tope de indemnización por prenda, días para reclamar, qué pasa con las prendas no recogidas y cargo por visita fallida. Al tenerlos, publicarlos en Operación › Documentos legales con "Pedir que lo acepten otra vez".
+- [ ] **Plazos de conservación:** cuánto tiempo se guardan los pedidos y tickets de una cuenta eliminada y las fotos de evidencia (hoy no se borran). Al definirlos, un proceso que los anonimice o retire al vencer.
+- [ ] **Página `/eliminar-cuenta`:** dice que sin la app se escriba a los contactos del aviso de privacidad. Cuando estén, poner ahí el correo directo.
+- [ ] **Aviso de privacidad de los choferes:** su GPS, fotos y checklist se cubren normalmente con un aviso laboral aparte, no con el del invitado. Confirmar con el área legal.
+- [ ] **Invitados capturados por teléfono en oficina:** mandarles la liga del aviso de privacidad (por ejemplo, en el primer WhatsApp de confirmación).
 - [ ] Sistema POS y cómo llega hoy su información (API, base de datos o archivo). Mientras tanto los tickets se capturan a mano en Tickets en planta.
 - [ ] Cerrar visita: formas de pago de referencia (hoy Efectivo, Tarjeta y Transferencia). Confirmar la lista y si hay "ya pagado" o "a crédito".
 - [ ] Cerrar visita: los motivos de "no realizada" usan el catálogo de entregas fallidas también para recolecciones. Confirmar si se separan.

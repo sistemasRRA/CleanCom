@@ -37,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<AgendaService>();
         services.AddScoped<InvitadoService>();
         services.AddScoped<MeService>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<CleanCom.Application.Legal.LegalService>();
         services.AddScoped<InvitadoAgendaService>();
         services.AddScoped<PedidoService>();
         services.AddScoped<PostalCodeService>();

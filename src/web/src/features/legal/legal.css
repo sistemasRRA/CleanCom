@@ -1,0 +1,17 @@
+/* ---- Documentos legales: public pages and the editor in Operación ---- */
+.legal-text { line-height: 1.6; max-width: 72ch; }
+.legal-text h1 { font-size: 24px; margin-bottom: 12px; }
+.legal-text h2 { font-size: 17px; margin: 20px 0 6px; }
+.legal-text p { margin: 8px 0; }
+.legal-text ul { margin: 6px 0 6px 20px; }
+.legal-text li { margin: 3px 0; }
+.legal-page { min-height: 100%; max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.legal-page__logo { height: 36px; }
+.legal-page footer { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; font-size: 14px; }
+.legal-editor { display: grid; gap: 14px; }
+.legal-editor__panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.legal-editor__panes textarea { font-family: ui-monospace, monospace; font-size: 13px; width: 100%; }
+.legal-editor__preview { border: 1px solid var(--border); border-radius: 8px; padding: 16px; max-height: 560px; overflow: auto; background: var(--surface); }
+.legal-editor .actions, .card__header .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.muted.small, .small.muted { font-size: 13px; }
+@media (max-width: 900px) { .legal-editor__panes { grid-template-columns: 1fr; } }
