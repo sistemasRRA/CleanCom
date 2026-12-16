@@ -7,6 +7,8 @@
 - [ ] **Página `/eliminar-cuenta`:** dice que sin la app se escriba a los contactos del aviso de privacidad. Cuando estén, poner ahí el correo directo.
 - [ ] **Aviso de privacidad de los choferes:** su GPS, fotos y checklist se cubren normalmente con un aviso laboral aparte, no con el del invitado. Confirmar con el área legal.
 - [ ] **Invitados capturados por teléfono en oficina:** mandarles la liga del aviso de privacidad (por ejemplo, en el primer WhatsApp de confirmación).
+- [ ] **Dirección pública de los documentos legales:** qué liga se da a los clientes y se captura en App Store Connect y Play Console: el sitio de CleanCom (recomendada), un subdominio para clientes o `oficina.<dominio>` tal cual. Ver [Despliegue](07-despliegue-vps.md#dominios-sugeridos). Decidir antes de subir la app.
+- [ ] **Celular de prueba para los revisores de las tiendas:** un número real con su invitado y su PIN (sin pedidos en curso), para Apple y Google. No usar el de una persona del equipo, porque los revisores pueden eliminar la cuenta al probar.
 - [ ] Sistema POS y cómo llega hoy su información (API, base de datos o archivo). Mientras tanto los tickets se capturan a mano en Tickets en planta.
 - [ ] Cerrar visita: formas de pago de referencia (hoy Efectivo, Tarjeta y Transferencia). Confirmar la lista y si hay "ya pagado" o "a crédito".
 - [ ] Cerrar visita: los motivos de "no realizada" usan el catálogo de entregas fallidas también para recolecciones. Confirmar si se separan.
