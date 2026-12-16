@@ -72,6 +72,8 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<ShiftChecklistAlert> ShiftChecklistAlerts => Set<ShiftChecklistAlert>();
     public DbSet<SucursalHandoff> SucursalHandoffs => Set<SucursalHandoff>();
     public DbSet<SucursalHandoffPhoto> SucursalHandoffPhotos => Set<SucursalHandoffPhoto>();
+    public DbSet<CleanCom.Domain.Legal.LegalDocument> LegalDocuments => Set<CleanCom.Domain.Legal.LegalDocument>();
+    public DbSet<CleanCom.Domain.Legal.LegalAcceptance> LegalAcceptances => Set<CleanCom.Domain.Legal.LegalAcceptance>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccessCode> AccessCodes => Set<AccessCode>();
 
@@ -114,6 +116,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         builder.Properties<KpiGoalPeriod>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ShiftMoment>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ChecklistCamera>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<CleanCom.Domain.Legal.LegalDocumentType>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ChecklistResult>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<HandoffKind>().HaveConversion<string>().HaveMaxLength(30);
     }
@@ -127,6 +130,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
             e.ToTable("Users");
             e.Property(u => u.FullName).HasMaxLength(150);
             e.Property(u => u.PhotoPath).HasMaxLength(300);
+            e.Property(u => u.PinHash).HasMaxLength(300);
         });
         builder.Entity<Role>().ToTable("Roles");
         builder.Entity<IdentityUserRole<int>>().ToTable("UserRoles");

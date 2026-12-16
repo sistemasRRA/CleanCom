@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Body, Button, Logo, Screen, space, Title, useLayout, useTheme } from '@cleancom/mobile-shared';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { rememberedAccount } from '../services/device';
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }[] = [
   { icon: 'calendar-outline', title: 'Pide tu recolección', text: 'Elige el día disponible para tu zona en segundos.' },
@@ -12,6 +14,11 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; text: str
 export function Bienvenida() {
   const { colors } = useTheme();
   const { isTablet } = useLayout();
+
+  // A phone that already signed in here goes straight to its PIN.
+  useEffect(() => {
+    void rememberedAccount().then((account) => account && router.push('/acceso'));
+  }, []);
 
   return (
     <Screen center maxWidth={isTablet ? 760 : 480}>
@@ -51,6 +58,19 @@ export function Bienvenida() {
       </View>
 
       <Button title="Entrar con mi celular" onPress={() => router.push('/acceso')} />
+      {/* Before signing in, as the stores ask: how the data is used and the conditions of the service. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md }}>
+        <Button
+          title="Aviso de privacidad"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'aviso-de-privacidad' } })}
+        />
+        <Button
+          title="Términos y condiciones"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terminos-y-condiciones' } })}
+        />
+      </View>
     </Screen>
   );
 }

@@ -15,6 +15,10 @@ public class User : IdentityUser<int>
     public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Profile photo on the server disk (relative path of IFileStore); null without photo.</summary>
     public string? PhotoPath { get; set; }
+    /// <summary>Invitado app: hash of the 4-digit PIN (Identity password hasher); null until the invitado creates one.</summary>
+    public string? PinHash { get; set; }
+    /// <summary>Wrong PINs in a row; at Acceso.PinIntentos the PIN is blocked until a code signs in again.</summary>
+    public int PinFailedCount { get; set; }
 }
 
 /// <summary>

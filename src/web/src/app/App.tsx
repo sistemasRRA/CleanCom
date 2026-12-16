@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
-import { Navigate, Route, Routes } from 'react-router';
+import { type ComponentType, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { ApiError } from '../shared/api/client';
 import { useSession } from '../shared/session/Session';
 import { ChangePassword, SignIn } from '../features/auth';
@@ -22,6 +23,18 @@ const CoveragePage = screen(operacion, 'CoveragePage');
 const PostalCodes = screen(operacion, 'PostalCodes');
 const OtherCatalogs = screen(operacion, 'OtherCatalogs');
 const ChecklistChofer = screen(operacion, 'ChecklistChofer');
+const legal = () => import('../features/legal');
+const LegalDocuments = screen(legal, 'LegalDocuments');
+const AvisoPrivacidadPage = screen(legal, 'AvisoPrivacidadPage');
+const TerminosPage = screen(legal, 'TerminosPage');
+const EliminarCuentaPage = screen(legal, 'EliminarCuentaPage');
+
+// Pages anyone opens without signing in: the links the app stores ask for and the ones the office sends by WhatsApp.
+const PUBLIC_PAGES: Record<string, ComponentType> = {
+  '/aviso-de-privacidad': AvisoPrivacidadPage,
+  '/terminos-y-condiciones': TerminosPage,
+  '/eliminar-cuenta': EliminarCuentaPage,
+};
 const usuarios = () => import('../features/usuarios');
 const Users = screen(usuarios, 'Users');
 const UserList = screen(usuarios, 'UserList');
@@ -61,6 +74,16 @@ export function App() {
   const { user, can } = useSession();
   // The general bitácora and the procesos are for SuperUser and Administración (the API checks it again).
   const isAdmin = user?.role === 'SuperUser' || user?.role === 'Administracion';
+  const { pathname } = useLocation();
+  const Public = PUBLIC_PAGES[pathname.replace(/\/$/, '')];
+
+  if (Public) {
+    return (
+      <Suspense fallback={null}>
+        <Public />
+      </Suspense>
+    );
+  }
 
   if (!user) return <SignIn />;
   if (user.mustChangePassword) return <ChangePassword />;
@@ -85,6 +108,7 @@ export function App() {
             <Route path="codigos-postales" element={<PostalCodes />} />
             <Route path="catalogos" element={<OtherCatalogs />} />
             <Route path="checklist-chofer" element={<ChecklistChofer />} />
+            <Route path="documentos-legales" element={<LegalDocuments />} />
           </Route>
         )}
 

@@ -2,6 +2,7 @@ using CleanCom.Api.Common;
 using CleanCom.Application.Agenda;
 using CleanCom.Application.Avisos;
 using CleanCom.Application.Invitados;
+using CleanCom.Application.Legal;
 using CleanCom.Application.Promociones;
 using CleanCom.Domain.Access;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,7 @@ namespace CleanCom.Api.Controllers;
 [ApiController]
 [Route("yo")]
 [Tags("App del invitado")]
-public class MeController(MeService service, InvitadoAgendaService agenda) : ControllerBase
+public class MeController(MeService service, InvitadoAgendaService agenda, LegalService legal, AccountDeletionService deletion) : ControllerBase
 {
     /// <summary>
     /// Registers this device's Expo push token so the notices of my pedidos arrive by push instead of WhatsApp. Sent on
@@ -35,6 +36,32 @@ public class MeController(MeService service, InvitadoAgendaService agenda) : Con
     [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
     public async Task<IReadOnlyList<BeneficioDto>> Beneficios(CancellationToken ct) =>
         await agenda.BeneficiosAsync(ct);
+
+    /// <summary>
+    /// The aviso de privacidad and términos y condiciones I still have to accept (empty when none): the app shows them
+    /// before anything else when a version that asks again is published.
+    /// </summary>
+    [HttpGet("legal")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    public Task<IReadOnlyList<LegalDocumentDto>> PendingLegal(CancellationToken ct) => legal.PendingAsync(ct);
+
+    /// <summary>I accept these versions (the current ones); returns what is still pending.</summary>
+    [HttpPost("legal/aceptar")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    public Task<IReadOnlyList<LegalDocumentDto>> AcceptLegal(AcceptLegalRequest request, CancellationToken ct) => legal.AcceptAsync(request, ct);
+
+    /// <summary>
+    /// Eliminar mi cuenta: my name, phones, email, addresses and PIN are anonymized and I cannot sign in again. Not while
+    /// a pedido is in progress. Pedidos and tickets stay without my data.
+    /// </summary>
+    [HttpPost("eliminar-cuenta")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteAccount(CancellationToken ct)
+    {
+        await deletion.DeleteMineAsync(ct);
+        return NoContent();
+    }
 
     [HttpGet]
     [RequireScreen(Screens.AppInvitado, AccessLevel.View)]

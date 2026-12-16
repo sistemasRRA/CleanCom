@@ -15,5 +15,8 @@ public sealed class TestClock : TimeProvider
     /// <summary>Moves the clock to that day and Mexico City time; it keeps running from there.</summary>
     public void MoveTo(DateOnly day, TimeOnly time) => offset = BusinessTime.ToUtc(day, time) - System.GetUtcNow();
 
+    /// <summary>Moves the clock forward (to wait for a new sign-in code without waiting for real).</summary>
+    public void Advance(TimeSpan time) => offset += time;
+
     public void Reset() => offset = TimeSpan.Zero;
 }

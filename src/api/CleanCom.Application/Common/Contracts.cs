@@ -70,6 +70,8 @@ public interface ICleanComDbContext
     DbSet<ShiftChecklistAlert> ShiftChecklistAlerts { get; }
     DbSet<SucursalHandoff> SucursalHandoffs { get; }
     DbSet<SucursalHandoffPhoto> SucursalHandoffPhotos { get; }
+    DbSet<CleanCom.Domain.Legal.LegalDocument> LegalDocuments { get; }
+    DbSet<CleanCom.Domain.Legal.LegalAcceptance> LegalAcceptances { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
@@ -135,6 +137,12 @@ public interface IInvitadoAccounts
 
     /// <summary>Blocks or unblocks the access; blocking also ends the open sessions.</summary>
     Task SetActiveAsync(int userId, bool active, CancellationToken ct);
+
+    /// <summary>
+    /// "Eliminar mi cuenta": the user loses its name, phone, email, PIN and photo, cannot sign in again and its sessions
+    /// end. The sign-in codes sent to <paramref name="phones"/> lose the phone.
+    /// </summary>
+    Task AnonymizeAsync(int userId, IReadOnlyCollection<string> phones, CancellationToken ct);
 }
 
 /// <summary>

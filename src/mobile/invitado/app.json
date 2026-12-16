@@ -27,6 +27,10 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        { "faceIDPermission": "CleanCom usa Face ID para que entres sin escribir tu PIN, solo si tú lo activas." }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "CleanCom usa tu ubicación solo cuando tocas \"Usar mi ubicación\", para marcar tu casa en el mapa."

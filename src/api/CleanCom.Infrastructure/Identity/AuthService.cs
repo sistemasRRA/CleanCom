@@ -23,11 +23,20 @@ public class AuthService(
     IValidator<ChangePasswordRequest> changeValidator,
     IValidator<SendCodeRequest> sendCodeValidator,
     IValidator<VerifyCodeRequest> verifyCodeValidator,
+    IValidator<PinLoginRequest> pinLoginValidator,
+    IValidator<SavePinRequest> savePinValidator,
+    IValidator<CheckPinRequest> checkPinValidator,
     ISettingService settings,
     IAccessCodeSender codeSender) : IAuthService
 {
     private const string InvalidCredentials = "Usuario o contraseña incorrectos.";
     private const string SessionExpired = "La sesión expiró. Inicia sesión de nuevo.";
+
+    /// <summary>
+    /// A used refresh token that comes back this soon is taken as an app that lost the answer (closed while refreshing),
+    /// not as a stolen token: only that session ends, the user's other devices keep theirs.
+    /// </summary>
+    private static readonly TimeSpan ReuseGrace = TimeSpan.FromMinutes(1);
 
     public async Task<SessionDto> LoginAsync(LoginRequest request, CancellationToken ct)
     {
@@ -63,10 +72,13 @@ public class AuthService(
         var row = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct)
             ?? throw new UnauthorizedException(SessionExpired);
 
-        if (row.RevokedAt is not null)
+        if (row.RevokedAt is { } revokedAt)
         {
             // An already used token arrives again: it may have been stolen. Every session of the user is closed.
-            await RevokeAllAsync(row.UserId, ct);
+            if (now - revokedAt > ReuseGrace)
+            {
+                await RevokeAllAsync(row.UserId, ct);
+            }
             throw new UnauthorizedException(SessionExpired);
         }
         if (row.ExpiresAt <= now)
@@ -212,10 +224,123 @@ public class AuthService(
             IdentityErrors.ThrowIfFailed(await users.AddToRoleAsync(user, Roles.Invitado));
             invitado.UserId = user.Id;
         }
+        // The code proves the phone: a blocked PIN opens again, and a forgotten one is removed so the app asks a new one.
+        user.PinFailedCount = 0;
+        if (request.ForgotPin)
+        {
+            user.PinHash = null;
+        }
         user.LastAccess = now;
         await users.UpdateAsync(user);
         await db.SaveChangesAsync(ct);
-        return new InvitadoSessionDto(await IssueSessionAsync(user, ct), isNew);
+        return new InvitadoSessionDto(await IssueSessionAsync(user, ct), isNew, NeedsPin: user.PinHash is null);
+    }
+
+    public async Task<SessionDto> PinLoginAsync(PinLoginRequest request, CancellationToken ct)
+    {
+        await pinLoginValidator.ValidateAndThrowAsync(request, ct);
+        var phone = Phones.Normalize(request.Phone);
+        var user = await users.FindByNameAsync($"inv{phone}");
+        // Unknown phone or no PIN yet: the same answer as a wrong PIN, and no attempt is counted.
+        if (user?.PinHash is null)
+        {
+            throw new UnauthorizedException(Pins.WrongPin);
+        }
+        if (!user.Active)
+        {
+            throw new UnauthorizedException("Tu cuenta está bloqueada. Escríbenos por WhatsApp para ayudarte.");
+        }
+
+        var maxAttempts = await settings.GetIntegerAsync(SettingKeys.PinAttempts, ct);
+        if (Pins.IsBlocked(user.PinFailedCount, maxAttempts))
+        {
+            throw new UnauthorizedException(Pins.Blocked);
+        }
+        await EnsurePinMatchesAsync(user, request.Pin, maxAttempts);
+
+        user.LastAccess = clock.UtcNow;
+        await users.UpdateAsync(user);
+        return await IssueSessionAsync(user, ct);
+    }
+
+    public async Task<PinStatusDto> GetPinStatusAsync(int userId, CancellationToken ct)
+    {
+        var user = await InvitadoUserAsync(userId);
+        return new PinStatusDto(user.PinHash is not null);
+    }
+
+    public async Task<PinStatusDto> SavePinAsync(int userId, SavePinRequest request, CancellationToken ct)
+    {
+        await savePinValidator.ValidateAndThrowAsync(request, ct);
+        var user = await InvitadoUserAsync(userId);
+        // Changing it asks the current one, so a phone left unlocked is not enough; creating it (after the code) does not.
+        if (user.PinHash is not null)
+        {
+            if (string.IsNullOrWhiteSpace(request.CurrentPin))
+            {
+                throw new DomainException("Escribe tu PIN actual.");
+            }
+            var maxAttempts = await settings.GetIntegerAsync(SettingKeys.PinAttempts, ct);
+            if (Pins.IsBlocked(user.PinFailedCount, maxAttempts))
+            {
+                throw new DomainException(Pins.Blocked);
+            }
+            await EnsurePinMatchesAsync(user, request.CurrentPin, maxAttempts, asDomainError: true);
+        }
+
+        Pins.EnsureValid(request.NewPin);
+        user.PinHash = users.PasswordHasher.HashPassword(user, request.NewPin.Trim());
+        user.PinFailedCount = 0;
+        await users.UpdateAsync(user);
+        return new PinStatusDto(true);
+    }
+
+    public async Task CheckPinAsync(int userId, CheckPinRequest request, CancellationToken ct)
+    {
+        await checkPinValidator.ValidateAndThrowAsync(request, ct);
+        var user = await InvitadoUserAsync(userId);
+        if (user.PinHash is null)
+        {
+            throw new DomainException("Primero crea tu PIN.");
+        }
+        var maxAttempts = await settings.GetIntegerAsync(SettingKeys.PinAttempts, ct);
+        if (Pins.IsBlocked(user.PinFailedCount, maxAttempts))
+        {
+            throw new DomainException(Pins.Blocked);
+        }
+        await EnsurePinMatchesAsync(user, request.Pin, maxAttempts, asDomainError: true);
+        await users.UpdateAsync(user);
+    }
+
+    /// <summary>
+    /// Checks the PIN against its hash. A wrong one counts the attempt (saved) and throws how many are left, or that it
+    /// is now blocked; a right one clears the count. Signed in, the error is a 400 so the app keeps the session.
+    /// </summary>
+    private async Task EnsurePinMatchesAsync(User user, string pin, int maxAttempts, bool asDomainError = false)
+    {
+        var result = users.PasswordHasher.VerifyHashedPassword(user, user.PinHash!, pin.Trim());
+        if (result == PasswordVerificationResult.Failed)
+        {
+            user.PinFailedCount++;
+            await users.UpdateAsync(user);
+            var message = Pins.FailureMessage(user.PinFailedCount, maxAttempts, asDomainError ? Pins.WrongPinSignedIn : Pins.WrongPin);
+            throw asDomainError ? new DomainException(message) : new UnauthorizedException(message);
+        }
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            user.PinHash = users.PasswordHasher.HashPassword(user, pin.Trim());
+        }
+        user.PinFailedCount = 0;
+    }
+
+    private async Task<User> InvitadoUserAsync(int userId)
+    {
+        var user = await users.FindByIdAsync(userId.ToString()) ?? throw new UnauthorizedException(SessionExpired);
+        if (!await users.IsInRoleAsync(user, Roles.Invitado))
+        {
+            throw new DomainException("El PIN es solo para la app del invitado.");
+        }
+        return user;
     }
 
     private async Task<SessionDto> IssueSessionAsync(User user, CancellationToken ct)
@@ -223,7 +348,9 @@ public class AuthService(
         var now = clock.UtcNow;
         var (role, roleName, permissions) = await RoleAndPermissionsAsync(user, ct);
         var (access, expiresAt) = tokens.CreateAccessToken(user, role, now);
-        var (refresh, hash, refreshExpiresAt) = tokens.CreateRefreshToken(now);
+        // The invitado app keeps its session open much longer (Acceso.SesionDias); every refresh counts it again.
+        int? refreshDays = role == Roles.Invitado ? await settings.GetIntegerAsync(SettingKeys.InvitadoSessionDays, ct) : null;
+        var (refresh, hash, refreshExpiresAt) = tokens.CreateRefreshToken(now, refreshDays);
 
         db.RefreshTokens.Add(new RefreshToken
         {

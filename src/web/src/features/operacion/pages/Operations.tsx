@@ -12,6 +12,7 @@ const TABS = [
   { path: 'codigos-postales', name: 'Códigos postales' },
   { path: 'checklist-chofer', name: 'Checklist del chofer' },
   { path: 'catalogos', name: 'Otros catálogos' },
+  { path: 'documentos-legales', name: 'Documentos legales' },
 ];
 
 export function Operations() {
