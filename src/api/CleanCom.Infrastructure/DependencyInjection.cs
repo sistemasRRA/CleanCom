@@ -86,8 +86,26 @@ public static class DependencyInjection
 
         services.AddScoped<TokenService>();
         services.AddScoped<IAuthService, AuthService>();
-        // The code goes by WhatsApp once Meta is connected (week 6); in development it is written to the log.
-        if (configuration.GetValue<bool>("AccessCodes:LogToConsole"))
+        // The sign-in code: by SMS (Twilio) once Sms:Twilio is configured, until WhatsApp (Meta) is connected. In
+        // development (AccessCodes:LogToConsole) it is also written to the log, and a failed SMS does not stop the sign-in.
+        var twilio = configuration.GetSection("Sms:Twilio");
+        services.Configure<Messaging.TwilioOptions>(twilio);
+        var smsConfigured = twilio.Get<Messaging.TwilioOptions>()?.Configured == true;
+        var logCodes = configuration.GetValue<bool>("AccessCodes:LogToConsole");
+        if (smsConfigured)
+        {
+            services.AddHttpClient<Messaging.TwilioSmsSender>(http => http.Timeout = TimeSpan.FromSeconds(15));
+        }
+        if (smsConfigured && logCodes)
+        {
+            services.AddSingleton<Messaging.LoggingAccessCodeSender>();
+            services.AddTransient<IAccessCodeSender, Messaging.DevelopmentSmsSender>();
+        }
+        else if (smsConfigured)
+        {
+            services.AddTransient<IAccessCodeSender>(sp => sp.GetRequiredService<Messaging.TwilioSmsSender>());
+        }
+        else if (logCodes)
         {
             services.AddSingleton<IAccessCodeSender, Messaging.LoggingAccessCodeSender>();
         }
