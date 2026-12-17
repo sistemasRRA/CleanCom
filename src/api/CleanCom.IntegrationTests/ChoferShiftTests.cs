@@ -82,9 +82,28 @@ public class ChoferShiftTests(ApiFactory api)
 
         await AssignAndAddParadaAsync(rutaId, unidadId);
         await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 10_050 });
-        var reported = await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
-        Assert.Contains("Falla reportada", reported.GetProperty("message").GetString());
-        await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
+        // The Falla rule emails this address (Correo channel).
+        var rule = (await admin.GetOkAsync("/avisos-flota/reglas")).EnumerateArray().First(r => r.GetProperty("event").GetString() == "Falla");
+        object Rule(string recipients, string channels) =>
+            new { @event = "Falla", daysBefore = rule.GetProperty("daysBefore").GetString(), recipients, channels };
+        await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule("falla.pruebas@example.com", "Correo,Web") });
+        try
+        {
+            var reported = await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
+            Assert.Contains("Falla reportada", reported.GetProperty("message").GetString());
+            // The app sends it again from its queue: nothing repeats, not even the email.
+            await (await chofer.PostAsync("/chofer/fallas", Form("No enciende la luz de freno", "Media", "falla-1"))).ReadOkAsync();
+
+            var email = Assert.Single(api.Emails.To("falla.pruebas@example.com"));
+            Assert.Equal("Falla media en la unidad NY9002B (Ruta FALLA)", email.Subject);
+            Assert.Contains("reportó una falla media en la unidad NY9002B", email.Body);
+            Assert.Contains("No enciende la luz de freno", email.Body);
+            Assert.Contains("Sin foto.", email.Body);
+        }
+        finally
+        {
+            await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule(rule.GetProperty("recipients").GetString()!, rule.GetProperty("channels").GetString()!) });
+        }
 
         var unidad = await admin.GetOkAsync($"/unidades/{unidadId}");
         var falla = Assert.Single(unidad.GetProperty("events").EnumerateArray(), e => e.GetProperty("kind").GetString() == "Falla");

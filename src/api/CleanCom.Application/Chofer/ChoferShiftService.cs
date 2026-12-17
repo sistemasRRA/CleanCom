@@ -29,7 +29,9 @@ public class ChoferShiftService(
     IValidator<ReportFailureRequest> failureValidator,
     Avisos.AvisoService avisos,
     Checklist.ShiftChecklistService checklists,
-    SucursalQueries sucursal)
+    SucursalQueries sucursal,
+    Fleet.FleetNoticeEmailer fleetEmails,
+    IBusinessClock clock)
 {
     public const long MaxPhotoBytes = ChoferVisitService.MaxPhotoBytes;
 
@@ -165,6 +167,10 @@ public class ChoferShiftService(
         avisos.OficinaFalla(unidad.Id,
             $"Falla {SeverityName(r.Severity)} en la unidad {unidad.Plate}{(ruta is null ? "" : $" (Ruta {ruta})")}, reportó {operadorName}: {r.Description.Trim()}");
         await db.SaveChangesAsync(ct);
+        // And by email to the Falla rule's recipients, when it has the Correo channel. Sending never throws.
+        await fleetEmails.SendFallaAsync(new Fleet.FallaReport(
+            unidad.Id, unidad.Plate, $"{unidad.Brand} {unidad.Model}".Trim(), ruta, operadorName ?? "El chofer", SeverityName(r.Severity),
+            r.Description.Trim(), r.At ?? clock.UtcNow, saved is not null), ct);
         return await chofer.RutaAsync(day, ct) with { Message = $"Falla reportada en la unidad {unidad.Plate}; oficina ya la ve." };
     }
 
