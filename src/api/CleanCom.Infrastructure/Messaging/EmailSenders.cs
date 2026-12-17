@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using CleanCom.Application.Common;
+using CleanCom.Application.Operations;
+using CleanCom.Domain.Operations;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -26,24 +29,27 @@ public class SmtpOptions
 }
 
 /// <summary>Sends by SMTP. A failure of the mail server is answered with its reason, never thrown.</summary>
-public class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpEmailSender> logger) : IEmailSender
+public class SmtpEmailSender(IOptions<SmtpOptions> options, IServiceScopeFactory scopes, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
     public bool TestMode => false;
 
     public async Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct)
     {
         var o = options.Value;
+        var footer = await FooterAsync(ct);
         try
         {
             using var mail = new MailMessage
             {
                 From = new MailAddress(o.From!, o.FromName),
                 Subject = message.Subject,
-                Body = message.Body,
-                IsBodyHtml = false,
                 SubjectEncoding = Encoding.UTF8,
-                BodyEncoding = Encoding.UTF8,
             };
+            // Plain text first and HTML last: the client shows the last one it can.
+            mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.Body, Encoding.UTF8, "text/plain"));
+            var html = AlternateView.CreateAlternateViewFromString(EmailLayout.Html(message, footer), Encoding.UTF8, "text/html");
+            html.LinkedResources.Add(new LinkedResource(new MemoryStream(EmailLayout.Logo()), "image/png") { ContentId = EmailLayout.LogoId });
+            mail.AlternateViews.Add(html);
             foreach (var to in message.To)
             {
                 mail.To.Add(to);
@@ -61,6 +67,27 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpEmailSen
         {
             logger.LogError(e, "Email \"{Subject}\" not sent", message.Subject);
             return new EmailSendResult(false, $"El servidor de correo no lo aceptó: {e.Message}");
+        }
+    }
+
+    /// <summary>The footer from the Correo.Pie* settings, read in a scope of its own (this sender lives for the whole app).</summary>
+    private async Task<EmailFooter> FooterAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var settings = scope.ServiceProvider.GetRequiredService<ISettingService>();
+            return new EmailFooter(
+                await settings.GetAsync(SettingKeys.EmailFooterSlogan, null, ct),
+                await settings.GetAsync(SettingKeys.EmailFooterDescription, null, ct),
+                await settings.GetAsync(SettingKeys.EmailFooterWhatsApp, null, ct),
+                await settings.GetAsync(SettingKeys.EmailFooterEmail, null, ct));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // The email still goes out, only without the contacts.
+            logger.LogWarning(e, "Email footer settings not read");
+            return new EmailFooter("", "", "", "");
         }
     }
 }

@@ -13,7 +13,7 @@ Usuarios internos, operadores e invitados con cuenta en la app.
 ## Mejora
 
 - Roles: SuperUser, Administración, Gerencia, Logística, Telemarketing, Chofer y Planta, más Invitado para la app. Permisos definidos por pantalla para agregar roles después sin desarrollo.
-- La contraseña inicial se cambia en el primer acceso; nadie puede volver a verla; restablecimiento por link o código.
+- La contraseña inicial se cambia en el primer acceso; nadie puede volver a verla. "¿Olvidaste tu contraseña?" manda una liga por correo (hecho, ver [Restablecer contraseña de oficina](../../03-reglas-de-negocio.md#restablecer-contraseña-de-oficina)); quien no tiene correo pide a Administración una contraseña temporal.
 - Verificación en dos pasos opcional para Administración.
 - Bitácora de accesos y cambios.
 - Sesión por turno en tabletas compartidas.
@@ -31,7 +31,7 @@ Dos caminos, siempre ligados a la ficha del CRM:
 
 ## Endpoints
 
-- `POST /auth/login`, `POST /auth/renovar`, `POST /auth/cerrar`, `POST /auth/cambiar-contrasena`, `GET /auth/yo`.
+- `POST /auth/login`, `POST /auth/renovar`, `POST /auth/cerrar`, `POST /auth/cambiar-contrasena`, `GET /auth/yo`, `POST /auth/olvide-contrasena` (siempre 204), `POST /auth/restablecer-contrasena` (`token`, `newPassword`; 204).
 - `GET /usuarios?role=`, `GET /usuarios/roles`, `POST /usuarios`, `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` (contraseña temporal que se cambia al entrar).
 - `GET /operadores?includeInactive=`, `POST /operadores`, `PUT /operadores/{id}`, con `usualUnidadId` (409 si ya es la habitual de otro chofer activo). Mostrar la placa en la tabla pide ver Unidades.
 - `GET /bitacora?entidad=&id=&usuario=&desde=&hasta=&pagina=&porPagina=` (solo SuperUser y Administración, hecho): bitácora general, pestaña Usuarios › Bitácora. `entidad`: Invitado, Address, Pedido, Ruta, Zona, KpiGoal, User, UserRole, RolePermission o Role; con `id` trae también lo que le pertenece. Ver [Bitácora de cambios](../../03-reglas-de-negocio.md#bitácora-de-cambios).

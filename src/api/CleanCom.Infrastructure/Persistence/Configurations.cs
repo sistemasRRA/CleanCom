@@ -695,6 +695,19 @@ internal class AccessCodeConfig : IEntityTypeConfiguration<AccessCode>
     }
 }
 
+internal class PasswordResetConfig : IEntityTypeConfiguration<PasswordReset>
+{
+    public void Configure(EntityTypeBuilder<PasswordReset> e)
+    {
+        e.ToTable("PasswordResets");
+        e.Property(x => x.TokenHash).HasMaxLength(64);
+        e.HasIndex(x => x.TokenHash).IsUnique();
+        // The links of a user in the last hour, and closing the open ones.
+        e.HasIndex(x => new { x.UserId, x.CreatedAt });
+        e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal class PromocionConfig : IEntityTypeConfiguration<Promocion>
 {
     public void Configure(EntityTypeBuilder<Promocion> e)

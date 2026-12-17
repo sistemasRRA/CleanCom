@@ -62,4 +62,10 @@ public static class SettingKeys
     public const string CotizacionNote = "Cotizacion.Nota";
     public const string PinAttempts = "Acceso.PinIntentos";
     public const string InvitadoSessionDays = "Acceso.SesionDias";
+    public const string PasswordResetMinutes = "Acceso.RestablecerMinutos";
+    public const string PasswordResetsPerHour = "Acceso.RestablecerPorHora";
+    public const string EmailFooterSlogan = "Correo.PieLema";
+    public const string EmailFooterDescription = "Correo.PieDescripcion";
+    public const string EmailFooterWhatsApp = "Correo.PieWhatsApp";
+    public const string EmailFooterEmail = "Correo.PieCorreo";
 }

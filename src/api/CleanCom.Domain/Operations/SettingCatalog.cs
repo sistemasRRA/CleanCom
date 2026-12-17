@@ -73,6 +73,12 @@ public static class SettingCatalog
         new(CotizacionNote, T.Text, "", "Nota al final de cada cotización de Responder rápido y de la app del invitado, por ejemplo: Recolección y entrega sin costo en tu zona. Puede quedar vacía", Optional: true),
         new(PinAttempts, T.Integer, "5", "Intentos para escribir bien el PIN de la app del invitado; al agotarlos el PIN se bloquea y entra con un código para crear uno nuevo"),
         new(InvitadoSessionDays, T.Integer, "90", "Días que la app del invitado mantiene la sesión abierta sin usarse; cada vez que la usa vuelven a contar"),
+        new(PasswordResetMinutes, T.Integer, "60", "Minutos que vale la liga para restablecer la contraseña de oficina que llega por correo"),
+        new(PasswordResetsPerHour, T.Integer, "3", "Ligas para restablecer la contraseña que se pueden pedir por hora para un mismo usuario; las demás no se mandan"),
+        new(EmailFooterSlogan, T.Text, "Recolección y entrega de tu ropa, impecable y a tiempo.", "Lema del banner al final de los correos del sistema. Puede quedar vacío", Optional: true),
+        new(EmailFooterDescription, T.Text, "Tintorería a domicilio · Ciudad de México (CDMX)", "Línea bajo el logo en el pie de los correos del sistema. Puede quedar vacía", Optional: true),
+        new(EmailFooterWhatsApp, T.Text, "56 1001 9101", "WhatsApp de CleanCom en el pie de los correos del sistema (10 dígitos). Puede quedar vacío", Optional: true),
+        new(EmailFooterEmail, T.Text, "hola@cleancom.mx", "Correo de contacto en el pie de los correos del sistema. Puede quedar vacío", Optional: true),
     ];
 
     /// <summary>

@@ -86,6 +86,8 @@ public static class DependencyInjection
 
         services.AddScoped<TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.Configure<WebOptions>(configuration.GetSection("Web"));
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
         // The sign-in code: by SMS (Twilio) once Sms:Twilio is configured, until WhatsApp (Meta) is connected. In
         // development (AccessCodes:LogToConsole) it is also written to the log, and a failed SMS does not stop the sign-in.
         var twilio = configuration.GetSection("Sms:Twilio");

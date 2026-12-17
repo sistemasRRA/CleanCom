@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using CleanCom.Api.Realtime;
 using CleanCom.Application.Common;
+using CleanCom.Infrastructure.Messaging;
 using CleanCom.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -35,6 +36,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private Scenario? scenario;
 
     public CapturingAccessCodeSender AccessCodes { get; } = new();
+
+    /// <summary>The emails the API sent (still in test mode: none goes out).</summary>
+    public CapturingEmailSender Emails { get; } = new();
 
     /// <summary>What the API pushed to the office (hub "operacion").</summary>
     public RecordingOperacionNotifier Pushed { get; } = new();
@@ -82,6 +86,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 });
             services.RemoveAll<IAccessCodeSender>();
             services.AddSingleton<IAccessCodeSender>(AccessCodes);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(sp => Emails.Around(ActivatorUtilities.CreateInstance<TestEmailSender>(sp)));
             services.RemoveAll<IOperacionNotifier>();
             services.AddSingleton<IOperacionNotifier>(sp => Pushed.Around(ActivatorUtilities.CreateInstance<SignalROperacionNotifier>(sp)));
             services.AddSingleton<IStartupFilter, TestClientIpFilter>();
@@ -256,6 +262,31 @@ public sealed class CapturingAccessCodeSender : IAccessCodeSender
         codes.TryGetValue(phone, out var code)
             ? code
             : codes.FirstOrDefault(c => c.Key.EndsWith(phone, StringComparison.Ordinal)).Value ?? throw new InvalidOperationException($"No code was sent to {phone}.");
+}
+
+/// <summary>Keeps every email and passes it on to the test-mode sender, so the answer is the same as without it.</summary>
+public sealed class CapturingEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<EmailMessage> sent = new();
+    private IEmailSender? inner;
+
+    public IEmailSender Around(IEmailSender real)
+    {
+        inner = real;
+        return this;
+    }
+
+    public bool TestMode => inner!.TestMode;
+
+    /// <summary>The emails sent to that address, oldest first.</summary>
+    public IReadOnlyList<EmailMessage> To(string address) =>
+        sent.Where(m => m.To.Contains(address, StringComparer.OrdinalIgnoreCase)).ToList();
+
+    public Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        sent.Enqueue(message);
+        return inner!.SendAsync(message, ct);
+    }
 }
 
 [CollectionDefinition("api")]

@@ -76,6 +76,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<CleanCom.Domain.Legal.LegalAcceptance> LegalAcceptances => Set<CleanCom.Domain.Legal.LegalAcceptance>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AccessCode> AccessCodes => Set<AccessCode>();
+    public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

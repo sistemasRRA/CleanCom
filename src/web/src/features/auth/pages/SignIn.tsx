@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router';
 import { useSession } from '../../../shared/session/Session';
 import { Logo } from '../../../shared/components/Brand';
 import { Field } from '../../../shared/components/Form';
@@ -42,6 +43,9 @@ export function SignIn() {
             <button className="primary" disabled={busy}>
               {busy ? 'Entrando…' : 'Entrar'}
             </button>
+            <Link to="/olvide-contrasena" className="auth__link">
+              ¿Olvidaste tu contraseña?
+            </Link>
           </form>
         </div>
       </div>

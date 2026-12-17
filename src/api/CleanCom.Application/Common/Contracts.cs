@@ -192,8 +192,15 @@ public interface IAccessCodeSender
     Task SendAsync(string phone, string code, int minutes, CancellationToken ct);
 }
 
-/// <summary>An email of the system (docs/04-integraciones.md, Correo): plain text, to one or more addresses.</summary>
-public record EmailMessage(IReadOnlyList<string> To, string Subject, string Body);
+/// <summary>
+/// An email of the system (docs/04-integraciones.md, Correo), to one or more addresses. The body is plain text; the mail
+/// server also sends it as HTML with the CleanCom design (logo, banner and contacts at the bottom).
+/// </summary>
+/// <param name="Action">A button in the HTML version, for a link that is also in the text.</param>
+public record EmailMessage(IReadOnlyList<string> To, string Subject, string Body, EmailAction? Action = null);
+
+/// <summary>The main link of an email, shown as a button ("Crear contraseña nueva").</summary>
+public record EmailAction(string Label, string Url);
 
 /// <param name="Sent">It went out; false in test mode or when the mail server refused it.</param>
 /// <param name="Detail">Why it did not go out, in Spanish; null when sent.</param>
