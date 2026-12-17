@@ -59,6 +59,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<RecurringPayment> RecurringPayments => Set<RecurringPayment>();
     public DbSet<FleetAlertRule> FleetAlertRules => Set<FleetAlertRule>();
     public DbSet<FleetEmailNotice> FleetEmailNotices => Set<FleetEmailNotice>();
+    public DbSet<FleetSummaryEmail> FleetSummaryEmails => Set<FleetSummaryEmail>();
     public DbSet<Promocion> Promociones => Set<Promocion>();
     public DbSet<Beneficio> Beneficios => Set<Beneficio>();
     public DbSet<Plantilla> Plantillas => Set<Plantilla>();

@@ -390,6 +390,25 @@ public class UnidadService(
         static string Truncate(string text) => text.Length > 500 ? text[..499] + "…" : text;
     }
 
+    /// <summary>
+    /// For the weekly summary (docs/03-reglas-de-negocio.md, Flota, punto 12): what is overdue or due within
+    /// <paramref name="days"/> days on the active unidades, open fallas and "fuera de servicio", with the cards' messages.
+    /// A date never registered (no seguro, no service) is left out. Ordered by plate.
+    /// </summary>
+    public async Task<IReadOnlyList<PendingFleetItem>> PendingAsync(int days, CancellationToken ct)
+    {
+        // The same notices as the cards, with every event's window set to the summary's days.
+        var context = await ContextAsync(ct) with
+        {
+            Days = Enum.GetValues<FleetAlertEvent>().ToDictionary(e => e, IReadOnlyList<int> (_) => [days]),
+        };
+        var unidades = await Loaded().Where(u => u.Active).OrderBy(u => u.Plate).ToListAsync(ct);
+        return unidades
+            .SelectMany(u => Alerts(u, context).Where(a => a.Level != FleetAlertLevel.SinRegistro)
+                .Select(a => new PendingFleetItem(u.Id, u.Plate, $"{u.Brand} {u.Model}".Trim(), a.Event, a.Level, a.Message, a.DueDate)))
+            .ToList();
+    }
+
     /// <summary>Every notice of the unidad today: its dates (by the rules' days), open fallas and "fuera de servicio".</summary>
     private static List<FleetAlert> Alerts(Unidad u, FleetContext c)
     {

@@ -927,6 +927,18 @@ internal class FleetEmailNoticeConfig : IEntityTypeConfiguration<FleetEmailNotic
     }
 }
 
+internal class FleetSummaryEmailConfig : IEntityTypeConfiguration<FleetSummaryEmail>
+{
+    public void Configure(EntityTypeBuilder<FleetSummaryEmail> e)
+    {
+        e.ToTable("FleetSummaryEmails");
+        e.Property(x => x.Email).HasMaxLength(256);
+        e.Property(x => x.EmailDetail).HasMaxLength(500);
+        // Once a day per address.
+        e.HasIndex(x => new { x.Day, x.Email }).IsUnique();
+    }
+}
+
 internal class ShiftChecklistAlertConfig : IEntityTypeConfiguration<ShiftChecklistAlert>
 {
     public void Configure(EntityTypeBuilder<ShiftChecklistAlert> e)

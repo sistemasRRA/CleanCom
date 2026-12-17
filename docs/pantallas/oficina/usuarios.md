@@ -68,6 +68,7 @@ Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la B
 | Avisos de flota (`avisos-flota`) | 00:30 y al arrancar el API | Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy ([Flota](../../03-reglas-de-negocio.md#flota), punto 9) |
 | KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos |
 | Revisar turnos (`revisar-turnos`) | Cada 5 minutos y al arrancar el API | Avisa por correo y en la campana si un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos ([Checklist del turno](../../03-reglas-de-negocio.md#checklist-del-turno)). Un aviso por turno y momento |
+| Resumen de flota (`resumen-flota`) | Cada 15 minutos y al arrancar el API | El día y la hora de `Flota.ResumenDia` y `Flota.ResumenHora` (lunes 7:00) manda por correo lo que ya venció o vence en 30 días en las unidades ([Flota](../../03-reglas-de-negocio.md#flota), punto 12). Una vez ese día por destinatario |
 
 - Por cada proceso: cuándo corrió la última vez, cómo terminó (Terminó bien, Falló, Por reintentar, Corriendo, En espera), y cuándo toca la siguiente. La lista se actualiza sola cada 10 segundos.
 - **Ejecutar ahora** lo pone en fila al momento, por ejemplo después de corregir lo que lo hizo fallar. Todos se pueden repetir sin duplicar nada.

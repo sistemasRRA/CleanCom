@@ -1997,6 +1997,64 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("fleet_email_notices", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Fleet.FleetSummaryEmail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("EmailDetail")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("email_detail");
+
+                    b.Property<bool>("EmailSent")
+                        .HasColumnType("bit")
+                        .HasColumnName("email_sent");
+
+                    b.Property<int>("Items")
+                        .HasColumnType("int")
+                        .HasColumnName("items");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fleet_summary_emails");
+
+                    b.HasIndex("Day", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fleet_summary_emails_day_email");
+
+                    b.ToTable("fleet_summary_emails", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Fleet.RecurringPayment", b =>
                 {
                     b.Property<int>("Id")

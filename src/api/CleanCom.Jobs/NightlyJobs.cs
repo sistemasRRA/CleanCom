@@ -90,3 +90,21 @@ public class ShiftChecklistJob(ShiftChecklistMonitor monitor, ILogger<ShiftCheck
         }
     }
 }
+
+/// <summary>
+/// The weekly fleet summary by email (docs/03-reglas-de-negocio.md, Flota, punto 12): every 15 minutes it checks whether
+/// its day and hour came (Flota.ResumenDia, Flota.ResumenHora); it goes once that day per address.
+/// </summary>
+[AutomaticRetry(Attempts = 0)]
+[DisableConcurrentExecution(timeoutInSeconds: 600)]
+public class FleetSummaryJob(FleetNoticeEmailer emailer, ILogger<FleetSummaryJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var sent = await emailer.SendWeeklySummaryAsync(ct);
+        if (sent > 0)
+        {
+            logger.LogInformation("Weekly fleet summary: {Count} email(s)", sent);
+        }
+    }
+}

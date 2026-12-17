@@ -24,7 +24,7 @@ Flota: verificación, seguro, tarjeta de circulación, servicios, reparaciones y
 
 Por correo y notificación en la web (y push si el usuario tiene app). Calendario de avisos en [reglas de negocio · Flota](../../03-reglas-de-negocio.md#flota). Destinatarios configurables por evento, resumen semanal y recordatorio hasta que se registre el comprobante.
 
-Hecho: la notificación en la web y el correo. Cada noche (00:30) los avisos que tocan hoy llegan a la campana del menú como "Vencimiento de unidad", con liga a la unidad, y por correo a los destinatarios de cada regla con canal Correo (un correo por destinatario con todos sus avisos; ver [Flota](../../03-reglas-de-negocio.md#flota), punto 10). Las fallas del chofer llegan al momento a la campana y por correo (punto 11). Pendiente: push y resumen semanal.
+Hecho: la notificación en la web y el correo. Cada noche (00:30) los avisos que tocan hoy llegan a la campana del menú como "Vencimiento de unidad", con liga a la unidad, y por correo a los destinatarios de cada regla con canal Correo (un correo por destinatario con todos sus avisos; ver [Flota](../../03-reglas-de-negocio.md#flota), punto 10). Las fallas del chofer llegan al momento a la campana y por correo (punto 11). Cada semana (lunes 7:00, configurable) llega el resumen por correo de lo que vence en 30 días (punto 12). Pendiente: push.
 
 ## Endpoints
 

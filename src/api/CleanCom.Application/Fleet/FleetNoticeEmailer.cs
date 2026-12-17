@@ -1,12 +1,17 @@
 using System.Text;
 using CleanCom.Application.Common;
+using CleanCom.Application.Operations;
 using CleanCom.Domain.Agenda;
 using CleanCom.Domain.Fleet;
+using CleanCom.Domain.Operations;
 using CleanCom.Domain.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CleanCom.Application.Fleet;
+
+/// <summary>Something overdue or due soon on a unidad, for the weekly summary.</summary>
+public record PendingFleetItem(int UnidadId, string Plate, string Vehicle, FleetAlertEvent Event, FleetAlertLevel Level, string Text, DateOnly? DueDate);
 
 /// <summary>A falla the chofer reported from the app, for its email.</summary>
 /// <param name="Severity">In Spanish and lower case: "alta", "media" or "baja".</param>
@@ -27,6 +32,7 @@ public class FleetNoticeEmailer(
     IRecipientDirectory directory,
     IEmailSender email,
     IOfficeWeb web,
+    ISettingService settings,
     IBusinessClock clock,
     ILogger<FleetNoticeEmailer> logger)
 {
@@ -124,7 +130,64 @@ public class FleetNoticeEmailer(
         }
         return addresses.Count;
     }
+    /// <summary>
+    /// The weekly summary (docs/03-reglas-de-negocio.md, Flota, punto 12): on Flota.ResumenDia from Flota.ResumenHora,
+    /// each address of the rules with the Correo channel gets what is overdue or due within Flota.ResumenDias days for
+    /// its events, grouped by unidad. Once a day per address; an address with nothing pending gets nothing. Returns how
+    /// many emails it sent (or recorded, in test mode).
+    /// </summary>
+    public async Task<int> SendWeeklySummaryAsync(CancellationToken ct)
+    {
+        var today = clock.Today;
+        var now = BusinessTime.TimeOfDay(clock.UtcNow);
+        var weekday = await settings.GetIntegerAsync(SettingKeys.FleetSummaryWeekday, ct);
+        if (!FleetSummaries.IsDue(today, now, weekday, await settings.GetTimeAsync(SettingKeys.FleetSummaryTime, ct)))
+        {
+            return 0;
+        }
+        var sentToday = (await db.FleetSummaryEmails.AsNoTracking().Where(s => s.Day == today).Select(s => s.Email).ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rules = (await db.FleetAlertRules.AsNoTracking().ToListAsync(ct))
+            .Where(r => FleetNoticeEmails.Split(r.Channels).Contains("Correo", StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        var eventsOf = new Dictionary<string, HashSet<FleetAlertEvent>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rule in rules)
+        {
+            foreach (var address in await directory.EmailsAsync(FleetNoticeEmails.Split(rule.Recipients).ToList(), ct))
+            {
+                if (!sentToday.Contains(address))
+                {
+                    (eventsOf.TryGetValue(address, out var events) ? events : eventsOf[address] = []).Add(rule.Event);
+                }
+            }
+        }
+        if (eventsOf.Count == 0) return 0;
+
+        var days = await settings.GetIntegerAsync(SettingKeys.FleetSummaryDays, ct);
+        var pending = await unidades.PendingAsync(days, ct);
+        var link = web.Link("/unidades");
+        var sent = 0;
+        foreach (var (address, events) in eventsOf)
+        {
+            var items = pending.Where(p => events.Contains(p.Event)).ToList();
+            if (items.Count == 0) continue;
+            var row = new FleetSummaryEmail { Day = today, Email = address, Items = items.Count, EmailDetail = "Enviando…" };
+            db.FleetSummaryEmails.Add(row);
+            await db.SaveChangesAsync(ct);
+            var result = await email.SendAsync(FleetNoticeEmails.WeeklySummary(address, items, today, days, link), ct);
+            if (!result.Sent && !email.TestMode)
+            {
+                logger.LogWarning("Weekly fleet summary not emailed to one address: {Detail}", result.Detail);
+            }
+            row.EmailSent = result.Sent;
+            row.EmailDetail = result.Detail;
+            await db.SaveChangesAsync(ct);
+            sent++;
+        }
+        return sent;
+    }
 }
+
 
 
 /// <summary>The email of the fleet notices, in Spanish (plain text; the mail server adds the design).</summary>
@@ -177,5 +240,36 @@ public static class FleetNoticeEmails
         return new EmailMessage([address], $"Falla {r.Severity} en la unidad {r.Plate}{where}", body.ToString(),
             link is null ? null : new EmailAction("Ver la unidad", link));
     }
+    /// <summary>"Resumen semanal de flota (lun 21 dic): 2 vencidos y 3 por vencer", grouped by unidad, overdue first.</summary>
+    public static EmailMessage WeeklySummary(string address, IReadOnlyList<PendingFleetItem> items, DateOnly today, int days, string? link)
+    {
+        var overdue = items.Count(i => i.Level is FleetAlertLevel.Vencido or FleetAlertLevel.Falla);
+        var upcoming = items.Count - overdue;
+        var parts = new List<string>();
+        if (overdue > 0) parts.Add($"{overdue} {(overdue == 1 ? "vencido o con falla" : "vencidos o con falla")}");
+        if (upcoming > 0) parts.Add($"{upcoming} por vencer");
+        var counts = string.Join(" y ", parts);
+
+        var body = new StringBuilder();
+        body.Append($"Lo que ya venció o vence en los próximos {days} días en las unidades: {counts}.\n\n");
+        foreach (var unidad in items.GroupBy(i => (i.UnidadId, i.Plate, i.Vehicle)).OrderBy(g => g.Key.Plate, StringComparer.Ordinal))
+        {
+            body.Append(unidad.Key.Vehicle.Length > 0 ? $"{unidad.Key.Plate} · {unidad.Key.Vehicle}" : unidad.Key.Plate).Append('\n');
+            foreach (var item in unidad.OrderBy(i => i.Level == FleetAlertLevel.PorVencer).ThenBy(i => i.DueDate ?? DateOnly.MinValue))
+            {
+                body.Append("- ").Append(item.Text).Append('\n');
+            }
+            body.Append('\n');
+        }
+        body.Append("Cada aviso se quita al registrar el pago, la renovación, la verificación, el servicio o la reparación en Unidades.");
+        if (link is not null)
+        {
+            body.Append("\n\n").Append(link);
+        }
+        body.Append("\n\nEste resumen lo manda el sistema CleanCom cada semana. El día y la hora se cambian en Operación › Configuración (Flota.ResumenDia, Flota.ResumenHora); los destinatarios, en Unidades › Reglas de aviso.");
+        return new EmailMessage([address], $"Resumen semanal de flota ({AgendaCalculator.Format(today)}): {counts}", body.ToString(),
+            link is null ? null : new EmailAction("Abrir Unidades", link));
+    }
 }
+
 
