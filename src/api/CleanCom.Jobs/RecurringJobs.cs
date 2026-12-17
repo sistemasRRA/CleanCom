@@ -26,6 +26,7 @@ public static class RecurringJobs
     public const string AvisosFlota = "avisos-flota";
     public const string Kpis = "kpis";
     public const string RevisarTurnos = "revisar-turnos";
+    public const string ResumenFlota = "resumen-flota";
 
     /// <summary>The nightly ones in the order they run, then the ones that run all day. All but the KPIs also run when the API starts.</summary>
     public static readonly IReadOnlyList<RecurringJobDefinition> All =
@@ -35,6 +36,7 @@ public static class RecurringJobs
         new(AvisosFlota, "Avisos de flota", "Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy.", new(0, 30), true, typeof(AvisosFlotaJob)),
         new(Kpis, "KPIs", "Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos.", new(1, 0), false, typeof(KpisJob)),
         new(RevisarTurnos, "Revisar turnos", "Avisa por correo y en la campana cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos.", default, true, typeof(ShiftChecklistJob), EveryMinutes: 5),
+        new(ResumenFlota, "Resumen de flota", "Manda por correo, el día y a la hora de Flota.ResumenDia y Flota.ResumenHora, lo que ya venció o vence pronto en las unidades. Revisa cada 15 minutos si ya toca; sale una vez ese día.", default, true, typeof(FleetSummaryJob), EveryMinutes: 15),
     ];
 
     public static RecurringJobDefinition? Find(string id) => All.FirstOrDefault(j => j.Id == id);

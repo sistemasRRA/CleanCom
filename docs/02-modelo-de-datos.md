@@ -73,6 +73,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `PagoRecurrente` | UnidadId, Concepto, Monto, Periodicidad (Mensual, Bimestral, Trimestral, Semestral, Anual), ProximaFecha, Activo | Tenencia, crédito, póliza en pagos. En código: `RecurringPayment` |
 | `ReglaAviso` | Evento (uno por evento), DiasAntes, Destinatarios, Canales | Notificaciones de flota. En código: `FleetAlertRule` |
 | `AvisoFlotaCorreo` | Dia, Correo, UnidadId, Evento, Texto, Enviado, Detalle? | Cada aviso de flota que salió por correo a una dirección (en código `FleetEmailNotice`, tabla `fleet_email_notices`); evita repetirlo el mismo día |
+| `ResumenFlotaCorreo` | Dia, Correo, Pendientes, Enviado, Detalle? | Resumen semanal de flota enviado a una dirección (en código `FleetSummaryEmail`, tabla `fleet_summary_emails`); uno por día y dirección |
 
 ## Promociones y mensajes
 

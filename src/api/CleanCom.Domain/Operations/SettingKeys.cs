@@ -68,4 +68,7 @@ public static class SettingKeys
     public const string EmailFooterDescription = "Correo.PieDescripcion";
     public const string EmailFooterWhatsApp = "Correo.PieWhatsApp";
     public const string EmailFooterEmail = "Correo.PieCorreo";
+    public const string FleetSummaryWeekday = "Flota.ResumenDia";
+    public const string FleetSummaryTime = "Flota.ResumenHora";
+    public const string FleetSummaryDays = "Flota.ResumenDias";
 }

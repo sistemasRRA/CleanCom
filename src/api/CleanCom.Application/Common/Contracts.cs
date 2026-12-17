@@ -57,6 +57,7 @@ public interface ICleanComDbContext
     DbSet<RecurringPayment> RecurringPayments { get; }
     DbSet<FleetAlertRule> FleetAlertRules { get; }
     DbSet<FleetEmailNotice> FleetEmailNotices { get; }
+    DbSet<FleetSummaryEmail> FleetSummaryEmails { get; }
     DbSet<Promocion> Promociones { get; }
     DbSet<Beneficio> Beneficios { get; }
     DbSet<Plantilla> Plantillas { get; }

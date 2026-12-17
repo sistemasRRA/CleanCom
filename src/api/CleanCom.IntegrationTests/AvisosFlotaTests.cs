@@ -114,6 +114,66 @@ public class AvisosFlotaTests(ApiFactory api)
         }
     }
 
+    [Fact]
+    public async Task The_weekly_summary_goes_on_its_day_and_hour_once_with_what_is_due_in_30_days()
+    {
+        var admin = await api.AdminAsync();
+        var today = BusinessTime.Date(DateTimeOffset.UtcNow);
+        var unidad = await admin.PostOkAsync("/unidades", new
+        {
+            plate = "NY9FLT3", brand = "Nissan", model = "NV200", year = 2022, garmentCapacity = (int?)null, km = 12_000,
+            serviceEveryKm = (int?)null, serviceEveryMonths = (int?)null, state = "Activa", notes = (string?)null,
+            verificationExempt = true,
+        });
+        var unidadId = unidad.GetProperty("card").GetProperty("id").GetInt32();
+        // Seguro in 20 days: not a notice day (30,7,0), but within the summary's 30 days. Tarjeta in 45: outside.
+        await (await admin.PostAsync($"/unidades/{unidadId}/documentos", Document("Seguro", today.AddDays(20)))).ReadOkAsync();
+        await (await admin.PostAsync($"/unidades/{unidadId}/documentos", Document("TarjetaCirculacion", today.AddDays(45)))).ReadOkAsync();
+
+        var rules = (await admin.GetOkAsync("/avisos-flota/reglas")).EnumerateArray().ToList();
+        var seguro = rules.First(r => r.GetProperty("event").GetString() == "Seguro");
+        var tarjeta = rules.First(r => r.GetProperty("event").GetString() == "TarjetaCirculacion");
+        const string address = "resumen.pruebas@example.com";
+        await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule(seguro, "Correo,Web", address), Rule(tarjeta, "Correo,Web", address) });
+        // Today, from 00:00 (1 Monday … 7 Sunday).
+        var weekday = ((int)today.DayOfWeek + 6) % 7 + 1;
+        await SettingAsync(admin, "Flota.ResumenDia", "0");
+        try
+        {
+            // Off (0): nothing.
+            await RunSummaryAsync();
+            Assert.Empty(api.Emails.To(address));
+
+            await SettingAsync(admin, "Flota.ResumenDia", weekday.ToString());
+            await SettingAsync(admin, "Flota.ResumenHora", "00:00");
+            await RunSummaryAsync();
+            var email = Assert.Single(api.Emails.To(address));
+            Assert.StartsWith("Resumen semanal de flota (", email.Subject);
+            Assert.Contains("NY9FLT3 · Nissan NV200\n- Seguro vence el", email.Body);
+            Assert.Contains("(en 20 días).", email.Body);
+            Assert.DoesNotContain("Tarjeta de circulación vence", email.Body.Split("NY9FLT3")[1].Split("\n\n")[0]);
+
+            // Every 15 minutes it checks again: once that day.
+            await RunSummaryAsync();
+            Assert.Single(api.Emails.To(address));
+        }
+        finally
+        {
+            await SettingAsync(admin, "Flota.ResumenDia", "1");
+            await SettingAsync(admin, "Flota.ResumenHora", "07:00");
+            await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule(seguro, seguro.GetProperty("channels").GetString()!), Rule(tarjeta, tarjeta.GetProperty("channels").GetString()!) });
+        }
+    }
+
+    private static Task SettingAsync(HttpClient admin, string key, string value) =>
+        admin.PutOkAsync("/configuracion", new { key, value, effectiveFrom = (DateTimeOffset?)null, note = "Prueba del resumen de flota" });
+
+    private async Task RunSummaryAsync()
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<FleetSummaryJob>().RunAsync(CancellationToken.None);
+    }
+
     private async Task RunJobAsync()
     {
         await using var scope = api.Services.CreateAsyncScope();

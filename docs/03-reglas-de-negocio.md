@@ -66,6 +66,9 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Correo.PieDescripcion` | Tintorería a domicilio · Ciudad de México (CDMX) | Línea bajo el logo del banner (puede quedar vacía) |
 | `Correo.PieWhatsApp` | 56 1001 9101 | WhatsApp del pie de los correos, con liga a wa.me (puede quedar vacío) |
 | `Correo.PieCorreo` | hola@cleancom.mx | Correo de contacto del pie (puede quedar vacío) |
+| `Flota.ResumenDia` | 1 | Día del resumen semanal de flota por correo: 1 lunes … 7 domingo; 0 lo apaga |
+| `Flota.ResumenHora` | 07:00 | Hora a partir de la cual sale el resumen semanal de flota ese día |
+| `Flota.ResumenDias` | 30 | Días hacia adelante que cubre el resumen semanal (además de lo vencido) |
 
 Notas de implementación:
 
@@ -579,8 +582,12 @@ Cómo se calcula (semana 5, en el API):
    - Destinatarios ("Correos o roles", separados por coma o punto y coma): un correo se usa tal cual; un rol, por su clave (`Administracion`) o su nombre (`Administración`), manda a sus usuarios activos que tengan correo. Un usuario sin correo no recibe nada.
    - Correr el proceso otra vez el mismo día solo manda lo que no se había mandado (se guarda cada aviso enviado, tabla `fleet_email_notices`, antes de mandarlo). Si el servidor de correo falla, queda anotado y no se reintenta ese día.
    - Ejemplo: seguro de NY2222B que vence en 7 días y servicio de A12BCD hoy, reglas con canal Correo y destinatario `Administracion` → cada usuario de Administración con correo recibe a las 00:30 "Avisos de flota: 2 avisos para hoy (jue 17 dic)".
-   - Pendiente: el resumen semanal de lo que vence en 30 días.
+   - El resumen semanal está en el punto 12.
 11. **Falla por correo (hecho):** cuando un chofer reporta una falla desde su app, además de la campana sale al momento un correo a los destinatarios de la regla Falla, si tiene el canal Correo. Dice quién la reportó, la gravedad, la unidad y la ruta, la descripción, el día y la hora del reporte, y si trae foto (la foto se ve en la bitácora de la unidad); el botón "Ver la unidad" abre su ficha. Una falla que la app manda otra vez desde su cola sin señal no repite el correo. Ejemplo: "Falla alta en la unidad NY2222B (Ruta K)".
+12. **Resumen semanal por correo (hecho, proceso "Resumen de flota"):** el día `Flota.ResumenDia` (lunes) a partir de `Flota.ResumenHora` (7:00), cada destinatario de las reglas con canal Correo recibe un correo con lo que ya venció o vence en los próximos `Flota.ResumenDias` (30) días de los eventos de sus reglas, agrupado por unidad y con lo vencido primero: verificación, seguro, tarjeta, pagos, servicio, fallas abiertas y unidades fuera de servicio. Lo que nunca se registró (sin seguro, sin servicio) no sale.
+   - El proceso revisa cada 15 minutos si ya toca; sale una vez ese día por destinatario (tabla `fleet_summary_emails`). Si el API estuvo apagado a esa hora, sale en cuanto vuelve ese mismo día; otro día, hasta la siguiente semana.
+   - Quien no tiene nada pendiente no recibe correo.
+   - Ejemplo: lunes 7:00, seguro de A12BCD vencido el 14 de diciembre y servicio el 4 de enero → "Resumen semanal de flota (lun 21 dic): 1 vencido o con falla y 1 por vencer".
 
 ## Restablecer contraseña de oficina
 

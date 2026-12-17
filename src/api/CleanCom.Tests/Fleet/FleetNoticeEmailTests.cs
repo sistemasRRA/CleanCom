@@ -59,6 +59,36 @@ public class FleetNoticeEmailTests
         Assert.Null(withoutRuta.Action);
     }
 
+    [Theory]
+    // Thursday 17 December 2026: 4 is Thursday (1 Monday … 7 Sunday).
+    [InlineData(4, "07:00", "07:00", true)]
+    [InlineData(4, "07:00", "06:59", false)]
+    [InlineData(4, "07:00", "23:30", true)]
+    [InlineData(1, "07:00", "09:00", false)]
+    [InlineData(0, "00:00", "09:00", false)]
+    [InlineData(8, "00:00", "09:00", false)]
+    public void The_weekly_summary_goes_on_its_day_from_its_hour(int weekday, string at, string now, bool due) =>
+        Assert.Equal(due, FleetSummaries.IsDue(Today, TimeOnly.Parse(now), weekday, TimeOnly.Parse(at)));
+
+    [Fact]
+    public void Sunday_is_seven() =>
+        Assert.True(FleetSummaries.IsDue(new DateOnly(2026, 12, 20), new TimeOnly(8, 0), 7, new TimeOnly(7, 0)));
+
+    [Fact]
+    public void The_summary_counts_and_lists_overdue_first_by_unidad()
+    {
+        var message = FleetNoticeEmails.WeeklySummary("admin@example.com",
+        [
+            new PendingFleetItem(1, "A12BCD", "Nissan NV200", FleetAlertEvent.Servicio, FleetAlertLevel.PorVencer, "Servicio el lun 4 ene (en 18 días).", new DateOnly(2027, 1, 4)),
+            new PendingFleetItem(1, "A12BCD", "Nissan NV200", FleetAlertEvent.Seguro, FleetAlertLevel.Vencido, "Seguro: venció el lun 14 dic.", new DateOnly(2026, 12, 14)),
+            new PendingFleetItem(2, "NY2222B", "", FleetAlertEvent.PagoRecurrente, FleetAlertLevel.PorVencer, "Tenencia: pago el dom 20 dic (en 3 días).", new DateOnly(2026, 12, 20)),
+        ], Today, 30, "https://oficina.cleancom.mx/unidades");
+
+        Assert.Equal("Resumen semanal de flota (jue 17 dic): 1 vencido o con falla y 2 por vencer", message.Subject);
+        Assert.StartsWith("Lo que ya venció o vence en los próximos 30 días en las unidades: 1 vencido o con falla y 2 por vencer.\n\nA12BCD · Nissan NV200\n- Seguro: venció el lun 14 dic.\n- Servicio el lun 4 ene (en 18 días).\n\nNY2222B\n- Tenencia", message.Body);
+        Assert.Equal("Abrir Unidades", message.Action?.Label);
+    }
+
     [Fact]
     public void Recipients_and_channels_split_by_comma_or_semicolon() =>
         Assert.Equal(["a@example.com", "Logistica", "Correo"], FleetNoticeEmails.Split(" a@example.com; Logistica ,,Correo"));

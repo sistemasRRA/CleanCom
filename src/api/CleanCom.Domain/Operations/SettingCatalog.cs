@@ -79,6 +79,9 @@ public static class SettingCatalog
         new(EmailFooterDescription, T.Text, "Tintorería a domicilio · Ciudad de México (CDMX)", "Línea bajo el logo en el pie de los correos del sistema. Puede quedar vacía", Optional: true),
         new(EmailFooterWhatsApp, T.Text, "56 1001 9101", "WhatsApp de CleanCom en el pie de los correos del sistema (10 dígitos). Puede quedar vacío", Optional: true),
         new(EmailFooterEmail, T.Text, "hola@cleancom.mx", "Correo de contacto en el pie de los correos del sistema. Puede quedar vacío", Optional: true),
+        new(FleetSummaryWeekday, T.Integer, "1", "Día de la semana del resumen semanal de flota por correo: 1 lunes, 2 martes, 3 miércoles, 4 jueves, 5 viernes, 6 sábado, 7 domingo; 0 lo apaga"),
+        new(FleetSummaryTime, T.Time, "07:00", "Hora a partir de la cual sale el resumen semanal de flota ese día"),
+        new(FleetSummaryDays, T.Integer, "30", "Días hacia adelante que cubre el resumen semanal de flota (además de lo ya vencido)"),
     ];
 
     /// <summary>
