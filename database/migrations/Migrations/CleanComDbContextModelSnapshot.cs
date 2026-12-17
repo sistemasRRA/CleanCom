@@ -1925,6 +1925,78 @@ namespace CleanCom.Migrations.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Fleet.FleetEmailNotice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("EmailDetail")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("email_detail");
+
+                    b.Property<bool>("EmailSent")
+                        .HasColumnType("bit")
+                        .HasColumnName("email_sent");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("event");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("UnidadId")
+                        .HasColumnType("int")
+                        .HasColumnName("unidad_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fleet_email_notices");
+
+                    b.HasIndex("Day")
+                        .HasDatabaseName("ix_fleet_email_notices_day");
+
+                    b.HasIndex("UnidadId")
+                        .HasDatabaseName("ix_fleet_email_notices_unidad_id");
+
+                    b.ToTable("fleet_email_notices", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Fleet.RecurringPayment", b =>
                 {
                     b.Property<int>("Id")
@@ -6130,6 +6202,16 @@ namespace CleanCom.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_crm_snapshots_invitados_invitado_id");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Fleet.FleetEmailNotice", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Fleet.Unidad", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_email_notices_unidades_unidad_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Fleet.RecurringPayment", b =>

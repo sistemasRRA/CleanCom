@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<LocationService>();
         services.AddScoped<ChoferPreviewService>();
         services.AddScoped<UnidadService>();
+        services.AddScoped<Fleet.FleetNoticeEmailer>();
         services.AddScoped<PanelService>();
         services.AddScoped<InicioService>();
         services.AddScoped<BeneficioService>();

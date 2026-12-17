@@ -574,7 +574,12 @@ Cómo se calcula (semana 5, en el API):
    - Correr el proceso otra vez el mismo día no repite avisos.
    - Una fecha sin registro (sin seguro capturado, sin servicio) se ve en la tarjeta pero no avisa, porque no tiene día de aviso.
    - Ejemplo: seguro que vence el 20 de diciembre, con regla "30,7,0" y canal Web → avisos el 20 de noviembre, el 13 y el 20 de diciembre. Si pasa la fecha sin registrar la renovación, se repite el 27 de diciembre, el 3 de enero, y así cada 7 días.
-   - Destinatarios de la regla: la campana no se filtra por ellos (la ve quien tiene las pantallas de flota); sirven para el correo, que llega con las notificaciones.
+   - Destinatarios de la regla: la campana no se filtra por ellos (la ve quien tiene las pantallas de flota); sirven para el correo (punto 10).
+10. **Aviso por correo (hecho, mismo proceso):** las fechas que avisan hoy de las reglas con el canal Correo se mandan por correo a sus destinatarios. Cada destinatario recibe **un solo correo** con todos sus avisos del día, agrupados por unidad (placa, marca y modelo, y el mensaje de la tarjeta), con un botón a Unidades.
+   - Destinatarios ("Correos o roles", separados por coma o punto y coma): un correo se usa tal cual; un rol, por su clave (`Administracion`) o su nombre (`Administración`), manda a sus usuarios activos que tengan correo. Un usuario sin correo no recibe nada.
+   - Correr el proceso otra vez el mismo día solo manda lo que no se había mandado (se guarda cada aviso enviado, tabla `fleet_email_notices`, antes de mandarlo). Si el servidor de correo falla, queda anotado y no se reintenta ese día.
+   - Ejemplo: seguro de NY2222B que vence en 7 días y servicio de A12BCD hoy, reglas con canal Correo y destinatario `Administracion` → cada usuario de Administración con correo recibe a las 00:30 "Avisos de flota: 2 avisos para hoy (jue 17 dic)".
+   - Pendiente: el resumen semanal de lo que vence en 30 días y el correo de la falla al momento.
 
 ## Restablecer contraseña de oficina
 

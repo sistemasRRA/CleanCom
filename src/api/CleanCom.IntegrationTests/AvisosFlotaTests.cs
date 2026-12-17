@@ -59,6 +59,61 @@ public class AvisosFlotaTests(ApiFactory api)
         }
     }
 
+    [Fact]
+    public async Task The_notices_of_today_go_by_email_to_the_addresses_and_roles_of_their_rules_once()
+    {
+        var admin = await api.AdminAsync();
+        var today = BusinessTime.Date(DateTimeOffset.UtcNow);
+        await admin.PostOkAsync("/usuarios", new
+        {
+            fullName = "Lorena Logística Flota",
+            userName = "logistica.flota",
+            email = "logistica.flota@example.com",
+            phone = (string?)null,
+            role = "Logistica",
+            initialPassword = "Logistica.2026",
+            operadorId = (int?)null,
+            createOperador = false,
+            usualRutaId = (int?)null,
+        });
+        var unidad = await admin.PostOkAsync("/unidades", new
+        {
+            plate = "NY9FLT2", brand = "Nissan", model = "NV200", year = 2022, garmentCapacity = (int?)null, km = 12_000,
+            serviceEveryKm = (int?)null, serviceEveryMonths = (int?)null, state = "Activa", notes = (string?)null,
+            verificationExempt = true,
+        });
+        var unidadId = unidad.GetProperty("card").GetProperty("id").GetInt32();
+        // Seguro in 7 days notifies today (30,7,0); the tarjeta in 20 days does not (30).
+        await (await admin.PostAsync($"/unidades/{unidadId}/documentos", Document("Seguro", today.AddDays(7)))).ReadOkAsync();
+        await (await admin.PostAsync($"/unidades/{unidadId}/documentos", Document("TarjetaCirculacion", today.AddDays(20)))).ReadOkAsync();
+
+        var rules = (await admin.GetOkAsync("/avisos-flota/reglas")).EnumerateArray().ToList();
+        var seguro = rules.First(r => r.GetProperty("event").GetString() == "Seguro");
+        // An address and a role (by its name, with accent).
+        await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule(seguro, "Correo,Web", "flota.pruebas@example.com; Logística") });
+        try
+        {
+            await RunJobAsync();
+            foreach (var address in new[] { "flota.pruebas@example.com", "logistica.flota@example.com" })
+            {
+                var email = Assert.Single(api.Emails.To(address));
+                Assert.StartsWith("Avisos de flota:", email.Subject);
+                Assert.Contains("NY9FLT2 · Nissan NV200\n- Seguro vence el", email.Body);
+                Assert.Contains("(en 7 días).", email.Body);
+                Assert.DoesNotContain("Tarjeta de circulación", email.Body);
+            }
+
+            // Again the same day: no second email.
+            await RunJobAsync();
+            Assert.Single(api.Emails.To("flota.pruebas@example.com"));
+            Assert.Single(api.Emails.To("logistica.flota@example.com"));
+        }
+        finally
+        {
+            await admin.PutOkAsync("/avisos-flota/reglas", new[] { Rule(seguro, seguro.GetProperty("channels").GetString()!) });
+        }
+    }
+
     private async Task RunJobAsync()
     {
         await using var scope = api.Services.CreateAsyncScope();
@@ -70,11 +125,11 @@ public class AvisosFlotaTests(ApiFactory api)
             .Where(a => a.GetProperty("kind").GetString() == "VencimientoUnidad" && a.GetProperty("unidadId").GetInt32() == unidadId)
             .ToList();
 
-    private static object Rule(JsonElement rule, string channels) => new
+    private static object Rule(JsonElement rule, string channels, string? recipients = null) => new
     {
         @event = rule.GetProperty("event").GetString(),
         daysBefore = rule.GetProperty("daysBefore").GetString(),
-        recipients = rule.GetProperty("recipients").GetString(),
+        recipients = recipients ?? rule.GetProperty("recipients").GetString(),
         channels,
     };
 

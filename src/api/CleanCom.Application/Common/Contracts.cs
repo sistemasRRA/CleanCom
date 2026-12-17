@@ -56,6 +56,7 @@ public interface ICleanComDbContext
     DbSet<UnidadEvent> UnidadEvents { get; }
     DbSet<RecurringPayment> RecurringPayments { get; }
     DbSet<FleetAlertRule> FleetAlertRules { get; }
+    DbSet<FleetEmailNotice> FleetEmailNotices { get; }
     DbSet<Promocion> Promociones { get; }
     DbSet<Beneficio> Beneficios { get; }
     DbSet<Plantilla> Plantillas { get; }
@@ -190,6 +191,21 @@ public class UnauthorizedException(string message) : Exception(message);
 public interface IAccessCodeSender
 {
     Task SendAsync(string phone, string code, int minutes, CancellationToken ct);
+}
+
+/// <summary>
+/// Who gets an email when a rule says "correos o roles" (Reglas de aviso de flota): an address stays as it is; a role
+/// (its key, "Administracion", or its name, "Administración") gives the emails of its active users that have one.
+/// </summary>
+public interface IRecipientDirectory
+{
+    Task<IReadOnlyList<string>> EmailsAsync(IReadOnlyCollection<string> recipients, CancellationToken ct);
+}
+
+/// <summary>Links to the office web for the emails (Web__Url); null while it is not configured.</summary>
+public interface IOfficeWeb
+{
+    string? Link(string path);
 }
 
 /// <summary>
