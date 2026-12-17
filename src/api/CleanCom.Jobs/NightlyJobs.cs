@@ -59,16 +59,19 @@ public class AvisosFlotaJob(UnidadService unidades, FleetNoticeEmailer emailer, 
 
 /// <summary>
 /// Calculates and saves the KPIs of the open week, month and quarter (and the ones before), after the day's operations
-/// closed. The KPIs screen calculates whatever is missing, so a missed run only makes it slower.
+/// closed. The KPIs screen calculates whatever is missing, so a missed run only makes it slower. Then the indicators that closed
+/// a week, month or quarter in rojo are emailed to their goal's responsable (KpiRedAlerter), once.
 /// </summary>
 [AutomaticRetry(Attempts = 3)]
 [DisableConcurrentExecution(timeoutInSeconds: 1800)]
-public class KpisJob(KpiService kpis, ILogger<KpisJob> logger)
+public class KpisJob(KpiService kpis, KpiRedAlerter alerts, ILogger<KpisJob> logger)
 {
     public async Task RunAsync(CancellationToken ct)
     {
         var periods = await kpis.RecalculateOpenAsync(ct);
-        logger.LogInformation("KPIs: {Periods} periods calculated", periods);
+        // With the closed periods just calculated: the indicators in rojo go to their responsables.
+        var emails = await alerts.SendClosedAsync(ct);
+        logger.LogInformation("KPIs: {Periods} periods calculated, {Emails} red alert email(s)", periods, emails);
     }
 }
 

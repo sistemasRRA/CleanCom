@@ -939,6 +939,23 @@ internal class FleetSummaryEmailConfig : IEntityTypeConfiguration<FleetSummaryEm
     }
 }
 
+internal class KpiRedAlertConfig : IEntityTypeConfiguration<CleanCom.Domain.Kpis.KpiRedAlert>
+{
+    public void Configure(EntityTypeBuilder<CleanCom.Domain.Kpis.KpiRedAlert> e)
+    {
+        e.ToTable("KpiRedAlerts");
+        e.Property(x => x.IndicadorKey).HasMaxLength(50);
+        e.Property(x => x.Email).HasMaxLength(256);
+        e.Property(x => x.EmailDetail).HasMaxLength(500);
+        e.Property(x => x.Value).HasPrecision(18, 4);
+        e.Property(x => x.Green).HasPrecision(18, 4);
+        e.HasOne<CleanCom.Domain.Catalogs.Ruta>().WithMany().HasForeignKey(x => x.RutaId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        // Once per indicator, period, ruta and responsable.
+        e.HasIndex(x => new { x.Period, x.PeriodStart, x.IndicadorKey, x.RutaId, x.UserId }).IsUnique();
+    }
+}
+
 internal class ShiftChecklistAlertConfig : IEntityTypeConfiguration<ShiftChecklistAlert>
 {
     public void Configure(EntityTypeBuilder<ShiftChecklistAlert> e)

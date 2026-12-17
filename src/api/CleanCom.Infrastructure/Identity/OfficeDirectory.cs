@@ -27,6 +27,11 @@ public class RecipientDirectory(CleanComDbContext db) : IRecipientDirectory
         }
         return emails.Where(ChecklistRules.IsEmail).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    public async Task<IReadOnlyDictionary<int, (string Name, string? Email)>> UsersAsync(IReadOnlyCollection<int> userIds, CancellationToken ct) =>
+        (await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id) && u.Active)
+            .Select(u => new { u.Id, u.FullName, u.Email }).ToListAsync(ct))
+        .ToDictionary(u => u.Id, u => (u.FullName, u.Email is { } e && ChecklistRules.IsEmail(e) ? e : null));
 }
 
 public class OfficeWeb(IOptions<WebOptions> options) : IOfficeWeb

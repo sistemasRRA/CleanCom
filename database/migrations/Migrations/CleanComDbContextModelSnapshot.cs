@@ -2477,6 +2477,97 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("kpi_goals", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Kpis.KpiRedAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("EmailDetail")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("email_detail");
+
+                    b.Property<bool>("EmailSent")
+                        .HasColumnType("bit")
+                        .HasColumnName("email_sent");
+
+                    b.Property<decimal>("Green")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("green");
+
+                    b.Property<string>("IndicadorKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("indicador_key");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("period");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<int?>("RutaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kpi_red_alerts");
+
+                    b.HasIndex("RutaId")
+                        .HasDatabaseName("ix_kpi_red_alerts_ruta_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_kpi_red_alerts_user_id");
+
+                    b.HasIndex("Period", "PeriodStart", "IndicadorKey", "RutaId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_kpi_red_alerts_period_period_start_indicador_key_ruta_id_user_id")
+                        .HasFilter("[ruta_id] IS NOT NULL");
+
+                    b.ToTable("kpi_red_alerts", (string)null);
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Kpis.KpiValue", b =>
                 {
                     b.Property<int>("Id")
@@ -6327,6 +6418,22 @@ namespace CleanCom.Migrations.Migrations
                         .HasForeignKey("RutaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_kpi_goals_rutas_ruta_id");
+                });
+
+            modelBuilder.Entity("CleanCom.Domain.Kpis.KpiRedAlert", b =>
+                {
+                    b.HasOne("CleanCom.Domain.Catalogs.Ruta", null)
+                        .WithMany()
+                        .HasForeignKey("RutaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_kpi_red_alerts_rutas_ruta_id");
+
+                    b.HasOne("CleanCom.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_kpi_red_alerts_users_user_id");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Kpis.KpiValue", b =>
