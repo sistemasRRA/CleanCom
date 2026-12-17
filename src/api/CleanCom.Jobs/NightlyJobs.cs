@@ -42,16 +42,18 @@ public class ParadasFijasJob(ParadaFijaService fijas, ILogger<ParadasFijasJob> l
 
 /// <summary>
 /// The fleet notices whose day is today (verificación, seguro, tarjeta, recurring payments, service) go to the office
-/// bell (docs/03-reglas-de-negocio.md, Flota). A second run the same day adds nothing.
+/// bell and by email to the rules' recipients (docs/03-reglas-de-negocio.md, Flota). A second run the same day adds
+/// nothing.
 /// </summary>
 [AutomaticRetry(Attempts = 3)]
 [DisableConcurrentExecution(timeoutInSeconds: 600)]
-public class AvisosFlotaJob(UnidadService unidades, ILogger<AvisosFlotaJob> logger)
+public class AvisosFlotaJob(UnidadService unidades, FleetNoticeEmailer emailer, ILogger<AvisosFlotaJob> logger)
 {
     public async Task RunAsync(CancellationToken ct)
     {
         var added = await unidades.NotifyDueTodayAsync(ct);
-        logger.LogInformation("Fleet notices: {Count} added to the office bell", added);
+        var emails = await emailer.SendDueTodayAsync(ct);
+        logger.LogInformation("Fleet notices: {Count} added to the office bell, {Emails} email(s)", added, emails);
     }
 }
 

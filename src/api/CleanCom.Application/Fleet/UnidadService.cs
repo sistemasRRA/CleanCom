@@ -350,18 +350,14 @@ public class UnidadService(
     /// </summary>
     public async Task<int> NotifyDueTodayAsync(CancellationToken ct)
     {
-        var context = await ContextAsync(ct);
         var web = (await db.FleetAlertRules.AsNoTracking().ToListAsync(ct))
             .Where(r => Split(r.Channels).Contains("Web", StringComparer.OrdinalIgnoreCase))
             .Select(r => r.Event)
             .ToHashSet();
-        var unidades = await Loaded().Where(u => u.Active).OrderBy(u => u.Plate).ToListAsync(ct);
-        var due = unidades
-            .SelectMany(u => Alerts(u, context).Where(a => a.NotifyToday && web.Contains(a.Event)).Select(a => (UnidadId: u.Id, Text: Truncate(a.Message))))
-            .ToList();
+        var due = (await DueTodayAsync(ct)).Where(n => web.Contains(n.Event)).Select(n => (n.UnidadId, n.Text)).ToList();
         if (due.Count == 0) return 0;
 
-        var startOfToday = BusinessTime.ToUtc(context.Today, TimeOnly.MinValue);
+        var startOfToday = BusinessTime.ToUtc(clock.Today, TimeOnly.MinValue);
         var sentToday = (await db.AvisosOficina.AsNoTracking()
                 .Where(a => a.Kind == AvisoOficinaKind.VencimientoUnidad && a.CreatedAt >= startOfToday)
                 .Select(a => new { a.UnidadId, a.Text })
@@ -376,6 +372,20 @@ public class UnidadService(
         }
         await db.SaveChangesAsync(ct);
         return added;
+    }
+
+    /// <summary>
+    /// The dates of the active unidades whose notice day is today (FleetAlert.NotifyToday), whatever the channel: the bell
+    /// and the email (FleetNoticeEmailer) take the ones of their rules. Ordered by plate.
+    /// </summary>
+    public async Task<IReadOnlyList<DueFleetNotice>> DueTodayAsync(CancellationToken ct)
+    {
+        var context = await ContextAsync(ct);
+        var unidades = await Loaded().Where(u => u.Active).OrderBy(u => u.Plate).ToListAsync(ct);
+        return unidades
+            .SelectMany(u => Alerts(u, context).Where(a => a.NotifyToday)
+                .Select(a => new DueFleetNotice(u.Id, u.Plate, $"{u.Brand} {u.Model}".Trim(), a.Event, Truncate(a.Message))))
+            .ToList();
 
         static string Truncate(string text) => text.Length > 500 ? text[..499] + "…" : text;
     }

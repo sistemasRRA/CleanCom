@@ -72,6 +72,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `EventoUnidad` | UnidadId, Tipo (Servicio, Reparacion, Falla, Pago, Kilometraje), Fecha, Km?, Monto?, Descripcion, Gravedad?, ResueltaEl?, PagoRecurrenteId?, IdLocal? (único; falla desde la app del chofer), Activo; quién lo registró en `created_by` | Bitácora. En código: `UnidadEvent` |
 | `PagoRecurrente` | UnidadId, Concepto, Monto, Periodicidad (Mensual, Bimestral, Trimestral, Semestral, Anual), ProximaFecha, Activo | Tenencia, crédito, póliza en pagos. En código: `RecurringPayment` |
 | `ReglaAviso` | Evento (uno por evento), DiasAntes, Destinatarios, Canales | Notificaciones de flota. En código: `FleetAlertRule` |
+| `AvisoFlotaCorreo` | Dia, Correo, UnidadId, Evento, Texto, Enviado, Detalle? | Cada aviso de flota que salió por correo a una dirección (en código `FleetEmailNotice`, tabla `fleet_email_notices`); evita repetirlo el mismo día |
 
 ## Promociones y mensajes
 

@@ -913,6 +913,20 @@ internal class ShiftChecklistAnswerConfig : IEntityTypeConfiguration<ShiftCheckl
     }
 }
 
+internal class FleetEmailNoticeConfig : IEntityTypeConfiguration<FleetEmailNotice>
+{
+    public void Configure(EntityTypeBuilder<FleetEmailNotice> e)
+    {
+        e.ToTable("FleetEmailNotices");
+        e.Property(x => x.Email).HasMaxLength(256);
+        e.Property(x => x.Text).HasMaxLength(500);
+        e.Property(x => x.EmailDetail).HasMaxLength(500);
+        e.HasOne<Unidad>().WithMany().HasForeignKey(x => x.UnidadId).OnDelete(DeleteBehavior.Restrict);
+        // What was already emailed today.
+        e.HasIndex(x => x.Day);
+    }
+}
+
 internal class ShiftChecklistAlertConfig : IEntityTypeConfiguration<ShiftChecklistAlert>
 {
     public void Configure(EntityTypeBuilder<ShiftChecklistAlert> e)
