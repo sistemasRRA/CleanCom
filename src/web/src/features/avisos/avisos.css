@@ -8,3 +8,38 @@
   font-weight: 700;
   line-height: 20px;
 }
+
+/* ---- The bell's dialog ---- */
+dialog.avisos-dialog { width: min(640px, calc(100vw - 32px)); }
+.avisos-dialog .dialog__body { max-height: min(70vh, 720px); overflow-y: auto; padding-top: 14px; gap: 12px; }
+.avisos__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 1; margin: -14px -20px 0; padding: 14px 20px 8px; background: var(--surface); }
+.avisos__toolbar button.small { display: inline-flex; align-items: center; gap: 6px; }
+.avisos__count { margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; display: inline-block; text-align: center; }
+.avisos__filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.avisos__chip { border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: var(--text-muted); }
+.avisos__chip span { margin-left: 4px; font-weight: 600; }
+.avisos__chip:hover { color: var(--text); }
+.avisos__chip.selected { background: var(--brand-soft); border-color: transparent; color: var(--brand); font-weight: 600; }
+.avisos__empty { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 28px 12px; }
+.avisos__list { display: grid; gap: 14px; }
+.avisos__day { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.avisos__list ul { display: grid; gap: 2px; }
+
+.aviso { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: var(--radius-sm); }
+.aviso:hover { background: var(--surface-2); }
+.aviso__icon { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; }
+.aviso__icon.tone-success { background: var(--success-soft); color: var(--success); }
+.aviso__icon.tone-brand { background: var(--brand-soft); color: var(--brand); }
+.aviso__icon.tone-warning { background: var(--warning-soft); color: var(--warning); }
+.aviso__icon.tone-danger { background: var(--danger-soft); color: var(--danger); }
+.aviso__body { display: grid; gap: 3px; min-width: 0; }
+.aviso__head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.aviso__subject { font-size: 12px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.aviso:hover .aviso__subject { background: var(--surface); }
+.aviso__time { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.aviso__text { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.aviso__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; font-size: 13px; }
+.aviso__attend { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+.aviso__done { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--success); font-size: 12.5px; }
+.aviso--attended .aviso__icon { filter: grayscale(1); opacity: 0.6; }
+.aviso--attended .aviso__text { color: var(--text-muted); }

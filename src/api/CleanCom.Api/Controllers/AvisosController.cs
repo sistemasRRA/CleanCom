@@ -67,6 +67,11 @@ public class AvisosOficinaController(AvisoService service, IAuthorizationService
     [HttpPost("{id:int}/atendido")]
     public async Task<AvisosOficinaDto> Attend(int id, CancellationToken ct) => await service.AttendAsync(id, await ScopeAsync(), ct);
 
+    /// <summary>Marks several as attended for everyone ("Marcar todos como atendidos"); the ones the user does not see are skipped.</summary>
+    [HttpPost("atendidos")]
+    public async Task<AvisosOficinaDto> AttendMany(AttendAvisosOficinaRequest request, CancellationToken ct) =>
+        await service.AttendManyAsync(request, await ScopeAsync(), ct);
+
     private async Task<AvisosOficinaScope> ScopeAsync() => new(
         (await authorization.AuthorizeAsync(User, Policies.SeesAvisosInvitados)).Succeeded,
         (await authorization.AuthorizeAsync(User, Policies.SeesAvisosFlota)).Succeeded);

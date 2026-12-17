@@ -52,6 +52,16 @@ public class AvisosFlotaTests(ApiFactory api)
             var before = (await admin.GetOkAsync("/inicio")).GetProperty("avisosSinAtender").GetInt32();
             await admin.PostOkAsync($"/avisos-oficina/{notices[0].GetProperty("id").GetInt32()}/atendido");
             Assert.Equal(before - 1, (await admin.GetOkAsync("/inicio")).GetProperty("avisosSinAtender").GetInt32());
+
+            // "Marcar todos como atendidos": the rest at once (the one already attended is left as it was), and the
+            // bell says who attended each.
+            var ids = notices.Select(n => n.GetProperty("id").GetInt32()).ToArray();
+            var list = await admin.PostOkAsync("/avisos-oficina/atendidos", new { ids });
+            Assert.Equal(before - 2, list.GetProperty("pending").GetInt32());
+            var attended = list.GetProperty("avisos").EnumerateArray().Where(a => ids.Contains(a.GetProperty("id").GetInt32())).ToList();
+            Assert.Equal(2, attended.Count);
+            Assert.All(attended, a => Assert.False(string.IsNullOrEmpty(a.GetProperty("attendedByName").GetString())));
+            await (await admin.PostJsonAsync("/avisos-oficina/atendidos", new { ids = Array.Empty<int>() })).ReadProblemAsync(System.Net.HttpStatusCode.BadRequest);
         }
         finally
         {

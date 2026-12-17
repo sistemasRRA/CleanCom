@@ -3,6 +3,7 @@ using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Pedidos;
 using CleanCom.Domain.Time;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace CleanCom.Application.Avisos;
@@ -12,7 +13,8 @@ namespace CleanCom.Application.Avisos;
 /// chofer app record here what happened; <see cref="AvisoDispatcher"/> sends it in the background. Recording never
 /// fails the request that triggered it.
 /// </summary>
-public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentUser currentUser, IEnumerable<IAvisoSender> senders)
+public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentUser currentUser, IEnumerable<IAvisoSender> senders,
+    IRecipientDirectory directory, IValidator<AttendAvisosOficinaRequest> attendValidator)
 {
     /// <summary>The same notice of the same pedido again within this time is a repeat (a double click, a resend) and is skipped.</summary>
     public static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(10);
@@ -132,19 +134,39 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
     public async Task<AvisosOficinaDto> OficinaListAsync(AvisosOficinaScope scope, CancellationToken ct)
     {
         var since = clock.UtcNow.AddDays(-2);
-        var rows = await db.AvisosOficina.AsNoTracking()
-            .Where(a => a.AttendedAt == null || a.AttendedAt >= since)
-            .Where(a => AvisoOficina.FlotaKinds.Contains(a.Kind) ? scope.Flota : scope.Invitados)
-            .OrderByDescending(a => a.Id).Take(100)
-            .Select(a => new AvisoOficinaDto(
+        var visible = db.AvisosOficina.AsNoTracking()
+            .Where(a => AvisoOficina.FlotaKinds.Contains(a.Kind) ? scope.Flota : scope.Invitados);
+        // Separate limits, so a busy day of attended ones never hides one still pending.
+        var pending = await ProjectAsync(visible.Where(a => a.AttendedAt == null).OrderByDescending(a => a.Id).Take(MaxPending), ct);
+        var attended = await ProjectAsync(visible.Where(a => a.AttendedAt >= since).OrderByDescending(a => a.Id).Take(MaxAttended), ct);
+        var count = pending.Count < MaxPending ? pending.Count : await OficinaPendingCountAsync(scope, ct);
+
+        var names = await directory.UsersAsync(attended.Where(r => r.AttendedBy is not null).Select(r => r.AttendedBy!.Value).Distinct().ToList(), ct);
+        var rows = pending.Concat(attended).OrderByDescending(r => r.Id)
+            .Select(r => new AvisoOficinaDto(r.Id, r.Kind, r.InvitadoId, r.InvitadoName, r.PedidoId, r.UnidadId, r.UnidadPlate, r.Text,
+                r.CreatedAt, r.AttendedAt, r.AttendedBy is { } by && names.TryGetValue(by, out var user) ? user.Name : null))
+            .ToList();
+        return new AvisosOficinaDto(count, rows);
+    }
+
+    /// <summary>The most notices still pending the bell lists (the count says how many there are).</summary>
+    public const int MaxPending = 200;
+
+    /// <summary>The most notices attended in the last 2 days the bell lists.</summary>
+    public const int MaxAttended = 100;
+
+    private sealed record OficinaRow(
+        int Id, AvisoOficinaKind Kind, int? InvitadoId, string? InvitadoName, int? PedidoId, int? UnidadId, string? UnidadPlate,
+        string Text, DateTimeOffset CreatedAt, DateTimeOffset? AttendedAt, int? AttendedBy);
+
+    private Task<List<OficinaRow>> ProjectAsync(IQueryable<AvisoOficina> query, CancellationToken ct) =>
+        query.Select(a => new OficinaRow(
                 a.Id, a.Kind, a.InvitadoId,
                 db.Invitados.Where(i => i.Id == a.InvitadoId).Select(i => i.Name).FirstOrDefault(),
                 a.PedidoId, a.UnidadId,
                 db.Unidades.Where(u => u.Id == a.UnidadId).Select(u => u.Plate).FirstOrDefault(),
-                a.Text, a.CreatedAt, a.AttendedAt))
+                a.Text, a.CreatedAt, a.AttendedAt, a.AttendedBy))
             .ToListAsync(ct);
-        return new AvisosOficinaDto(rows.Count(a => a.AttendedAt is null), rows);
-    }
 
     /// <summary>The bell's count (notices not attended that the user sees), without loading them.</summary>
     public Task<int> OficinaPendingCountAsync(AvisosOficinaScope scope, CancellationToken ct) =>
@@ -161,6 +183,31 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         {
             aviso.AttendedAt = clock.UtcNow;
             aviso.AttendedBy = currentUser.Id;
+            await db.SaveChangesAsync(ct);
+        }
+        return await OficinaListAsync(scope, ct);
+    }
+
+    /// <summary>
+    /// Marks several at once for everyone ("Marcar todos como atendidos"). Those the user does not see, or already
+    /// attended, are left as they are.
+    /// </summary>
+    public async Task<AvisosOficinaDto> AttendManyAsync(AttendAvisosOficinaRequest r, AvisosOficinaScope scope, CancellationToken ct)
+    {
+        await attendValidator.ValidateAndThrowAsync(r, ct);
+        var ids = r.Ids;
+        var avisos = await db.AvisosOficina
+            .Where(a => ids.Contains(a.Id) && a.AttendedAt == null)
+            .Where(a => AvisoOficina.FlotaKinds.Contains(a.Kind) ? scope.Flota : scope.Invitados)
+            .ToListAsync(ct);
+        if (avisos.Count > 0)
+        {
+            var now = clock.UtcNow;
+            foreach (var aviso in avisos)
+            {
+                aviso.AttendedAt = now;
+                aviso.AttendedBy = currentUser.Id;
+            }
             await db.SaveChangesAsync(ct);
         }
         return await OficinaListAsync(scope, ct);
