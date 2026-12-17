@@ -61,6 +61,33 @@ public class AgendaFlowTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Signing_out_removes_only_my_own_device_and_my_avisos_go_back_to_whatsapp()
+    {
+        await api.ScenarioAsync();
+        var keeps = await api.InvitadoAsync("5530000107");
+        var leaves = await api.InvitadoAsync("5530000108");
+        const string keptToken = "ExponentPushToken[se-queda]";
+        const string leftToken = "ExponentPushToken[cierra-sesion]";
+        await keeps.PostJsonAsync("/yo/dispositivos", new { token = keptToken, platform = "android" });
+        await leaves.PostJsonAsync("/yo/dispositivos", new { token = leftToken, platform = "ios" });
+
+        // Another invitado cannot turn off my device; my own sign-out does.
+        var other = await leaves.PostJsonAsync("/yo/dispositivos/quitar", new { token = keptToken });
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, other.StatusCode);
+        var mine = await leaves.PostJsonAsync("/yo/dispositivos/quitar", new { token = leftToken });
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, mine.StatusCode);
+
+        var admin = await api.AdminAsync();
+        foreach (var (invitado, canal) in new[] { (keeps, "Push"), (leaves, "WhatsApp") })
+        {
+            var pedidoId = await ScheduleFromTheAppAsync(invitado);
+            var avisos = await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}");
+            var agendada = Assert.Single(avisos.GetProperty("avisos").EnumerateArray(), a => a.GetProperty("evento").GetString() == "RecoleccionAgendada");
+            Assert.Equal(canal, agendada.GetProperty("canal").GetString());
+        }
+    }
+
+    [Fact]
     public async Task Moving_a_pedido_by_hand_is_kept_in_its_history()
     {
         var invitado = await api.InvitadoAsync("5530000102");

@@ -58,7 +58,12 @@ Si el motor falla, el API usa la línea recta y el optimizador propio, y la ruta
 
 - Expo Notifications (FCM para Android, APNs para iOS).
 - El API guarda el token de cada dispositivo por usuario.
-- **Hoy:** `POST /yo/dispositivos` guarda el token Expo de la app del invitado (tabla `dispositivos_push`); con un dispositivo, sus avisos van por push. Falta crear el proyecto de EAS para que la app obtenga el token; mientras, `TestPushSender` solo registra el aviso como "Simulado".
+- **Hoy:** la app del invitado pide permiso de notificaciones al entrar con sesión y manda su token Expo a `POST /yo/dispositivos` cada vez que abre (tabla `dispositivos_push`); con un dispositivo, sus avisos van por push. Al cerrar sesión la app lo quita con `POST /yo/dispositivos/quitar` (baja lógica, solo el dispositivo propio); eliminar la cuenta quita todos.
+- **Envío:** con `Push__Expo__Enabled=true` el API manda por el servicio de push de Expo (`ExpoPushSender`, hasta 100 por petición); si no, `TestPushSender` solo registra el aviso como "Simulado". El aviso cuenta como enviado si llegó a un dispositivo; si Expo dice que la app ya no está instalada (`DeviceNotRegistered`), ese dispositivo se da de baja. `Push__Expo__AccessToken` solo hace falta si se activa "enhanced push security" en Expo (secreto: variable de entorno o `dotnet user-secrets`).
+- **Al tocar el aviso** la app abre el pedido (`pedidoId` en los datos de la notificación). En Android el canal se llama "Avisos de tus pedidos" (`avisos`).
+- **Proyecto de EAS** (hoy de pruebas, cuenta `backend7cleans-team`, `extra.eas.projectId` en `app.json`; se transfiere a la cuenta de CleanCom desde Expo). Las llaves viven en EAS, no en el API: la de la cuenta de servicio de Firebase (FCM V1) para Android, subida con `eas credentials`, y la de APNs de Apple para iPhone (pendiente, con la cuenta de Apple Developer).
+- **`google-services.json`** (Firebase, Android) no va en git: en local va junto a `app.json` y en EAS Build se sube como variable de archivo `GOOGLE_SERVICES_JSON` (`eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret`); `app.config.ts` lo toma de ahí.
+- **Para probar:** una compilación de desarrollo (`eas build --profile development --platform android`) en un Android real; en Expo Go para Android no hay push (la app funciona igual, sin avisos).
 - Oficina recibe avisos en la web con una campana (SignalR) y, opcionalmente, notificaciones del navegador.
 
 ## Correo

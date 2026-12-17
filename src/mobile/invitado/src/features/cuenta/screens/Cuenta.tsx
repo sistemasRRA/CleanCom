@@ -8,6 +8,7 @@ import { addressLine, phone } from '../../../common/format';
 import { cuentaApi } from '../services/cuentaApi';
 import { PreferenceSwitch } from '../components/PreferenceSwitch';
 import { biometricKind, biometricsEnabled, disableBiometrics, forgetAccount } from '../../acceso';
+import { unregisterPush } from '../../avisos';
 
 /** Mi cuenta: my data (GET /yo), my addresses (/yo/direcciones), security, privacy, theme, sign out and delete my account. */
 export function Cuenta() {
@@ -42,7 +43,7 @@ export function Cuenta() {
             void cuentaApi
               .deleteAccount()
               .then(async () => {
-                await forgetAccount();
+                await Promise.all([forgetAccount(), unregisterPush()]);
                 await logout();
               })
               .catch((e: Error) => NativeAlert.alert('No se pudo eliminar tu cuenta', e.message)),
@@ -164,7 +165,7 @@ export function Cuenta() {
           onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terminos-y-condiciones' } })}
         />
       </View>
-      <Button title="Cerrar sesión" variant="danger" onPress={() => void logout()} />
+      <Button title="Cerrar sesión" variant="danger" onPress={() => void unregisterPush().then(logout)} />
       <Button title="Eliminar mi cuenta" variant="ghost" onPress={askDelete} />
     </Screen>
   );

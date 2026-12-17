@@ -26,6 +26,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      ["expo-notifications", { "color": "#14276D", "defaultChannel": "avisos" }],
       [
         "expo-local-authentication",
         { "faceIDPermission": "CleanCom usa Face ID para que entres sin escribir tu PIN, solo si tú lo activas." }
@@ -48,6 +49,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6476b71f-88d7-4d68-970c-0ba61e9909c0"
+      }
+    },
+    "owner": "backend7cleans-team"
   }
 }

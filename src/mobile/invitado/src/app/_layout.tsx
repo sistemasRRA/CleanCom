@@ -4,6 +4,7 @@ import { SessionProvider, ThemeProvider, useSession, useTheme } from '@cleancom/
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { LegalGate } from '../features/legal';
+import { PushAvisos } from '../features/avisos';
 
 // Signed out, the app opens on the welcome screen (otherwise the router picks the first route by name, "acceso").
 export const unstable_settings = { initialRouteName: 'bienvenida' };
@@ -55,6 +56,7 @@ function Routes() {
         <Stack.Screen name="legal/[slug]" />
       </Stack>
       <LegalGate status={status} />
+      <PushAvisos status={status} />
     </>
   );
 }

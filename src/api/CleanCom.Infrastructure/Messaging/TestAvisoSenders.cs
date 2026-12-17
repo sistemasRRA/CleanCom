@@ -20,7 +20,7 @@ public class TestWhatsAppSender(ILogger<TestWhatsAppSender> logger) : IAvisoSend
     }
 }
 
-/// <summary>Push while Expo push is not set up for the app (EAS project): the notice is only recorded.</summary>
+/// <summary>Push while <c>Push:Expo:Enabled</c> is off (no EAS project for the app): the notice is only recorded.</summary>
 public class TestPushSender(ILogger<TestPushSender> logger) : IAvisoSender
 {
     public AvisoCanal Canal => AvisoCanal.Push;
