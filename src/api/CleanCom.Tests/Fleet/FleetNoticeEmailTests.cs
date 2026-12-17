@@ -41,6 +41,25 @@ public class FleetNoticeEmailTests
     }
 
     [Fact]
+    public void A_falla_says_who_reported_what_and_when_with_a_button_to_the_unidad()
+    {
+        // 15:48 UTC is 9:48 in Mexico City.
+        var report = new FallaReport(5, "NY2222B", "Italika Tornado", "K", "Prueba Chofer K", "alta", "Se apagó en Insurgentes y no arranca",
+            new DateTimeOffset(2026, 12, 17, 15, 48, 0, TimeSpan.Zero), HasPhoto: true);
+        var message = FleetNoticeEmails.Falla("admin@example.com", report, "https://oficina.cleancom.mx/unidades?unidad=5");
+
+        Assert.Equal("Falla alta en la unidad NY2222B (Ruta K)", message.Subject);
+        Assert.StartsWith("Prueba Chofer K reportó una falla alta en la unidad NY2222B · Italika Tornado (Ruta K):\n\nSe apagó en Insurgentes y no arranca\n\nDía: jue 17 dic\nHora del reporte: 9:48\nCon foto", message.Body);
+        Assert.Equal("Ver la unidad", message.Action?.Label);
+        Assert.Equal("https://oficina.cleancom.mx/unidades?unidad=5", message.Action?.Url);
+
+        var withoutRuta = FleetNoticeEmails.Falla("admin@example.com", report with { Ruta = null, HasPhoto = false }, link: null);
+        Assert.Equal("Falla alta en la unidad NY2222B", withoutRuta.Subject);
+        Assert.Contains("Sin foto.", withoutRuta.Body);
+        Assert.Null(withoutRuta.Action);
+    }
+
+    [Fact]
     public void Recipients_and_channels_split_by_comma_or_semicolon() =>
         Assert.Equal(["a@example.com", "Logistica", "Correo"], FleetNoticeEmails.Split(" a@example.com; Logistica ,,Correo"));
 }

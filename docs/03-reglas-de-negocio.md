@@ -579,7 +579,8 @@ Cómo se calcula (semana 5, en el API):
    - Destinatarios ("Correos o roles", separados por coma o punto y coma): un correo se usa tal cual; un rol, por su clave (`Administracion`) o su nombre (`Administración`), manda a sus usuarios activos que tengan correo. Un usuario sin correo no recibe nada.
    - Correr el proceso otra vez el mismo día solo manda lo que no se había mandado (se guarda cada aviso enviado, tabla `fleet_email_notices`, antes de mandarlo). Si el servidor de correo falla, queda anotado y no se reintenta ese día.
    - Ejemplo: seguro de NY2222B que vence en 7 días y servicio de A12BCD hoy, reglas con canal Correo y destinatario `Administracion` → cada usuario de Administración con correo recibe a las 00:30 "Avisos de flota: 2 avisos para hoy (jue 17 dic)".
-   - Pendiente: el resumen semanal de lo que vence en 30 días y el correo de la falla al momento.
+   - Pendiente: el resumen semanal de lo que vence en 30 días.
+11. **Falla por correo (hecho):** cuando un chofer reporta una falla desde su app, además de la campana sale al momento un correo a los destinatarios de la regla Falla, si tiene el canal Correo. Dice quién la reportó, la gravedad, la unidad y la ruta, la descripción, el día y la hora del reporte, y si trae foto (la foto se ve en la bitácora de la unidad); el botón "Ver la unidad" abre su ficha. Una falla que la app manda otra vez desde su cola sin señal no repite el correo. Ejemplo: "Falla alta en la unidad NY2222B (Ruta K)".
 
 ## Restablecer contraseña de oficina
 
