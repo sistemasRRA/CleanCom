@@ -3,7 +3,7 @@ import { type ComponentType, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { ApiError } from '../shared/api/client';
 import { useSession } from '../shared/session/Session';
-import { ChangePassword, SignIn } from '../features/auth';
+import { ChangePassword, ForgotPassword, ResetPassword, SignIn } from '../features/auth';
 import { Layout } from './Layout';
 import { ComingSoon, Home, NotFound } from '../features/home';
 import { WhatsAppYMetas } from '../features/avisos';
@@ -34,6 +34,9 @@ const PUBLIC_PAGES: Record<string, ComponentType> = {
   '/aviso-de-privacidad': AvisoPrivacidadPage,
   '/terminos-y-condiciones': TerminosPage,
   '/eliminar-cuenta': EliminarCuentaPage,
+  // "¿Olvidaste tu contraseña?" of the office: asking for the link, and the page the email link opens.
+  '/olvide-contrasena': ForgotPassword,
+  '/restablecer-contrasena': ResetPassword,
 };
 const usuarios = () => import('../features/usuarios');
 const Users = screen(usuarios, 'Users');

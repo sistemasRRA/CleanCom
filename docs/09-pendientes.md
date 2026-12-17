@@ -40,7 +40,7 @@
 
 ## Decisiones de implementación por revisar
 
-- [ ] Restablecer contraseña por link o código (usuarios.md): necesita WhatsApp o correo (semana 6). Mientras, oficina asigna una contraseña temporal.
+- [x] Restablecer contraseña de oficina: liga por correo (`/auth/olvide-contrasena`). Quien no tiene correo (choferes) sigue pidiendo a oficina una contraseña temporal; confirmar si los choferes deben poder restablecerla por SMS o WhatsApp.
 - [ ] Mapa de la dirección con OpenStreetMap (Nominatim y mosaicos públicos) mientras no estén las llaves de Google. Su política de uso es para poco volumen: en producción poner en `Geocoding:UserAgent` un correo de contacto de CleanCom, y pasar a Google Geocoding (o un servidor propio) cuando lleguen las llaves o crezca el uso, por ejemplo con la app del invitado.
 - [ ] Verificación en dos pasos para Administración: no está en la semana 1.
 - [x] Bitácora de cambios: invitados y direcciones, pedidos, rutas y zonas, metas, usuarios y permisos (ver `03-reglas-de-negocio.md#bitácora-de-cambios`).
@@ -53,7 +53,7 @@
 - [ ] Avisos push: si un push falla en todos los dispositivos (app desinstalada), el aviso queda fallido y no se reintenta por WhatsApp; los siguientes avisos ya van por WhatsApp. Confirmar si ese aviso debe mandarse también por WhatsApp.
 - [ ] Avisos: "chofer en camino" sin hora estimada ni liga de seguimiento: falta la página pública de seguimiento (o liga a la app) y decidir si la hora estimada va en el WhatsApp.
 - [ ] Avisos: los textos de las plantillas son una propuesta; CleanCom los revisa en WhatsApp y metas (deben coincidir con lo que apruebe Meta).
-- [ ] Avisos pendientes de canal: correo (restablecer contraseña, avisos de flota), campañas de Promociones. La campana ya muestra las fallas de la app del chofer y los vencimientos, pagos y servicios de las unidades (proceso "Avisos de flota", 00:30).
+- [ ] Avisos pendientes de canal: correo (avisos de flota), campañas de Promociones. La campana ya muestra las fallas de la app del chofer y los vencimientos, pagos y servicios de las unidades (proceso "Avisos de flota", 00:30).
 - [ ] Agenda: la propuesta de "ruta más factible" para direcciones fuera de cobertura llega con la optimización de Google (semana 3); mientras, oficina elige la zona a mano.
 - [ ] Folio del pedido: falta definir su formato; por ahora se usa el id.
 - [ ] Viajes: la regla decía "en orden y seguidos"; con las vueltas reales (Operadora carga en Leones en la mañana y entrega en Cuautitlán en la tarde) quedó "en orden", cada paso con su turno y hora límite. Confirmar.

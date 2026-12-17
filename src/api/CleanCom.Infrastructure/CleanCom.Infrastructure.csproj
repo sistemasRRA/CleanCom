@@ -18,4 +18,9 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The logo of the emails, sent inside each one (Gmail does not show SVG nor always loads outside images). -->
+    <EmbeddedResource Include="Messaging\Assets\cleancom-logo.png" LogicalName="CleanCom.EmailLogo.png" />
+  </ItemGroup>
+
 </Project>

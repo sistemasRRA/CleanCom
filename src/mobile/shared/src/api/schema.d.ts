@@ -514,6 +514,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/olvide-contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ForgotPasswordRequest"];
+                    "text/json": components["schemas"]["ForgotPasswordRequest"];
+                    "application/*+json": components["schemas"]["ForgotPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/restablecer-contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetForgottenPasswordRequest"];
+                    "text/json": components["schemas"]["ResetForgottenPasswordRequest"];
+                    "application/*+json": components["schemas"]["ResetForgottenPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/cambiar-contrasena": {
         parameters: {
             query?: never;
@@ -9816,6 +9894,9 @@ export interface components {
             recipients: string;
             channels: string;
         };
+        ForgotPasswordRequest: {
+            userName: string;
+        };
         FuenteRowDto: {
             fuente: string;
             isDigital: boolean;
@@ -11136,6 +11217,10 @@ export interface components {
         };
         ReopenCorteRequest: {
             reason: null | string;
+        };
+        ResetForgottenPasswordRequest: {
+            token: string;
+            newPassword: string;
         };
         ResetPasswordRequest: {
             temporaryPassword: string;

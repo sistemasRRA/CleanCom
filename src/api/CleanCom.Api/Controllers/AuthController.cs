@@ -12,7 +12,7 @@ namespace CleanCom.Api.Controllers;
 [ApiController]
 [Route("auth")]
 [Tags("Sesión")]
-public class AuthController(IAuthService service) : ControllerBase
+public class AuthController(IAuthService service, IPasswordResetService passwordResets) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
@@ -87,6 +87,31 @@ public class AuthController(IAuthService service) : ControllerBase
     public async Task<IActionResult> Logout(RefreshSessionRequest request, CancellationToken ct)
     {
         await service.LogoutAsync(request, ct);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Office: "¿Olvidaste tu contraseña?". Sends a link by email to the user with that user name or email; always 204, so
+    /// nobody learns which users exist. Acceso.RestablecerPorHora links per user and hour; limited per IP too.
+    /// </summary>
+    [HttpPost("olvide-contrasena")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.PasswordResets)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct)
+    {
+        await passwordResets.RequestAsync(request, ct);
+        return NoContent();
+    }
+
+    /// <summary>Office: the new password with the email link (valid Acceso.RestablecerMinutos, used once). Closes every session.</summary>
+    [HttpPost("restablecer-contrasena")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.PasswordResets)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetPassword(ResetForgottenPasswordRequest request, CancellationToken ct)
+    {
+        await passwordResets.ResetAsync(request, ct);
         return NoContent();
     }
 

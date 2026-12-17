@@ -60,6 +60,12 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Cotizacion.Nota` | (vacía) | Nota al final de cada cotización (Precios). Es la única clave que puede quedar vacía |
 | `Acceso.PinIntentos` | 5 | PIN equivocados seguidos de la app del invitado; al agotarlos el PIN se bloquea hasta entrar con un código y crear uno nuevo |
 | `Acceso.SesionDias` | 90 | Días que la app del invitado mantiene la sesión abierta sin usarse; cada uso los vuelve a contar. Oficina y chofer usan `Jwt:RefreshDays` (14) |
+| `Acceso.RestablecerMinutos` | 60 | Minutos que vale la liga para restablecer la contraseña de oficina que llega por correo |
+| `Acceso.RestablecerPorHora` | 3 | Ligas para restablecer la contraseña que se mandan por hora a un mismo usuario; las demás no salen |
+| `Correo.PieLema` | Recolección y entrega de tu ropa, impecable y a tiempo. | Lema del banner al final de los correos (puede quedar vacío) |
+| `Correo.PieDescripcion` | Tintorería a domicilio · Ciudad de México (CDMX) | Línea bajo el logo del banner (puede quedar vacía) |
+| `Correo.PieWhatsApp` | 56 1001 9101 | WhatsApp del pie de los correos, con liga a wa.me (puede quedar vacío) |
+| `Correo.PieCorreo` | hola@cleancom.mx | Correo de contacto del pie (puede quedar vacío) |
 
 Notas de implementación:
 
@@ -569,6 +575,17 @@ Cómo se calcula (semana 5, en el API):
    - Una fecha sin registro (sin seguro capturado, sin servicio) se ve en la tarjeta pero no avisa, porque no tiene día de aviso.
    - Ejemplo: seguro que vence el 20 de diciembre, con regla "30,7,0" y canal Web → avisos el 20 de noviembre, el 13 y el 20 de diciembre. Si pasa la fecha sin registrar la renovación, se repite el 27 de diciembre, el 3 de enero, y así cada 7 días.
    - Destinatarios de la regla: la campana no se filtra por ellos (la ve quien tiene las pantallas de flota); sirven para el correo, que llega con las notificaciones.
+
+## Restablecer contraseña de oficina
+
+"¿Olvidaste tu contraseña?" en el inicio de sesión de la web de oficina. El invitado no usa contraseña (entra con código y PIN).
+
+1. **Pedir la liga:** escribe su usuario o su correo. Si es un usuario activo de oficina con correo registrado, le llega un correo con una liga a `/restablecer-contrasena`. Si el correo lo tienen varios usuarios, a cada uno le llega su propia liga con su usuario.
+2. **Misma respuesta siempre:** exista o no el usuario, tenga o no correo, la pantalla dice lo mismo ("Si tiene un correo registrado, te mandamos una liga"), para que nadie sepa qué usuarios existen. Quien no tiene correo (por ejemplo, un chofer) pide a Administración una contraseña temporal.
+3. **Vigencia y uso único:** la liga vale `Acceso.RestablecerMinutos` (60) y sirve una vez. Pedir otra deja sin efecto las anteriores. Ejemplo: pedida a las 12:00 → a las 12:59 sirve, a las 13:00 ya no.
+4. **Límite:** hasta `Acceso.RestablecerPorHora` (3) ligas por usuario en una hora; las demás no se mandan (con la misma respuesta). Pedir y usar la liga también tienen un límite de 5 por minuto por IP.
+5. **Contraseña nueva:** mínimo 8 caracteres. No se pide cambiarla al entrar (la eligió el usuario), desbloquea la cuenta si estaba bloqueada por intentos fallidos y cierra todas sus sesiones abiertas.
+6. **Seguridad:** del token solo se guarda su hash (tabla `password_resets`). La dirección de la web sale de la configuración del servidor (`Web__Url`), nunca de la petición.
 
 ## Bitácora de cambios
 
