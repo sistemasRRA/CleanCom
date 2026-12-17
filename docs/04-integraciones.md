@@ -53,6 +53,9 @@ Si el motor falla, el API usa la línea recta y el optimizador propio, y la ruta
 2. Respaldo: SMS con **Twilio Programmable SMS** si el invitado no tiene WhatsApp o el código no llega en 60 segundos.
 3. El código lo genera y valida el API (6 dígitos, 10 minutos de vigencia, máximo 5 intentos, límite de envíos por número y por hora).
 4. El proveedor de SMS es configurable.
+5. **Hoy:** mientras no está WhatsApp, el código va por SMS con Twilio (`TwilioSmsSender`, Programmable Messaging) al `+52` del invitado: "Tu código de CleanCom es 123456. Vence en 10 minutos. No lo compartas con nadie." Se activa con `Sms__Twilio__AccountSid`, `Sms__Twilio__AuthToken` (secreto: variable de entorno o `dotnet user-secrets`) y `Sms__Twilio__From` (el número de Twilio, `+1…`). Si Twilio lo rechaza, la app muestra "No pudimos enviarte el código por SMS…" y el detalle queda en el log. Sin Twilio: en desarrollo (`AccessCodes:LogToConsole`) el código se escribe en el log; fuera de desarrollo el acceso con celular dice que todavía no está disponible.
+6. **En desarrollo** el SMS viene apagado (`Sms:Twilio:Enabled=false` en `appsettings.Development.json`) para no gastar mensajes: el código sale en el log aunque estén las credenciales. Para probar el SMS: `dotnet user-secrets set "Sms:Twilio:Enabled" "true"` y reiniciar el API; para apagarlo otra vez, `dotnet user-secrets remove "Sms:Twilio:Enabled"`. Encendido, el código va por SMS y también al log; si el SMS falla (por ejemplo, un número no verificado en una cuenta de prueba) se puede entrar con el del log.
+7. **Cuenta de prueba (hoy):** número `+1 737 221 2163`; solo manda a números verificados (Verified Caller IDs), con México activado en Geo permissions, y los mensajes llevan "Sent from your Twilio trial account".
 
 ## Notificaciones push
 
