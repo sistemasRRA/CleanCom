@@ -38,6 +38,12 @@ public class AvisoDispatcher(ICleanComDbContext db, IEnumerable<IAvisoSender> se
             var result = await SendAsync(aviso, ct);
             aviso.State = result.State;
             aviso.Detail = result.Detail;
+            if (result.GoneTokens is { Count: > 0 } gone)
+            {
+                // Uninstalled app: stop sending to that device (soft delete); the app registers again if it comes back.
+                var devices = await db.DispositivosPush.Where(d => gone.Contains(d.Token) && d.Active).ToListAsync(ct);
+                devices.ForEach(d => d.Active = false);
+            }
             if (result.State is AvisoState.Enviado or AvisoState.Simulado)
             {
                 aviso.SentAt = clock.UtcNow;
@@ -60,7 +66,8 @@ public class AvisoDispatcher(ICleanComDbContext db, IEnumerable<IAvisoSender> se
                 ? await db.DispositivosPush.Where(d => d.InvitadoId == aviso.InvitadoId && d.Active).Select(d => d.Token).ToListAsync(ct)
                 : [];
             var values = aviso.Values.Length == 0 ? [] : aviso.Values.Split(AvisoRules.ValueSeparator);
-            return await sender.SendAsync(new AvisoMessage(aviso.Id, canal, aviso.Phone, aviso.MetaName, values, aviso.Title, aviso.Text, tokens), ct);
+            return await sender.SendAsync(new AvisoMessage(aviso.Id, canal, aviso.Phone, aviso.MetaName, values, aviso.Title, aviso.Text, tokens,
+                aviso.PedidoId, aviso.Evento), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

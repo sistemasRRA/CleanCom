@@ -185,6 +185,22 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Signing out: this device stops receiving the invitado's notices (soft delete). Only the invitado's own device; an
+    /// unknown token is ignored. Signing in again registers it.
+    /// </summary>
+    public async Task RemoveDeviceAsync(int invitadoId, RemoveDeviceRequest r, CancellationToken ct)
+    {
+        var token = r.Token.Trim();
+        var device = await db.DispositivosPush.FirstOrDefaultAsync(d => d.Token == token && d.InvitadoId == invitadoId && d.Active, ct);
+        if (device is null)
+        {
+            return;
+        }
+        device.Active = false;
+        await db.SaveChangesAsync(ct);
+    }
+
     private bool Connected(AvisoCanal canal) => senders.FirstOrDefault(s => s.Canal == canal) is { TestMode: false };
 
     private async Task<List<AvisoDto>> ToDtosAsync(IQueryable<Aviso> query, CancellationToken ct, bool newestFirst = false)

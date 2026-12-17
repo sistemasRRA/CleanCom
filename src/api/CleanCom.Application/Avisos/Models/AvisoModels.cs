@@ -70,9 +70,16 @@ public record AvisosOficinaDto(int Pending, IReadOnlyList<AvisoOficinaDto> Aviso
 /// <param name="Platform">ios, android or web.</param>
 public record RegisterDeviceRequest(string Token, string Platform);
 
-/// <summary>What a sender gets: the notice already filled in, and the device tokens for push.</summary>
+/// <param name="Token">The Expo push token of this device, to stop sending to it (signing out).</param>
+public record RemoveDeviceRequest(string Token);
+
+/// <summary>
+/// What a sender gets: the notice already filled in, and the device tokens for push. The pedido and the event go in the
+/// push data, so tapping the notification opens that pedido in the app.
+/// </summary>
 public record AvisoMessage(int AvisoId, AvisoCanal Canal, string? Phone, string MetaName, IReadOnlyList<string> Values, string? Title,
-    string Text, IReadOnlyList<string> Tokens);
+    string Text, IReadOnlyList<string> Tokens, int? PedidoId = null, AvisoEvento? Evento = null);
 
 /// <summary>How a send ended: Enviado, Simulado (test mode), ParaMandarAMano or Fallido.</summary>
-public record AvisoSendResult(AvisoState State, string? Detail = null);
+/// <param name="GoneTokens">Push tokens the provider says no longer exist (app uninstalled): their devices are turned off.</param>
+public record AvisoSendResult(AvisoState State, string? Detail = null, IReadOnlyList<string>? GoneTokens = null);

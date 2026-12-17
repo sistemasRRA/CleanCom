@@ -262,7 +262,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Precios | `GET /precios` (con rol Invitado: sin promociones ni grupos vacíos), `POST /precios/cotizar` (el invitado sin descuentos) | Ver Responder rápido, Precios o App del invitado (política `SeesPrecios`) |
 | Precios | `PUT /precios`, `POST /precios/restaurar` | Precios: Edit |
 | Responder rápido | `GET /responder/llegamos?q=` | Responder rápido: View |
-| App del invitado | `POST /yo/dispositivos` | App del invitado: View |
+| App del invitado | `POST /yo/dispositivos` (cada vez que abre la app), `POST /yo/dispositivos/quitar` (al cerrar sesión; solo el dispositivo propio, 204 aunque no exista) | App del invitado: View |
 | Avisos | `GET /avisos?estado=&pedidoId=` | Ver WhatsApp y metas o Pedidos (política `SeesAvisos`) |
 | Avisos | `POST /avisos/{id}/mandado` | Editar WhatsApp y metas o Pedidos (política `SendsAvisos`) |
 | Plantillas | `GET /plantillas`, `PUT /plantillas/{id}`, `POST /plantillas/{id}/previsualizar` | WhatsApp y metas: View para leer y previsualizar, Edit para cambiar |

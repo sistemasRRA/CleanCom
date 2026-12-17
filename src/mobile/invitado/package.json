@@ -9,16 +9,19 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eas-build-pre-install": "npm install -g npm@11.19.1"
   },
   "dependencies": {
     "@cleancom/mobile-shared": "*",
     "@expo/vector-icons": "^15.0.2",
     "expo": "~58.0.23",
     "expo-constants": "~58.0.15",
+    "expo-dev-client": "~58.0.23",
     "expo-linking": "~58.0.16",
     "expo-local-authentication": "~58.0.3",
     "expo-location": "~58.0.22",
+    "expo-notifications": "~58.1.12",
     "expo-router": "~58.0.30",
     "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.13",

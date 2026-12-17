@@ -31,6 +31,16 @@ public class MeController(MeService service, InvitadoAgendaService agenda, Legal
         return NoContent();
     }
 
+    /// <summary>Signing out: this device stops receiving my notices. An unknown token is ignored.</summary>
+    [HttpPost("dispositivos/quitar")]
+    [RequireScreen(Screens.AppInvitado, AccessLevel.View)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveDevice(RemoveDeviceRequest request, CancellationToken ct)
+    {
+        await agenda.RemoveDeviceAsync(request, ct);
+        return NoContent();
+    }
+
     /// <summary>My sellos and cupones with their code and expiry (Mis beneficios), newest first.</summary>
     [HttpGet("beneficios")]
     [RequireScreen(Screens.AppInvitado, AccessLevel.View)]

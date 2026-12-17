@@ -65,6 +65,10 @@ public class InvitadoAgendaService(
     public async Task RegisterDeviceAsync(RegisterDeviceRequest r, CancellationToken ct) =>
         await avisos.RegisterDeviceAsync(await me.OwnIdAsync(ct), r, ct);
 
+    /// <summary>Signing out: this device stops receiving my notices.</summary>
+    public async Task RemoveDeviceAsync(RemoveDeviceRequest r, CancellationToken ct) =>
+        await avisos.RemoveDeviceAsync(await me.OwnIdAsync(ct), r, ct);
+
     /// <summary>My sellos and cupones (Mis beneficios), newest first.</summary>
     public async Task<IReadOnlyList<BeneficioDto>> BeneficiosAsync(CancellationToken ct) =>
         await beneficios.ForInvitadoAsync(await me.OwnIdAsync(ct), ct);

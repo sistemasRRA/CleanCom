@@ -106,9 +106,20 @@ public static class DependencyInjection
         {
             services.AddSingleton<IEmailSender, Messaging.TestEmailSender>();
         }
-        // Avisos: test senders until Meta (WhatsApp) and the app's EAS project (push) exist (docs/04-integraciones.md).
+        // Avisos (docs/04-integraciones.md): WhatsApp stays in test mode until Meta exists; push goes through Expo once
+        // Push:Expo:Enabled is on (the app's EAS project holds the Firebase and Apple keys), else it is only recorded.
         services.AddSingleton<CleanCom.Application.Avisos.IAvisoSender, Messaging.TestWhatsAppSender>();
-        services.AddSingleton<CleanCom.Application.Avisos.IAvisoSender, Messaging.TestPushSender>();
+        var expoPush = configuration.GetSection("Push:Expo");
+        services.Configure<Messaging.ExpoPushOptions>(expoPush);
+        if (expoPush.GetValue<bool>("Enabled"))
+        {
+            services.AddHttpClient<Messaging.ExpoPushSender>(http => http.Timeout = TimeSpan.FromSeconds(15));
+            services.AddTransient<CleanCom.Application.Avisos.IAvisoSender>(sp => sp.GetRequiredService<Messaging.ExpoPushSender>());
+        }
+        else
+        {
+            services.AddSingleton<CleanCom.Application.Avisos.IAvisoSender, Messaging.TestPushSender>();
+        }
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IInvitadoAccounts, InvitadoAccounts>();
         services.AddScoped<IRoleService, RoleService>();
