@@ -92,5 +92,6 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | --- | --- | --- |
 | `Indicador` | Clave, Nombre, Area, Unidad, MasEsMejor | En código (`KpiCatalog`), no en tabla: la fórmula es código. La clave (`recolecciones-por-ruta-dia`) se guarda en metas y valores |
 | `MetaIndicador` | IndicadorClave, RutaId? (null = toda la empresa), Periodo (Dia, Semana, Mes), Responsable (UsuarioId), Rojo?, Verde, SuperVerde?, VigenteDesde, Activo | Las metas no reescriben el pasado: un cambio es un renglón nuevo. En código: `KpiGoal` (tabla `kpi_goals`) |
+| `AlertaRojaIndicador` | Periodo, InicioPeriodo, IndicadorClave, RutaId? (null = empresa), UsuarioId, Correo, Valor?, Verde, Enviado, Detalle? | Aviso de un indicador que cerró en rojo al responsable de su meta (en código `KpiRedAlert`, tabla `kpi_red_alerts`); uno por periodo, indicador, ruta y responsable |
 | `ValorIndicador` | IndicadorClave, Periodo (Semana, Mes, Trimestre), InicioPeriodo, RutaId? (null = total), Valor, CalculadoEn | Guardado por el proceso nocturno; recalcular actualiza el renglón. En código: `KpiValue` (tabla `kpi_values`) |
 | `Encuesta` | PedidoId, Enviada, Respondida, Calificacion (0 a 10), Comentario | NPS |

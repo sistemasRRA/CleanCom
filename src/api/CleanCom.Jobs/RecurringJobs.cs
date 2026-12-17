@@ -34,7 +34,7 @@ public static class RecurringJobs
         new(CrmStatus, "Estatus del CRM", "Calcula el estatus de cada invitado para el día que empieza.", new(0, 5), true, typeof(CrmStatusJob)),
         new(ParadasFijas, "Paradas fijas", "Genera las paradas fijas de los próximos días.", new(0, 15), true, typeof(ParadasFijasJob)),
         new(AvisosFlota, "Avisos de flota", "Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy.", new(0, 30), true, typeof(AvisosFlotaJob)),
-        new(Kpis, "KPIs", "Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos.", new(1, 0), false, typeof(KpisJob)),
+        new(Kpis, "KPIs", "Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos. Al cerrar cada periodo, avisa por correo al responsable de cada indicador que cerró en rojo.", new(1, 0), false, typeof(KpisJob)),
         new(RevisarTurnos, "Revisar turnos", "Avisa por correo y en la campana cuando un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos.", default, true, typeof(ShiftChecklistJob), EveryMinutes: 5),
         new(ResumenFlota, "Resumen de flota", "Manda por correo, el día y a la hora de Flota.ResumenDia y Flota.ResumenHora, lo que ya venció o vence pronto en las unidades. Revisa cada 15 minutos si ya toca; sale una vez ese día.", default, true, typeof(FleetSummaryJob), EveryMinutes: 15),
     ];

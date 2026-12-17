@@ -124,7 +124,7 @@
 - [ ] KPIs: la hoja trae "Recolecciones por ruta al día" verde 10 sin rojo ni súper verde, y tickets firmados y visitas con foto con verde 100 %: con eso, cualquier entrega sin firma o visita sin foto pinta rojo. Confirmar.
 - [ ] KPIs: qué significa el valor "rojo" de la meta. Hoy es rojo todo lo que no alcanza verde y el número rojo solo se muestra. Confirmar si entre rojo y verde debe haber un color intermedio (amarillo) o si "rojo" es el umbral de la alerta al responsable.
 - [ ] KPIs: "fuera de tiempo" se mide contra la primera fecha de entrega programada; confirmar si debe ser contra los días de proceso de la línea de servicio. "Cobro anticipado" cuenta el cobro de referencia del chofer en la recolección; confirmar si también cuenta lo pagado en tienda o en línea.
-- [ ] KPIs: alerta al responsable cuando su indicador cae en rojo; llega con el correo (avisos pendientes de canal).
+- [x] KPIs: alerta al responsable cuando su indicador cae en rojo. Hecho: correo al cerrar el periodo (semana, mes, trimestre), una vez por indicador. Pendiente confirmar si también debe avisar a media semana, cuando el periodo abierto ya va en rojo.
 - [ ] KPIs: NPS y encuestas respondidas quedan sin datos hasta la encuesta de la app del invitado (cuándo se manda, por qué canal y la pregunta).
 - [ ] "Llamar hoy" no excluye a quien ya tiene una recolección agendada; la lista lo muestra ("ya tiene recolección el …"). Confirmar si debe salir de la lista.
 - [ ] Clientes y fuentes: "nuevos de marketing digital" ya se calcula con las opciones de "Cómo nos conoció" marcadas como marketing digital en Operación › Motivos, y de inicio solo viene marcada "Marketing digital (Meta / Instagram / Facebook)". Confirmar si otras cuentan (por ejemplo Google) y marcarlas.

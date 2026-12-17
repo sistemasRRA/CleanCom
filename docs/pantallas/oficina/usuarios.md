@@ -66,7 +66,7 @@ Pestaña Usuarios › Procesos, solo SuperUser y Administración (igual que la B
 | Estatus del CRM (`estatus-crm`) | 00:05 y al arrancar el API | Calcula el estatus de cada invitado para el día que empieza |
 | Paradas fijas (`paradas-fijas`) | 00:15 y al arrancar el API | Genera las paradas fijas de los próximos días (`Fijas.DiasAnticipacion`) |
 | Avisos de flota (`avisos-flota`) | 00:30 y al arrancar el API | Manda a la campana los vencimientos, pagos y servicios de las unidades que avisan hoy ([Flota](../../03-reglas-de-negocio.md#flota), punto 9) |
-| KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos |
+| KPIs (`kpis`) | 1:00 | Calcula y guarda los KPIs de la semana, el mes y el trimestre abiertos; al cerrar cada periodo, avisa por correo al responsable de cada indicador que cerró en rojo |
 | Revisar turnos (`revisar-turnos`) | Cada 5 minutos y al arrancar el API | Avisa por correo y en la campana si un chofer no hizo su checklist de inicio o de cierre de turno, o le faltan fotos ([Checklist del turno](../../03-reglas-de-negocio.md#checklist-del-turno)). Un aviso por turno y momento |
 | Resumen de flota (`resumen-flota`) | Cada 15 minutos y al arrancar el API | El día y la hora de `Flota.ResumenDia` y `Flota.ResumenHora` (lunes 7:00) manda por correo lo que ya venció o vence en 30 días en las unidades ([Flota](../../03-reglas-de-negocio.md#flota), punto 12). Una vez ese día por destinatario |
 

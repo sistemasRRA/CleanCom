@@ -58,6 +58,7 @@ public interface ICleanComDbContext
     DbSet<FleetAlertRule> FleetAlertRules { get; }
     DbSet<FleetEmailNotice> FleetEmailNotices { get; }
     DbSet<FleetSummaryEmail> FleetSummaryEmails { get; }
+    DbSet<KpiRedAlert> KpiRedAlerts { get; }
     DbSet<Promocion> Promociones { get; }
     DbSet<Beneficio> Beneficios { get; }
     DbSet<Plantilla> Plantillas { get; }
@@ -201,6 +202,9 @@ public interface IAccessCodeSender
 public interface IRecipientDirectory
 {
     Task<IReadOnlyList<string>> EmailsAsync(IReadOnlyCollection<string> recipients, CancellationToken ct);
+
+    /// <summary>Name and email of the active users among <paramref name="userIds"/>; one without email comes with null.</summary>
+    Task<IReadOnlyDictionary<int, (string Name, string? Email)>> UsersAsync(IReadOnlyCollection<int> userIds, CancellationToken ct);
 }
 
 /// <summary>Links to the office web for the emails (Web__Url); null while it is not configured.</summary>

@@ -60,6 +60,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<FleetAlertRule> FleetAlertRules => Set<FleetAlertRule>();
     public DbSet<FleetEmailNotice> FleetEmailNotices => Set<FleetEmailNotice>();
     public DbSet<FleetSummaryEmail> FleetSummaryEmails => Set<FleetSummaryEmail>();
+    public DbSet<CleanCom.Domain.Kpis.KpiRedAlert> KpiRedAlerts => Set<CleanCom.Domain.Kpis.KpiRedAlert>();
     public DbSet<Promocion> Promociones => Set<Promocion>();
     public DbSet<Beneficio> Beneficios => Set<Beneficio>();
     public DbSet<Plantilla> Plantillas => Set<Plantilla>();
