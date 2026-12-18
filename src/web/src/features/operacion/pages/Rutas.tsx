@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router';
+import { keys } from '../../../shared/api/queryKeys';
+import { operacionApi } from '../services/operacionApi';
+import { displayValue } from '../types/settings';
 import { useSession } from '../../../shared/session/Session';
 import { useRutas } from '../services/queries';
 import { type Ruta, shortTime } from '../types/rutasZonas';
@@ -11,6 +16,24 @@ export function Rutas() {
   const canEdit = useSession().can('operacion', 'edit');
   const rutas = useRutas();
   const [editing, setEditing] = useState<Ruta | 'new' | null>(null);
+  const settings = useQuery({ queryKey: keys.settings, queryFn: () => operacionApi.listSettings() });
+  // From a rule of Reglas ("Cambiar" in its "Por ruta"): ?ruta=ID opens that ruta, or marks it without permission.
+  const [params, setParams] = useSearchParams();
+  const [marked, setMarked] = useState<number | null>(null);
+  useEffect(() => {
+    const id = Number(params.get('ruta'));
+    const ruta = id ? rutas.data?.find((r) => r.id === id) : undefined;
+    if (!ruta) return;
+    if (canEdit) setEditing(ruta);
+    else setMarked(ruta.id);
+    setParams({}, { replace: true });
+  }, [params, rutas.data, canEdit, setParams]);
+
+  /** "general (14)": what a ruta without its own value uses. */
+  function general(key: string) {
+    const s = settings.data?.find((x) => x.key === key);
+    return <span className="muted">{s ? `general (${displayValue(s.type, s.value)})` : 'general'}</span>;
+  }
 
   return (
     <section className="card">
@@ -42,16 +65,16 @@ export function Rutas() {
             </thead>
             <tbody>
               {rutas.data?.map((r) => (
-                <tr key={r.id} className={r.active ? '' : 'inactive'}>
+                <tr key={r.id} className={[r.active ? '' : 'inactive', marked === r.id ? 'highlight' : ''].join(' ').trim() || undefined}>
                   <td>
                     <span className="ruta-color" style={{ background: r.color }} />
                     <strong>{r.code}</strong>
                   </td>
                   <td>{r.name}</td>
-                  <td className="num">{r.cupoParadas ?? <span className="muted">general</span>}</td>
-                  <td className="num">{r.recoleccionGoal ?? <span className="muted">general</span>}</td>
-                  <td className="num">{shortTime(r.maxReturnTime) ?? <span className="muted">general</span>}</td>
-                  <td className="num">{shortTime(r.maxReturnTimeSaturday) ?? <span className="muted">general</span>}</td>
+                  <td className="num">{r.cupoParadas ?? general('Ruta.CupoParadas')}</td>
+                  <td className="num">{r.recoleccionGoal ?? general('Ruta.MetaRecolecciones')}</td>
+                  <td className="num">{shortTime(r.maxReturnTime) ?? general('Ruta.RegresoMaximo')}</td>
+                  <td className="num">{shortTime(r.maxReturnTimeSaturday) ?? general('Ruta.RegresoMaximoSabado')}</td>
                   <td>
                     <ActiveBadge active={r.active} />
                   </td>
