@@ -9,6 +9,14 @@ export const avisosApi = {
   listOficina: () => unwrap(api.GET('/avisos-oficina')),
   /** POST /avisos-oficina/{id}/atendido */
   attendOficina: (id: number) => unwrap(api.POST('/avisos-oficina/{id}/atendido', { params: { path: { id } } })),
+  /** POST /avisos-oficina/atendidos (up to 100 per call: more go in several) */
+  attendManyOficina: async (ids: number[]) => {
+    let last;
+    for (let i = 0; i < ids.length; i += 100) {
+      last = await unwrap(api.POST('/avisos-oficina/atendidos', { body: { ids: ids.slice(i, i + 100) } }));
+    }
+    return last;
+  },
   /** POST /avisos/{id}/mandado */
   markSentByHand: (id: number) => unwrap(api.POST('/avisos/{id}/mandado', { params: { path: { id } } })),
   /** GET /plantillas */

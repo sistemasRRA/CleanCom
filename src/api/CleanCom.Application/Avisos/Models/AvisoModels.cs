@@ -56,7 +56,8 @@ public record AvisoOficinaDto(
     string? UnidadPlate,
     string Text,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? AttendedAt);
+    DateTimeOffset? AttendedAt,
+    string? AttendedByName);
 
 /// <summary>Which notices of the bell a user sees, by the screens they can open.</summary>
 /// <param name="Invitados">Agendar, Pedidos or Clientes (CRM): what the invitados do in the app.</param>
@@ -65,6 +66,9 @@ public record AvisosOficinaScope(bool Invitados, bool Flota);
 
 /// <summary>Answer of <c>GET /avisos-oficina</c>: the ones not attended and the latest attended.</summary>
 public record AvisosOficinaDto(int Pending, IReadOnlyList<AvisoOficinaDto> Avisos);
+
+/// <summary>Body of <c>POST /avisos-oficina/atendidos</c>: the notices to mark as attended at once.</summary>
+public record AttendAvisosOficinaRequest(IReadOnlyList<int> Ids);
 
 /// <param name="Token">Expo push token ("ExponentPushToken[…]").</param>
 /// <param name="Platform">ios, android or web.</param>

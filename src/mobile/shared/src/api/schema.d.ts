@@ -954,6 +954,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/avisos-oficina/atendidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AttendAvisosOficinaRequest"];
+                    "text/json": components["schemas"]["AttendAvisosOficinaRequest"];
+                    "application/*+json": components["schemas"]["AttendAvisosOficinaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AvisosOficinaDto"];
+                        "application/json": components["schemas"]["AvisosOficinaDto"];
+                        "text/json": components["schemas"]["AvisosOficinaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bitacora": {
         parameters: {
             query?: never;
@@ -8954,6 +8997,9 @@ export interface components {
             /** @default false */
             confirm: boolean;
         };
+        AttendAvisosOficinaRequest: {
+            ids: number[];
+        };
         AvailabilityDto: {
             /** Format: int32 */
             zonaId: null | number;
@@ -9032,6 +9078,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             attendedAt: null | string;
+            attendedByName: null | string;
         };
         /** @enum {unknown} */
         AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno";
