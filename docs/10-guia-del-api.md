@@ -248,6 +248,10 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
 | Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` (manda la contraseña temporal por correo y responde si salió), `POST|GET|DELETE /usuarios/{id}/foto` (multipart, campo `file`) | Usuarios: View para leer, Edit para cambiar |
 | Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` (con `usualUnidadId`) | Usuarios |
+| Usuarios | `GET /usuarios/roles` (roles que se pueden asignar: nunca Invitado; SuperUser solo si quien pide es SuperUser) | Usuarios: View |
+| Roles y permisos | `GET /roles` (con sus permisos y cuántos usuarios tiene), `GET /roles/pantallas` | Roles y permisos: View |
+| Roles y permisos | `POST /roles`, `PUT /roles/{id}` (nombre visible), `PUT /roles/{id}/permisos` (aplica en la siguiente petición de sus usuarios), `DELETE /roles/{id}` (solo roles creados por oficina y sin usuarios) | Roles y permisos: Edit |
+| Bitácora | `GET /bitacora?entidad=&id=&usuario=&desde=&hasta=&pagina=&porPagina=` | Solo SuperUser y Administración (política `Administrators`) |
 | Procesos | `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (liga de un minuto al panel de Hangfire, `/hangfire`) | Solo SuperUser y Administración |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
 | Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |
@@ -275,6 +279,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Beneficios | `GET /invitados/{id}/beneficios` | Ver Agendar, Clientes (CRM), Pedidos o Promociones (política `SeesBeneficios`) |
 | Beneficios | `POST /invitados/{id}/beneficios`, `POST /beneficios/{codigo}/usar` | Editar Promociones, Clientes (CRM) o Pedidos (política `UsesBeneficios`) |
 | Invitados | `GET /invitados/buscar?q=`, `GET/PUT /invitados/{id}`, `POST /invitados`, `POST /invitados/{id}/direcciones`, `PUT/DELETE /invitados/{id}/direcciones/{addressId}` | Agendar: View para leer, Edit para cambiar |
+| Invitados | `GET /invitados/telefono?whatsapp=&otro=&excluir=` (invitados activos con ese teléfono mientras se captura: el mismo WhatsApp impide guardar, otro teléfono igual solo avisa) | Agendar: View |
 | Invitados y pedidos | `DELETE /invitados/{id}` (con sus direcciones y pedidos), `DELETE /pedidos/{id}` | Solo SuperUser y Administración (política `Administrators`, fija en código). Son baja lógica; liberan el cupo |
 | Pedidos | `GET /pedidos` (`?from=&to=&invitadoId=`; sin filtros, de hoy en adelante) | Agendar: View |
 | Pedidos | `GET /pedidos/tablero`, `GET /pedidos/{id}`, `GET /pedidos/{id}/fechas-entrega` | Pedidos: View |
@@ -285,7 +290,9 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Direcciones | `GET /direcciones/ubicar?street=&exteriorNumber=&neighborhood=&borough=&postalCode=` (pin en el mapa con OpenStreetMap) | Editar Agendar, Paradas fijas, Rutas, Operación o App del invitado (política `CapturesAddresses`); 20 por minuto por usuario |
 | Códigos postales | `POST /codigos-postales/importar` (TXT oficial de Correos de México) | Solo SuperUser y Administración |
 | Clientes (CRM) | `GET /invitados` (`?estatus=&ruta=&q=`), `GET /invitados/llamar-hoy`, `GET /invitados/{id}/ficha` | Clientes (CRM): View |
-| Clientes (CRM) | `POST /invitados/{id}/contactos`, `PUT /invitados/{id}/seguimiento` | Clientes (CRM): Edit |
+| Clientes (CRM) | `GET /invitados/{id}/historia` (pedidos, visitas, tickets, avisos y contactos en una lista), `GET /invitados/{id}/bitacora`, `GET /invitados/{id}/duplicados` (otros invitados activos con el mismo teléfono) | Clientes (CRM): View |
+| Clientes (CRM) | `POST /invitados/{id}/contactos`, `PUT /invitados/{id}/seguimiento`, `POST /invitados/{id}/invitar-app` (invitación por WhatsApp), `POST /invitados/{id}/bloquear-app` (bloquear o devolver el acceso a la app; bloquear cierra sus sesiones) | Clientes (CRM): Edit |
+| Clientes (CRM) | `POST /invitados/{id}/fusionar` (pasa un duplicado a este invitado: pedidos, direcciones, contactos, beneficios, avisos y cuenta de la app) | Solo SuperUser y Administración (política `Administrators`) |
 | App del chofer | `GET /chofer/ruta?fecha=` | App del chofer: View |
 | Vista del chofer | `GET /chofer/vista?ruta=&fecha=` (lo que ve el chofer de esa ruta, más su última ubicación) | Vista del chofer: View |
 | App del chofer | `POST /chofer/ubicacion` (lecturas de GPS; varias juntas si no hubo señal) | App del chofer: Edit |
@@ -308,7 +315,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Unidades | `GET /unidades/{id}/checklists?dias=` (checklists de los turnos de la unidad) | Unidades: View |
 | Evidencias y caja, Unidades | `GET /checklist/fotos/{id}` (foto de un punto del checklist) | Evidencias y caja o Unidades: View |
 | Operación | `GET /checklist-chofer` (View), `POST /checklist-chofer`, `PUT /checklist-chofer/{id}` (Edit): puntos del checklist del turno | Operación |
-| App del chofer | `POST /chofer/turno/iniciar` (checklist de inicio obligatorio y kilometraje), `POST /chofer/turno/cerrar` (checklist de cierre, kilometraje y declaración del corte de caja; 409 pide confirmar), `POST /chofer/turno/checklist/foto` (multipart: foto de un punto del checklist), `POST /chofer/fallas` (multipart: falla de la unidad con foto opcional), `POST /chofer/sucursal/fotos` (multipart: foto de un pedido que entrega en sucursal o recibe de una), `POST /chofer/sucursal` (entrega en sucursal o recibe de sucursal). Llevan `localId` y `at`; un reenvío no duplica | App del chofer: Edit |
+| App del chofer | `POST /chofer/turno/iniciar` (checklist de inicio obligatorio y kilometraje), `POST /chofer/turno/cerrar` (checklist de cierre, kilometraje y declaración del corte de caja; 409 pide confirmar), `POST /chofer/turno/checklist/foto` (multipart: foto de un punto del checklist), `POST /chofer/turno/foto` (multipart: foto opcional del tablero al iniciar o cerrar; se guarda en Unidades), `POST /chofer/comida/iniciar` y `/terminar` ("Salir a comer" una vez al día y "Regresé de comer"), `POST /chofer/fallas` (multipart: falla de la unidad con foto opcional), `POST /chofer/sucursal/fotos` (multipart: foto de un pedido que entrega en sucursal o recibe de una), `POST /chofer/sucursal` (entrega en sucursal o recibe de sucursal). Llevan `localId` y `at`; un reenvío no duplica | App del chofer: Edit |
 | App del chofer | `POST /chofer/evidencias` (multipart: foto JPG, PNG o WebP hasta 8 MB), `POST /chofer/evidencias/firma`, `POST /chofer/paradas/{id}/cerrar`, `POST /chofer/paradas/{id}/no-realizada`. Cada acción lleva `localId` y la hora del teléfono (`at`); un reenvío no duplica. `en-camino` y `llegue` también aceptan `localId` y `at` | App del chofer: Edit |
 | Rutas | `GET /rutas/dia?fecha=` | Panel del día o Rutas: View (política `SeesOperacion`; el Panel lo usa para su mapa) |
 | Rutas | `PUT /rutas/{rutaId}/dias/{fecha}/chofer`, `POST /rutas/dia/{id}/optimizar`, `POST` y `DELETE /rutas/dia/{id}/orden-sugerido` (aplicar o descartar el orden sugerido), `PATCH /paradas/{id}`, `POST /paradas` (parada de un día), `POST /viajes` (viaje de un día), `DELETE /paradas/{id}` (baja lógica) | Rutas: Edit |
