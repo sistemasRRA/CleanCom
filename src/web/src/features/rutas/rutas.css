@@ -7,6 +7,10 @@
 .inline-field { display: inline-flex; gap: 6px; align-items: center; }
 .ruta-alerts { margin: 0 16px 12px; }
 .ruta-alerts ul { margin: 0; padding-left: 18px; }
+.ruta-suggestion { margin: 0 16px 12px; display: grid; gap: 6px; }
+.ruta-suggestion p { margin: 0; }
+.ruta-suggestion ol { margin: 0; padding-left: 22px; }
+.ruta-suggestion .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .ruta-table td { vertical-align: top; }
 .ruta-base td, .ruta-lunch td { background: var(--surface-2); color: var(--text-muted); font-size: 12.5px; }
 .ruta-order { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 650; font-size: 12px; }

@@ -82,6 +82,11 @@ public static class SettingCatalog
         new(FleetSummaryWeekday, T.Integer, "1", "Día de la semana del resumen semanal de flota por correo: 1 lunes, 2 martes, 3 miércoles, 4 jueves, 5 viernes, 6 sábado, 7 domingo; 0 lo apaga"),
         new(FleetSummaryTime, T.Time, "07:00", "Hora a partir de la cual sale el resumen semanal de flota ese día"),
         new(FleetSummaryDays, T.Integer, "30", "Días hacia adelante que cubre el resumen semanal de flota (además de lo ya vencido)"),
+        new(RutaAutoOptimize, T.Boolean, "true", "Reacomodo automático cuando cambian las paradas: antes de que el chofer inicie el turno, cada parada nueva, cancelada o movida a mano reacomoda sola la ruta; con el turno iniciado solo se sugiere un nuevo orden que Logística aplica"),
+        new(RutaDailyOptimize, T.Boolean, "true", "Optimización diaria: a la hora de Ruta.OptimizacionHora se optimizan solas las rutas del día que el chofer aún no inicia, con aviso en la campana"),
+        new(RutaAutoOptimizeTime, T.Time, "07:00", "Hora de la optimización diaria de las rutas del día. El resultado llega a la campana"),
+        new(RutaLateSuggestion, T.Boolean, "true", "Con el turno iniciado, si el chofer va tarde más de Ruta.RetrasoSugerenciaMinutos, se sugiere a Logística un nuevo orden de lo que falta. La ruta no cambia hasta que Logística lo aplica"),
+        new(RutaSuggestionDelayMinutes, T.Integer, "15", "Minutos de retraso del chofer contra su hora estimada a partir de los cuales se sugiere a Logística un nuevo orden de la ruta"),
     ];
 
     /// <summary>

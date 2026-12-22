@@ -7544,6 +7544,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rutas/dia/{id}/orden-sugerido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RutaPlanDto"];
+                        "application/json": components["schemas"]["RutaPlanDto"];
+                        "text/json": components["schemas"]["RutaPlanDto"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RutaPlanDto"];
+                        "application/json": components["schemas"]["RutaPlanDto"];
+                        "text/json": components["schemas"]["RutaPlanDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/paradas": {
         parameters: {
             query?: never;
@@ -9079,9 +9141,13 @@ export interface components {
             /** Format: date-time */
             attendedAt: null | string;
             attendedByName: null | string;
+            /** Format: int32 */
+            rutaDiaId?: null | number;
+            /** Format: date */
+            rutaDate?: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno" | "RutaOptimizada" | "RutaPorRevisar" | "OrdenSugerido";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */
@@ -11352,6 +11418,7 @@ export interface components {
             unidadPlate?: null | string;
             /** @default false */
             unidadIsUsual: boolean;
+            suggestion?: null | components["schemas"]["RutaSuggestionDto"];
         };
         RutaPlanParadaDto: {
             /** Format: int32 */
@@ -11421,6 +11488,21 @@ export interface components {
             baseLat: number;
             /** Format: double */
             baseLng: number;
+        };
+        RutaSuggestionDto: {
+            text: string;
+            /** Format: date-time */
+            at: string;
+            paradas: components["schemas"]["RutaSuggestionParadaDto"][];
+        };
+        RutaSuggestionParadaDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            order: number;
+            /** Format: int32 */
+            currentOrder: number;
+            name: null | string;
         };
         SaveAddressRequest: {
             label: null | string;

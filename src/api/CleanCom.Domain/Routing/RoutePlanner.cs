@@ -28,6 +28,10 @@ public record PlanStop(
 /// <param name="DistanceFactor">Street distance over straight-line distance.</param>
 /// <param name="LateWeight">Ruta.PesoRetraso: minutes of driving that each minute late at a parada is worth when optimizing.</param>
 /// <param name="SlackWeight">Ruta.PesoHolgura: weight of each minute left before a parada's window closes when optimizing.</param>
+/// <param name="Start">
+/// Where the day starts when it is not the base: the chofer's place mid-shift, with <see cref="Departure"/> as the time
+/// from then on. The ruta still returns to <see cref="Base"/>.
+/// </param>
 public record PlanSettings(
     GeoPoint Base,
     int Departure,
@@ -38,7 +42,12 @@ public record PlanSettings(
     double DistanceFactor,
     int Capacity,
     double LateWeight,
-    double SlackWeight);
+    double SlackWeight,
+    GeoPoint? Start = null)
+{
+    /// <summary>Where the first trip leaves from: <see cref="Start"/>, or the base.</summary>
+    public GeoPoint From => Start ?? Base;
+}
 
 /// <param name="Arrival">When the chofer starts the visit, after waiting for its window to open.</param>
 /// <param name="LunchAfter">The lunch break goes right after this parada.</param>
@@ -91,7 +100,7 @@ public static class RoutePlanner
     public static IReadOnlyList<(GeoPoint From, GeoPoint To)> Trips(IReadOnlyList<PlanStop> ordered, PlanSettings s)
     {
         var trips = new List<(GeoPoint, GeoPoint)>();
-        var here = s.Base;
+        var here = s.From;
         foreach (var stop in ordered)
         {
             if (stop.Location is { } next)
@@ -104,10 +113,10 @@ public static class RoutePlanner
         return trips;
     }
 
-    /// <summary>Every trip between the base and the paradas, both ways: what <see cref="Optimize"/> may compare.</summary>
+    /// <summary>Every trip between the start, the base and the paradas, both ways: what <see cref="Optimize"/> may compare.</summary>
     public static IReadOnlyList<(GeoPoint From, GeoPoint To)> AllTrips(IReadOnlyList<PlanStop> stops, PlanSettings s)
     {
-        var points = stops.Where(x => x.Location is not null).Select(x => x.Location!.Value).Prepend(s.Base).Distinct().ToList();
+        var points = stops.Where(x => x.Location is not null).Select(x => x.Location!.Value).Prepend(s.Base).Prepend(s.From).Distinct().ToList();
         return points.SelectMany(a => points.Where(b => b != a).Select(b => (a, b))).ToList();
     }
 
@@ -121,7 +130,7 @@ public static class RoutePlanner
     {
         travel ??= TravelMatrix.StraightLine;
         var stops = new List<PlannedStop>(ordered.Count);
-        GeoPoint? here = s.Base;
+        GeoPoint? here = s.From;
         var now = s.Departure;
         double km = 0;
         int? lunch = null;
@@ -188,7 +197,7 @@ public static class RoutePlanner
         var rest = stops.Except(started).Except(pinned).ToList();
 
         var order = new List<PlanStop>(started);
-        GeoPoint? here = s.Base;
+        GeoPoint? here = s.From;
         var now = s.Departure;
         foreach (var placement in new[] { ParadaPlacement.Primera, ParadaPlacement.Automatica, ParadaPlacement.Ultima })
         {
@@ -238,4 +247,16 @@ public static class RoutePlanner
         now = Math.Max(now + minutes, stop.WindowStart) + stop.ServiceMinutes;
         return (stop.Location ?? here, now);
     }
+
+    /// <summary>
+    /// What an order costs, to compare two orders of the same paradas (the lower is better): the return to the base plus
+    /// each minute late at a parada times <see cref="PlanSettings.LateWeight"/>, the weight the optimizer uses.
+    /// </summary>
+    /// <param name="plan">The <see cref="Schedule"/> of <paramref name="ordered"/>.</param>
+    public static double Cost(IReadOnlyList<PlanStop> ordered, RoutePlan plan, PlanSettings s) =>
+        plan.ReturnAt + LateMinutes(ordered, plan) * s.LateWeight;
+
+    /// <summary>Minutes past the end of their window, added over the paradas.</summary>
+    public static int LateMinutes(IReadOnlyList<PlanStop> ordered, RoutePlan plan) =>
+        ordered.Zip(plan.Stops, (stop, planned) => Math.Max(0, planned.Arrival - stop.WindowEnd)).Sum();
 }

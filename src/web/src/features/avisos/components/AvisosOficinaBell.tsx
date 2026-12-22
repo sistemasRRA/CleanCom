@@ -21,7 +21,7 @@ export function openAvisosOficina() {
 }
 
 type Kind = Schemas['AvisoOficinaKind'];
-type Group = 'invitados' | 'flota' | 'turnos';
+type Group = 'invitados' | 'flota' | 'turnos' | 'rutas';
 
 /** Name, group of the filter and color of each kind. */
 const KIND: Record<Kind, { name: string; group: Group; tone: 'success' | 'brand' | 'warning' | 'danger' }> = {
@@ -31,12 +31,16 @@ const KIND: Record<Kind, { name: string; group: Group; tone: 'success' | 'brand'
   FallaUnidad: { name: 'Falla de unidad', group: 'flota', tone: 'danger' },
   VencimientoUnidad: { name: 'Vencimiento de unidad', group: 'flota', tone: 'warning' },
   ChecklistTurno: { name: 'Checklist de turno', group: 'turnos', tone: 'warning' },
+  RutaOptimizada: { name: 'Ruta optimizada', group: 'rutas', tone: 'success' },
+  RutaPorRevisar: { name: 'Ruta por revisar', group: 'rutas', tone: 'warning' },
+  OrdenSugerido: { name: 'Orden sugerido', group: 'rutas', tone: 'brand' },
 };
 
 const GROUPS: { key: Group; name: string }[] = [
   { key: 'invitados', name: 'Invitados' },
   { key: 'flota', name: 'Flota' },
   { key: 'turnos', name: 'Turnos' },
+  { key: 'rutas', name: 'Rutas' },
 ];
 
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' });
@@ -132,13 +136,23 @@ function KindIcon({ kind }: { kind: Kind }) {
           <path d="m9 12 2 2 4-4M9 17h6" />
         </Svg>
       );
+    case 'RutaOptimizada':
+    case 'RutaPorRevisar':
+    case 'OrdenSugerido':
+      return (
+        <Svg>
+          <circle cx="6" cy="19" r="2" />
+          <circle cx="18" cy="5" r="2" />
+          <path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16" />
+        </Svg>
+      );
   }
 }
 
 /**
  * The office bell (menu): what the invitado did in the app (new pedido, day change, cancellation), the fallas the
  * chofer reported from the app, the unidades' dates that notify today (seguro, verificación, payments, service) and
- * the shift checklists that are missing, so the office sees it without opening each pedido or unidad. Anyone marks
+ * the shift checklists that are missing and the automatic optimization of the rutas, so the office sees it without opening each pedido or unidad. Anyone marks
  * one, or all, as attended for everyone. Reloads every minute.
  */
 export function AvisosOficinaBell() {
@@ -185,7 +199,7 @@ function AvisosOficinaDialog({ data, onClose }: { data?: Schemas['AvisosOficinaD
   const all = data?.avisos ?? [];
   const inView = all.filter((a) => (view === 'pending') === !a.attendedAt);
   const counts = useMemo(() => {
-    const c: Record<Group, number> = { invitados: 0, flota: 0, turnos: 0 };
+    const c: Record<Group, number> = { invitados: 0, flota: 0, turnos: 0, rutas: 0 };
     for (const a of inView) c[KIND[a.kind].group]++;
     return c;
   }, [inView]);
@@ -264,8 +278,8 @@ function AvisosOficinaDialog({ data, onClose }: { data?: Schemas['AvisosOficinaD
               <strong>Todo al día</strong>
               <span className="muted">
                 No hay avisos sin atender. Aquí llega lo que los invitados hacen en la app (pedidos nuevos, cambios de día y cancelaciones),
-                las fallas que reportan los choferes, los vencimientos, pagos y servicios de las unidades y los checklists de turno que
-                faltan.
+                las fallas que reportan los choferes, los vencimientos, pagos y servicios de las unidades, los checklists de turno que
+                faltan y la optimización automática de las rutas.
               </span>
             </>
           ) : (
@@ -312,10 +326,16 @@ function AvisoItem({ aviso: a, busy, onAttend, onClose }: { aviso: AvisoOficina;
               Ver pedido {a.pedidoId}
             </Link>
           )}
-          {a.unidadId && (
-            <Link to={`/unidades?unidad=${a.unidadId}`} onClick={onClose}>
-              Ver unidad {a.unidadPlate}
+          {a.rutaDate ? (
+            <Link to={`/rutas?fecha=${a.rutaDate}`} onClick={onClose}>
+              Ver en Rutas
             </Link>
+          ) : (
+            a.unidadId && (
+              <Link to={`/unidades?unidad=${a.unidadId}`} onClick={onClose}>
+                Ver unidad {a.unidadPlate}
+              </Link>
+            )
           )}
           {a.attendedAt ? (
             <span className="aviso__done">

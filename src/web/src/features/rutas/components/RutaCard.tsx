@@ -23,8 +23,12 @@ export function RutaCard({ plan: r, date }: { plan: Plan; date: string }) {
     'Orden actualizado.',
   );
   const remove = useAction((id: number) => rutasApi.removeParada(id), refetch, 'Quitada de la ruta.');
+  const apply = useAction(() => rutasApi.applySuggestion(r.rutaDiaId!), refetch, `Orden sugerido aplicado a la ruta ${r.code}.`);
+  const discard = useAction(() => rutasApi.discardSuggestion(r.rutaDiaId!), refetch, 'Se conserva el orden actual.');
   const [adding, setAdding] = useState(false);
-  const busy = assign.isPending || optimize.isPending || patch.isPending || remove.isPending;
+  const busy =
+    assign.isPending || optimize.isPending || patch.isPending || remove.isPending || apply.isPending || discard.isPending;
+  const suggestion = r.suggestion;
   const late = r.returnAt > r.maxReturn;
 
   return (
@@ -81,6 +85,33 @@ export function RutaCard({ plan: r, date }: { plan: Plan; date: string }) {
           )}
         </div>
       </div>
+
+      {suggestion && (
+        <div className="alert info ruta-suggestion">
+          <strong>Orden sugerido para lo que falta</strong>
+          <p>{suggestion.text}</p>
+          <ol>
+            {suggestion.paradas.map((p) => (
+              <li key={p.id} value={p.order}>
+                {p.name ?? 'Sin nombre'}
+                {p.currentOrder !== p.order && <span className="muted"> (hoy va en el lugar {p.currentOrder})</span>}
+              </li>
+            ))}
+          </ol>
+          {canEdit ? (
+            <div className="actions">
+              <button type="button" className="primary" disabled={busy} onClick={() => apply.mutate(undefined)}>
+                {apply.isPending ? 'Aplicando…' : 'Aplicar orden sugerido'}
+              </button>
+              <button type="button" disabled={busy} onClick={() => discard.mutate(undefined)}>
+                Conservar el orden actual
+              </button>
+            </div>
+          ) : (
+            <p className="muted">Logística decide si lo aplica.</p>
+          )}
+        </div>
+      )}
 
       {r.alerts.length > 0 && (
         <div className="alert warning ruta-alerts">

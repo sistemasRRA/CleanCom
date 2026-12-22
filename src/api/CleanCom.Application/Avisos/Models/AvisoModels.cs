@@ -45,7 +45,8 @@ public record SavePlantillaRequest(string MetaName, string WhatsAppText, string 
 /// <summary>The texts filled in with sample data.</summary>
 public record PlantillaPreviewDto(string WhatsApp, string PushTitle, string PushText);
 
-/// <summary>A notice of the bell: of the invitado app (invitado and pedido) or of flota (unidad).</summary>
+/// <summary>A notice of the bell: of the invitado app (invitado and pedido) or of the operation (unidad, ruta day).</summary>
+/// <param name="RutaDate">The day of <paramref name="RutaDiaId"/>, to open it in Rutas.</param>
 public record AvisoOficinaDto(
     int Id,
     AvisoOficinaKind Kind,
@@ -57,7 +58,9 @@ public record AvisoOficinaDto(
     string Text,
     DateTimeOffset CreatedAt,
     DateTimeOffset? AttendedAt,
-    string? AttendedByName);
+    string? AttendedByName,
+    int? RutaDiaId = null,
+    DateOnly? RutaDate = null);
 
 /// <summary>Which notices of the bell a user sees, by the screens they can open.</summary>
 /// <param name="Invitados">Agendar, Pedidos or Clientes (CRM): what the invitados do in the app.</param>

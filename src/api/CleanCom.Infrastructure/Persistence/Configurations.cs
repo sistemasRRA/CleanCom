@@ -402,6 +402,9 @@ internal class RutaDiaConfig : IEntityTypeConfiguration<RutaDia>
         e.Property(x => x.ShiftEndLocalId).HasMaxLength(64);
         e.Property(x => x.LunchStartLocalId).HasMaxLength(64);
         e.Property(x => x.LunchEndLocalId).HasMaxLength(64);
+        e.Property(x => x.OrderStamp).HasMaxLength(32);
+        e.Property(x => x.SuggestedOrder).HasMaxLength(1000);
+        e.Property(x => x.SuggestionText).HasMaxLength(500);
     }
 }
 
@@ -797,6 +800,7 @@ internal class AvisoOficinaConfig : IEntityTypeConfiguration<AvisoOficina>
         e.HasOne<Invitado>().WithMany().HasForeignKey(x => x.InvitadoId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<Pedido>().WithMany().HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<CleanCom.Domain.Fleet.Unidad>().WithMany().HasForeignKey(x => x.UnidadId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<RutaDia>().WithMany().HasForeignKey(x => x.RutaDiaId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

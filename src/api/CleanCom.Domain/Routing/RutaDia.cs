@@ -42,6 +42,26 @@ public class RutaDia : Entity
     public int? StartPhotoId { get; set; }
     public int? EndPhotoId { get; set; }
 
+    /// <summary>
+    /// The paradas the order was last calculated with (<see cref="AutoOptimizeRules.Stamp"/>): by Optimizar, by itself or
+    /// in a suggestion. When the active paradas no longer match, some were added or removed since, and the job
+    /// "optimizar-rutas" orders the ruta again (before the shift) or suggests an order (during it).
+    /// </summary>
+    public string? OrderStamp { get; set; }
+    /// <summary>When the daily automatic optimization (Ruta.OptimizacionHora) handled this ruta day, done or not.</summary>
+    public DateTimeOffset? AutoOptimizedAt { get; set; }
+
+    /// <summary>
+    /// Order suggested during the shift (ids of the pending paradas, comma separated); only Logística applies it
+    /// (docs/03-reglas-de-negocio.md, Rutas, rule 5). Null when there is none.
+    /// </summary>
+    public string? SuggestedOrder { get; set; }
+    public DateTimeOffset? SuggestedAt { get; set; }
+    /// <summary>Why it was suggested and what it improves, in Spanish ("Parada nueva: … Regreso 17:40 en lugar de 18:05.").</summary>
+    public string? SuggestionText { get; set; }
+    /// <summary>The parada whose delay already led to a suggestion check, so each delay is checked once.</summary>
+    public int? LateCheckedParadaId { get; set; }
+
     public List<Parada> Paradas { get; set; } = [];
     public List<Viaje> Viajes { get; set; } = [];
 }
