@@ -8744,12 +8744,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description No Content */
-                204: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["CredentialsEmailDto"];
+                        "application/json": components["schemas"]["CredentialsEmailDto"];
+                        "text/json": components["schemas"]["CredentialsEmailDto"];
+                    };
                 };
             };
         };
@@ -9760,6 +9764,10 @@ export interface components {
             usualRutaId: null | number;
             /** Format: int32 */
             usualUnidadId?: null | number;
+        };
+        CredentialsEmailDto: {
+            sent: boolean;
+            message: string;
         };
         CrmFichaDto: {
             invitado: components["schemas"]["InvitadoDto"];
@@ -12191,6 +12199,7 @@ export interface components {
             operadorId: null | number;
             operadorName: null | string;
             photoVersion?: null | string;
+            credentialsEmail?: null | components["schemas"]["CredentialsEmailDto"];
         };
         VerifyCodeRequest: {
             phone: string;

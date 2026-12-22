@@ -30,7 +30,7 @@ public partial class PasswordResetTests(ApiFactory api)
     public async Task The_email_link_sets_a_new_password_once_and_closes_the_sessions()
     {
         var admin = await api.AdminAsync();
-        await admin.PostOkAsync("/usuarios", new
+        var created = await admin.PostOkAsync("/usuarios", new
         {
             fullName = "Olga Olvido",
             userName = "olvido.pruebas",
@@ -42,13 +42,20 @@ public partial class PasswordResetTests(ApiFactory api)
             createOperador = false,
             usualRutaId = (int?)null,
         });
+        // The new user gets the user name and the temporary password by email (the test sender does not deliver it).
+        var answer = created.GetProperty("credentialsEmail");
+        Assert.False(answer.GetProperty("sent").GetBoolean());
+        Assert.StartsWith($"No se pudo enviar el correo a {Email} (Modo de prueba", answer.GetProperty("message").GetString());
+        var welcome = Assert.Single(api.Emails.To(Email));
+        Assert.Equal("Tu usuario de CleanCom", welcome.Subject);
+        Assert.Contains("Olvido.Inicial2026", welcome.Body);
         var session = await api.Anonymous().PostOkAsync("/auth/login", new { userName = "olvido.pruebas", password = "Olvido.Inicial2026" });
         var refreshToken = session.GetProperty("refreshToken").GetString();
 
         var client = From("10.50.1.1");
         // An unknown user gets the same answer, and no email goes out.
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostJsonAsync("/auth/olvide-contrasena", new { userName = "nadie.existe" })).StatusCode);
-        Assert.Empty(api.Emails.To(Email));
+        Assert.Single(api.Emails.To(Email));
 
         // By email or by user name; only the newest link works.
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostJsonAsync("/auth/olvide-contrasena", new { userName = "OLVIDO.pruebas@example.com" })).StatusCode);
@@ -112,5 +119,56 @@ public partial class PasswordResetTests(ApiFactory api)
 
         var invalid = await client.PostJsonAsync("/auth/restablecer-contrasena", new { token = "no-existe", newPassword = "Cualquiera.2026" });
         Assert.Contains("ya no sirve", (await invalid.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task The_temporary_password_from_the_office_goes_by_email_and_without_email_the_office_is_told()
+    {
+        const string address = "temporal.pruebas@example.com";
+        var admin = await api.AdminAsync();
+        var created = await admin.PostOkAsync("/usuarios", new
+        {
+            fullName = "Tere Temporal",
+            userName = "temporal.pruebas",
+            email = address,
+            phone = (string?)null,
+            role = "Chofer",
+            initialPassword = "Temporal.Inicial2026",
+            operadorId = (int?)null,
+            createOperador = false,
+            usualRutaId = (int?)null,
+        });
+        var id = created.GetProperty("id").GetInt32();
+        var welcome = Assert.Single(api.Emails.To(address));
+        Assert.Contains("la app CleanCom Chofer", welcome.Body);
+        Assert.Null(welcome.Action);
+
+        var reset = await admin.PostOkAsync($"/usuarios/{id}/restablecer", new { temporaryPassword = "Temporal.Nueva2026" });
+        Assert.False(reset.GetProperty("sent").GetBoolean());
+        Assert.Contains(address, reset.GetProperty("message").GetString());
+        var email = api.Emails.To(address)[^1];
+        Assert.Equal("Tu contraseña temporal de CleanCom", email.Subject);
+        Assert.Contains("Usuario: temporal.pruebas", email.Body);
+        Assert.Contains("Contraseña temporal: Temporal.Nueva2026", email.Body);
+        Assert.Equal(2, api.Emails.To(address).Count);
+
+        // Without email nothing goes out, and the office is told to share it.
+        var noEmail = await admin.PostOkAsync("/usuarios", new
+        {
+            fullName = "Toño Sin Correo",
+            userName = "temporal.sincorreo",
+            email = (string?)null,
+            phone = (string?)null,
+            role = "Planta",
+            initialPassword = "SinCorreo.Inicial2026",
+            operadorId = (int?)null,
+            createOperador = false,
+            usualRutaId = (int?)null,
+        });
+        Assert.Equal("No tiene correo: compártele su usuario y contraseña.",
+            noEmail.GetProperty("credentialsEmail").GetProperty("message").GetString());
+        var resetNoEmail = await admin.PostOkAsync($"/usuarios/{noEmail.GetProperty("id").GetInt32()}/restablecer", new { temporaryPassword = "SinCorreo.Nueva2026" });
+        Assert.False(resetNoEmail.GetProperty("sent").GetBoolean());
+        Assert.StartsWith("No tiene correo", resetNoEmail.GetProperty("message").GetString());
     }
 }

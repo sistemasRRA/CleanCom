@@ -63,13 +63,12 @@ public class UsersController(IUserService service) : ControllerBase
     public async Task<IActionResult> Photo(int id, CancellationToken ct) =>
         await service.OpenPhotoAsync(id, ct) is { } photo ? File(photo.Content, photo.ContentType) : NotFound();
 
-    /// <summary>Assigns a temporary password; the user must change it on the next sign-in.</summary>
+    /// <summary>
+    /// Assigns a temporary password; the user must change it on the next sign-in. It is emailed to the user when they
+    /// have an email; the answer says whether it went out.
+    /// </summary>
     [HttpPost("{id:int}/restablecer")]
     [RequireScreen(Screens.Usuarios, AccessLevel.Edit)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, CancellationToken ct)
-    {
+    public async Task<ActionResult<CredentialsEmailDto>> ResetPassword(int id, ResetPasswordRequest request, CancellationToken ct) =>
         await service.ResetPasswordAsync(id, request, ct);
-        return NoContent();
-    }
 }
