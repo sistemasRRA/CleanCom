@@ -13,6 +13,10 @@ namespace CleanCom.IntegrationTests;
 [Collection("api")]
 public class AvisosFlotaTests(ApiFactory api)
 {
+    /// <summary>The fleet notices sent to that address (the new user also gets their credentials).</summary>
+    private IReadOnlyList<CleanCom.Application.Common.EmailMessage> FleetEmails(string address) =>
+        api.Emails.To(address).Where(e => e.Subject.StartsWith("Avisos de flota")).ToList();
+
     [Fact]
     public async Task The_dates_that_notify_today_go_to_the_bell_once()
     {
@@ -106,7 +110,7 @@ public class AvisosFlotaTests(ApiFactory api)
             await RunJobAsync();
             foreach (var address in new[] { "flota.pruebas@example.com", "logistica.flota@example.com" })
             {
-                var email = Assert.Single(api.Emails.To(address));
+                var email = Assert.Single(FleetEmails(address));
                 Assert.StartsWith("Avisos de flota:", email.Subject);
                 Assert.Contains("NY9FLT2 · Nissan NV200\n- Seguro vence el", email.Body);
                 Assert.Contains("(en 7 días).", email.Body);
@@ -115,8 +119,8 @@ public class AvisosFlotaTests(ApiFactory api)
 
             // Again the same day: no second email.
             await RunJobAsync();
-            Assert.Single(api.Emails.To("flota.pruebas@example.com"));
-            Assert.Single(api.Emails.To("logistica.flota@example.com"));
+            Assert.Single(FleetEmails("flota.pruebas@example.com"));
+            Assert.Single(FleetEmails("logistica.flota@example.com"));
         }
         finally
         {

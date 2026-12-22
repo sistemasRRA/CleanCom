@@ -13,6 +13,10 @@ namespace CleanCom.IntegrationTests;
 [Collection("api")]
 public class KpiRedAlertTests(ApiFactory api)
 {
+    /// <summary>The red KPI emails sent to that address (the new user also gets their credentials).</summary>
+    private IReadOnlyList<CleanCom.Application.Common.EmailMessage> KpiEmails(string address) =>
+        api.Emails.To(address).Where(e => e.Subject != "Tu usuario de CleanCom").ToList();
+
     [Fact]
     public async Task A_week_that_closes_in_red_emails_its_responsable_once_with_the_company_and_ruta_goals()
     {
@@ -45,7 +49,7 @@ public class KpiRedAlertTests(ApiFactory api)
 
         // While the week is open nothing goes.
         await RunAsync();
-        Assert.Empty(api.Emails.To(address));
+        Assert.Empty(KpiEmails(address));
 
         // The night after this week closes (next Monday, 1:00).
         var today = BusinessTime.Date(DateTimeOffset.UtcNow);
@@ -54,7 +58,7 @@ public class KpiRedAlertTests(ApiFactory api)
         try
         {
             await RunAsync();
-            var email = Assert.Single(api.Emails.To(address));
+            var email = Assert.Single(KpiEmails(address));
             Assert.Contains("en rojo (Semana del", email.Subject);
             Assert.StartsWith("Hola Gina:", email.Body);
             Assert.Contains("- Clientes atendidos (empresa):", email.Body);
@@ -63,7 +67,7 @@ public class KpiRedAlertTests(ApiFactory api)
 
             // Again (Ejecutar ahora, or the retry): no second email.
             await RunAsync();
-            Assert.Single(api.Emails.To(address));
+            Assert.Single(KpiEmails(address));
         }
         finally
         {

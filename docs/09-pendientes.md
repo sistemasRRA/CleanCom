@@ -42,7 +42,7 @@
 
 - [x] Restablecer contraseña de oficina: liga por correo (`/auth/olvide-contrasena`). Quien no tiene correo (choferes) sigue pidiendo a oficina una contraseña temporal; confirmar si los choferes deben poder restablecerla por SMS o WhatsApp.
 - [ ] Mapa de la dirección con OpenStreetMap (Nominatim y mosaicos públicos) mientras no estén las llaves de Google. Su política de uso es para poco volumen: en producción poner en `Geocoding:UserAgent` un correo de contacto de CleanCom, y pasar a Google Geocoding (o un servidor propio) cuando lleguen las llaves o crezca el uso, por ejemplo con la app del invitado.
-- [ ] Verificación en dos pasos para Administración: no está en la semana 1.
+- [x] ~~Verificación en dos pasos para Administración~~: descartada (21 de diciembre de 2026). En la web basta el correo con usuario y contraseña al dar de alta o restablecer, y "¿Olvidaste tu contraseña?" (ver `03-reglas-de-negocio.md#usuario-y-contraseña-por-correo`).
 - [x] Bitácora de cambios: invitados y direcciones, pedidos, rutas y zonas, metas, usuarios y permisos (ver `03-reglas-de-negocio.md#bitácora-de-cambios`).
 - [ ] Bitácora: el CRM la muestra en la ficha y Administración en Usuarios › Bitácora. Confirmar si Pedidos, Rutas y Usuarios deben mostrar la bitácora de cada registro en su propia pantalla, y cuánto tiempo se guarda (hoy sin límite; cuenta para los 10 GB de SQL Server Express).
 
