@@ -246,7 +246,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Sesión | `POST /auth/cambiar-contrasena`, `GET /auth/yo` | Sesión, aunque falte cambiar la contraseña |
 | Sesión | `POST /auth/olvide-contrasena` (`userName`: usuario o correo; siempre 204), `POST /auth/restablecer-contrasena` (`token` de la liga del correo, `newPassword`; 204) (límite por IP) | Ninguno |
 | Mi perfil | `GET /perfil`, `PUT /perfil` (nombre, correo y teléfono), `POST /perfil/foto`, `GET /perfil/foto`, `DELETE /perfil/foto` (multipart, campo `file`; JPG, PNG o WebP de hasta 5 MB) | Sesión; siempre el usuario de la sesión |
-| Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer`, `POST|GET|DELETE /usuarios/{id}/foto` (multipart, campo `file`) | Usuarios: View para leer, Edit para cambiar |
+| Usuarios | `GET/POST /usuarios` (`?role=`), `PUT /usuarios/{id}`, `POST /usuarios/{id}/restablecer` (manda la contraseña temporal por correo y responde si salió), `POST|GET|DELETE /usuarios/{id}/foto` (multipart, campo `file`) | Usuarios: View para leer, Edit para cambiar |
 | Usuarios | `GET/POST /operadores` (`?includeInactive=`), `PUT /operadores/{id}` (con `usualUnidadId`) | Usuarios |
 | Procesos | `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (liga de un minuto al panel de Hangfire, `/hangfire`) | Solo SuperUser y Administración |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |

@@ -20,7 +20,9 @@ public class UserService(
     IValidator<UpdateUserRequest> updateValidator,
     IValidator<ResetPasswordRequest> resetValidator,
     IValidator<UpdateProfileRequest> profileValidator,
-    IFileStore files) : IUserService
+    IFileStore files,
+    IEmailSender email,
+    IOfficeWeb web) : IUserService
 {
     public async Task<IReadOnlyList<UserDto>> ListAsync(string? role, CancellationToken ct) =>
         (await Query(id: null, role).ToListAsync(ct)).Select(WithVersion).ToList();
@@ -67,7 +69,8 @@ public class UserService(
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return await GetAsync(user.Id, ct);
+        var sent = await SendCredentialsAsync(user, r.Role, r.InitialPassword, created: true, ct);
+        return await GetAsync(user.Id, ct) with { CredentialsEmail = sent };
     }
 
     public async Task<UserDto> UpdateAsync(int id, UpdateUserRequest r, CancellationToken ct)
@@ -125,7 +128,7 @@ public class UserService(
     /// <summary>
     /// The office assigns a temporary password; the user changes it on the next sign-in.
     /// </summary>
-    public async Task ResetPasswordAsync(int id, ResetPasswordRequest r, CancellationToken ct)
+    public async Task<CredentialsEmailDto> ResetPasswordAsync(int id, ResetPasswordRequest r, CancellationToken ct)
     {
         await resetValidator.ValidateAndThrowAsync(r, ct);
         var user = await users.FindByIdAsync(id.ToString()) ?? throw new NotFoundException($"El usuario {id} no existe.");
@@ -140,6 +143,17 @@ public class UserService(
         await users.ResetAccessFailedCountAsync(user);
         await RevokeSessionsAsync(id, ct);
         await transaction.CommitAsync(ct);
+        var role = (await users.GetRolesAsync(user)).FirstOrDefault() ?? "";
+        return await SendCredentialsAsync(user, role, r.TemporaryPassword, created: false, ct);
+    }
+
+    /// <summary>Emails the user name and the temporary password, when the user has an email.</summary>
+    private async Task<CredentialsEmailDto> SendCredentialsAsync(User user, string role, string password, bool created, CancellationToken ct)
+    {
+        var result = string.IsNullOrWhiteSpace(user.Email)
+            ? null
+            : await email.SendAsync(CredentialsEmail.Message(user, role, password, created, web.Link("/")), ct);
+        return CredentialsEmail.Result(user, result);
     }
 
     public async Task<IReadOnlyDictionary<int, string>> NamesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>

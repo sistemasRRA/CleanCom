@@ -600,6 +600,19 @@ Cómo se calcula (semana 5, en el API):
    - Quien no tiene nada pendiente no recibe correo.
    - Ejemplo: lunes 7:00, seguro de A12BCD vencido el 14 de diciembre y servicio el 4 de enero → "Resumen semanal de flota (lun 21 dic): 1 vencido o con falla y 1 por vencer".
 
+## Usuario y contraseña por correo
+
+Cuando oficina da de alta un usuario o le asigna una contraseña temporal, el usuario la recibe por correo. Es la forma de entrar a la web de oficina; no hay verificación en dos pasos.
+
+1. **Alta (hecho):** al crear un usuario con correo, le llega "Tu usuario de CleanCom" con su usuario, la contraseña inicial y el botón "Entrar a CleanCom" (la dirección sale de `Web__Url`). Al entrar se le pide cambiarla y la inicial deja de servir.
+2. **Contraseña temporal (hecho):** Usuarios › Restablecer contraseña le manda "Tu contraseña temporal de CleanCom" con su usuario y la nueva contraseña. Se cierran sus sesiones abiertas y la cambia al entrar.
+3. **Chofer:** el correo le dice que entre en la app CleanCom Chofer, sin botón a la web. Si la olvida, pide a oficina una nueva.
+4. **Aviso a oficina:** después de guardar, la pantalla dice qué pasó. El usuario se crea o la contraseña se cambia aunque el correo falle.
+   - "Le enviamos su usuario y contraseña a ana@cleancom.mx."
+   - "No tiene correo: compártele su usuario y contraseña."
+   - "No se pudo enviar el correo a ana@cleancom.mx (motivo): compártele su usuario y contraseña."
+5. **Olvido:** quien tiene correo usa "¿Olvidaste tu contraseña?" (ver la sección siguiente). La contraseña nunca se vuelve a mostrar en el sistema.
+
 ## Restablecer contraseña de oficina
 
 "¿Olvidaste tu contraseña?" en el inicio de sesión de la web de oficina. El invitado no usa contraseña (entra con código y PIN).

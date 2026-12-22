@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useRutas } from '../../operacion';
 import { useOperadores } from '../services/queries';
 import { useSave } from '../../../shared/hooks/useSave';
+import { useNotify } from '../../../shared/components/Toasts';
 import '../../../shared/api/client';
 import { optional } from '../../../shared/utils/format';
 import { keys } from '../../../shared/api/queryKeys';
@@ -27,6 +28,7 @@ export function NewUser({ onClose }: { onClose: () => void }) {
     usualUnidadId: '',
   });
   const change = (c: Partial<typeof f>) => setF((v) => ({ ...v, ...c }));
+  const notify = useNotify();
   const isChofer = f.role === 'Chofer';
   const unlinked = operadores.data?.filter((o) => o.active && !o.userId) ?? [];
 
@@ -44,7 +46,14 @@ export function NewUser({ onClose }: { onClose: () => void }) {
         usualRutaId: isChofer && f.operador === 'new' && f.usualRutaId ? Number(f.usualRutaId) : null,
         usualUnidadId: isChofer && f.operador === 'new' && f.usualUnidadId ? Number(f.usualUnidadId) : null,
       }),
-    { refetch: [keys.users, keys.operadores], message: 'Usuario creado. Cambiará su contraseña al entrar.', onDone: onClose },
+    {
+      refetch: [keys.users, keys.operadores],
+      // Whether the user name and the password went out by email, or the office has to share them.
+      onDone: (user) => {
+        notify(`Usuario creado. ${user.credentialsEmail?.message ?? ''}`.trim());
+        onClose();
+      },
+    },
   );
 
   return (
@@ -67,7 +76,7 @@ export function NewUser({ onClose }: { onClose: () => void }) {
         <Field label="Correo">
           <input type="email" value={f.email} onChange={(e) => change({ email: e.target.value })} />
         </Field>
-        <Field label="Contraseña inicial" hint="Mínimo 8 caracteres. La cambia en su primer acceso." wide>
+        <Field label="Contraseña inicial" hint="Mínimo 8 caracteres. Si tiene correo, se la enviamos; la cambia en su primer acceso." wide>
           <input
             type="text"
             autoComplete="new-password"

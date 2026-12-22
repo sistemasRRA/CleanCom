@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { User } from '../types/users';
 import { useSave } from '../../../shared/hooks/useSave';
+import { useNotify } from '../../../shared/components/Toasts';
 import '../../../shared/api/client';
 import { keys } from '../../../shared/api/queryKeys';
 import { Dialog } from '../../../shared/components/Dialog';
@@ -9,10 +10,14 @@ import { usuariosApi } from '../services/usuariosApi';
 
 export function ResetPassword({ user, onClose }: { user: User; onClose: () => void }) {
   const [temporary, setTemporary] = useState('');
+  const notify = useNotify();
   const save = useSave(() => usuariosApi.resetPassword(user.id, { temporaryPassword: temporary }), {
     refetch: [keys.users],
-    message: 'Contraseña restablecida. La cambiará al entrar.',
-    onDone: onClose,
+    // Whether it went out by email, or the office has to share it.
+    onDone: (sent) => {
+      notify(`Contraseña restablecida. ${sent.message}`);
+      onClose();
+    },
   });
   return (
     <Dialog
@@ -23,7 +28,7 @@ export function ResetPassword({ user, onClose }: { user: User; onClose: () => vo
       error={save.error}
       submitText="Restablecer"
     >
-      <Field label="Contraseña temporal" hint="Mínimo 8 caracteres. Compártela con la persona; deberá cambiarla al entrar.">
+      <Field label="Contraseña temporal" hint="Mínimo 8 caracteres. Si tiene correo, se la enviamos; si no, compártela. Deberá cambiarla al entrar.">
         <input
           autoFocus
           type="text"
