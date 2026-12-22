@@ -721,6 +721,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("pedido_id");
 
+                    b.Property<int?>("RutaDiaId")
+                        .HasColumnType("int")
+                        .HasColumnName("ruta_dia_id");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -742,6 +746,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasIndex("PedidoId")
                         .HasDatabaseName("ix_avisos_oficina_pedido_id");
+
+                    b.HasIndex("RutaDiaId")
+                        .HasDatabaseName("ix_avisos_oficina_ruta_dia_id");
 
                     b.HasIndex("UnidadId")
                         .HasDatabaseName("ix_avisos_oficina_unidad_id");
@@ -5254,6 +5261,10 @@ namespace CleanCom.Migrations.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("AutoOptimizedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("auto_optimized_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
@@ -5273,6 +5284,10 @@ namespace CleanCom.Migrations.Migrations
                     b.Property<int?>("EndPhotoId")
                         .HasColumnType("int")
                         .HasColumnName("end_photo_id");
+
+                    b.Property<int?>("LateCheckedParadaId")
+                        .HasColumnType("int")
+                        .HasColumnName("late_checked_parada_id");
 
                     b.Property<string>("LunchEndLocalId")
                         .HasMaxLength(64)
@@ -5303,6 +5318,11 @@ namespace CleanCom.Migrations.Migrations
                     b.Property<int?>("OperadorId")
                         .HasColumnType("int")
                         .HasColumnName("operador_id");
+
+                    b.Property<string>("OrderStamp")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("order_stamp");
 
                     b.Property<int>("RutaId")
                         .HasColumnType("int")
@@ -5337,6 +5357,20 @@ namespace CleanCom.Migrations.Migrations
                     b.Property<int?>("StartPhotoId")
                         .HasColumnType("int")
                         .HasColumnName("start_photo_id");
+
+                    b.Property<DateTimeOffset?>("SuggestedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("suggested_at");
+
+                    b.Property<string>("SuggestedOrder")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("suggested_order");
+
+                    b.Property<string>("SuggestionText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("suggestion_text");
 
                     b.Property<int?>("UnidadId")
                         .HasColumnType("int")
@@ -6271,6 +6305,12 @@ namespace CleanCom.Migrations.Migrations
                         .HasForeignKey("PedidoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_avisos_oficina_pedidos_pedido_id");
+
+                    b.HasOne("CleanCom.Domain.Routing.RutaDia", null)
+                        .WithMany()
+                        .HasForeignKey("RutaDiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_avisos_oficina_ruta_dias_ruta_dia_id");
 
                     b.HasOne("CleanCom.Domain.Fleet.Unidad", null)
                         .WithMany()

@@ -4,6 +4,7 @@ using CleanCom.Application.Operations;
 using CleanCom.Application.ParadasFijas;
 using CleanCom.Application.Routing;
 using CleanCom.Domain.Agenda;
+using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Catalogs;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Operations;
@@ -33,10 +34,21 @@ public class RutaDiaService(
     TravelTimeService travel,
     IRouteOptimizer optimizer,
     IOptions<RoutingOptions> routing,
+    ICurrentUser currentUser,
+    CleanCom.Application.Agenda.IAgendaLock agendaLock,
     ILogger<RutaDiaService> logger)
 {
     /// <summary>Alert after Optimizar when the configured optimizer failed and the own one ordered the ruta.</summary>
     public const string OptimizerFallbackAlert = "El motor de rutas no respondió: el orden se calculó con el algoritmo propio.";
+
+    /// <summary>What led to look for a better order during the shift.</summary>
+    public enum SuggestionTrigger
+    {
+        /// <summary>Paradas were added or removed since the order was calculated.</summary>
+        ParadasChanged,
+        /// <summary>The chofer is late (<see cref="AutoOptimizeRules.LateParada"/>).</summary>
+        Late,
+    }
 
     public async Task<RutasDiaDto> DayAsync(DateOnly? date, CancellationToken ct)
     {
@@ -130,28 +142,294 @@ public class RutaDiaService(
 
     /// <summary>
     /// Orders the ruta (POST /rutas/dia/{id}/optimizar): started paradas stay first, pinned ones keep their place,
-    /// viajes stay together and in order.
+    /// viajes stay together and in order. During the shift the pending paradas are ordered from where the chofer is now
+    /// (<see cref="FromNowAsync"/>), and a suggested order waiting for Logística is no longer needed.
     /// </summary>
     public async Task<RutaPlanDto> OptimizeAsync(int rutaDiaId, CancellationToken ct)
     {
         var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstOrDefaultAsync(d => d.Id == rutaDiaId, ct)
             ?? throw new NotFoundException($"La ruta del día {rutaDiaId} no existe.");
         var context = await ContextAsync(rutaDia.Date, ct);
-        var paradas = await db.Paradas.Where(p => p.RutaDiaId == rutaDiaId && p.Active).ToListAsync(ct);
-        var rows = await RowsAsync(rutaDiaId, ct);
-        var planSettings = await PlanSettingsAsync(rutaDia.Ruta!, rutaDia.Date, context, ct);
-        var stops = Sorted(rows, context).Select(x => ToStop(x, planSettings, context)).ToList();
-        var matrix = (await travel.MatrixAsync(RoutePlanner.AllTrips(stops, planSettings), planSettings.Departure, ct)).Matrix;
         var notices = new List<string>();
-        var optimized = await OrderAsync(stops, planSettings, matrix, notices, ct);
-
-        for (var i = 0; i < optimized.Count; i++)
+        if (AutoOptimizeRules.OnShift(rutaDia, clock.Today))
         {
-            paradas.First(p => p.Id == optimized[i]).Position = i + 1;
+            var fromNow = await FromNowAsync(rutaDia, context, notices, ct);
+            await SetOrderAsync(rutaDia, [.. fromNow.Started, .. fromNow.Suggested], ct);
         }
+        else
+        {
+            await ReorderAsync(rutaDia, context, notices, ct);
+        }
+        await ClearSuggestionAsync(rutaDia, ct);
         await db.SaveChangesAsync(ct);
         return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct, notices);
     }
+
+    /// <summary>
+    /// Orders the ruta by itself (job "optimizar-rutas"), only while it may change without Logística
+    /// (<see cref="AutoOptimizeRules.ReordersByItself"/>). Null when it may not: the chofer started the shift.
+    /// </summary>
+    public async Task<RutaPlanDto?> ReorderByItselfAsync(int rutaDiaId, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstAsync(d => d.Id == rutaDiaId, ct);
+        if (!AutoOptimizeRules.ReordersByItself(rutaDia, clock.Today))
+        {
+            return null;
+        }
+        var context = await ContextAsync(rutaDia.Date, ct);
+        var notices = new List<string>();
+        await ReorderAsync(rutaDia, context, notices, ct);
+        await db.SaveChangesAsync(ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct, notices);
+    }
+
+    /// <summary>
+    /// After a change by hand in Rutas (a parada added, removed or moved), the rest is ordered again while the ruta may
+    /// change by itself and Ruta.OptimizacionAutomatica is on. Saves.
+    /// </summary>
+    private async Task ReorderAfterChangeAsync(int rutaDiaId, DayContext context, List<string> notices, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstAsync(d => d.Id == rutaDiaId, ct);
+        if (!AutoOptimizeRules.ReordersByItself(rutaDia, clock.Today) || !await settings.GetBooleanAsync(SettingKeys.RutaAutoOptimize, ct))
+        {
+            return;
+        }
+        await ReorderAsync(rutaDia, context, notices, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Orders every active parada of the day (planned from the base) and keeps <see cref="RutaDia.OrderStamp"/>. The caller saves.</summary>
+    private async Task ReorderAsync(RutaDia rutaDia, DayContext context, List<string> notices, CancellationToken ct)
+    {
+        var rows = await RowsAsync(rutaDia.Id, ct);
+        var planSettings = await PlanSettingsAsync(rutaDia.Ruta!, rutaDia.Date, context, ct);
+        var stops = Sorted(rows, context).Select(x => ToStop(x, planSettings, context)).ToList();
+        if (stops.Count == 0)
+        {
+            rutaDia.OrderStamp = AutoOptimizeRules.Stamp([]);
+            return;
+        }
+        var matrix = (await travel.MatrixAsync(RoutePlanner.AllTrips(stops, planSettings), planSettings.Departure, ct)).Matrix;
+        await SetOrderAsync(rutaDia, await OrderAsync(stops, planSettings, matrix, notices, ct), ct);
+    }
+
+    /// <summary>Saves the order as the paradas' positions and the stamp of the paradas it was calculated with. The caller saves.</summary>
+    private async Task SetOrderAsync(RutaDia rutaDia, IReadOnlyList<int> order, CancellationToken ct)
+    {
+        var paradas = await db.Paradas.Where(p => p.RutaDiaId == rutaDia.Id && p.Active).ToListAsync(ct);
+        var position = 1;
+        foreach (var id in order)
+        {
+            if (paradas.FirstOrDefault(p => p.Id == id) is { } parada)
+            {
+                parada.Position = position++;
+            }
+        }
+        rutaDia.OrderStamp = AutoOptimizeRules.Stamp(paradas.Select(p => p.Id));
+    }
+
+    // ---------------- suggested order (during the shift) ----------------
+
+    /// <summary>
+    /// Looks for a better order of the pending paradas during the shift (job "optimizar-rutas"): after paradas were
+    /// added or removed, or with the chofer late. When it improves the plan it is kept on the ruta day for Logística to
+    /// apply or discard, with a notice in the bell; the order of the ruta does not change. Returns whether it suggested.
+    /// </summary>
+    /// <param name="lateParadaId">With <see cref="SuggestionTrigger.Late"/>: the parada the chofer is late to.</param>
+    public async Task<bool> SuggestAsync(int rutaDiaId, SuggestionTrigger trigger, int? lateParadaId, int minutesLate, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstAsync(d => d.Id == rutaDiaId, ct);
+        if (!AutoOptimizeRules.OnShift(rutaDia, clock.Today))
+        {
+            return false;
+        }
+        var context = await ContextAsync(rutaDia.Date, ct);
+        var rows = await RowsAsync(rutaDia.Id, ct);
+        var reason = trigger switch
+        {
+            SuggestionTrigger.Late when rows.FirstOrDefault(x => x.Id == lateParadaId) is { } late =>
+                $"El chofer va {minutesLate} minutos tarde a {late.Name ?? "la siguiente parada"}.",
+            SuggestionTrigger.Late => $"El chofer va {minutesLate} minutos tarde.",
+            _ when rows.Where(x => x.Position == 0 && x.State == ParadaState.Pendiente).Select(x => x.Name ?? "sin nombre").ToList() is { Count: > 0 } added =>
+                $"Parada{(added.Count > 1 ? "s" : "")} nueva{(added.Count > 1 ? "s" : "")}: {string.Join(", ", added)}.",
+            _ => "Cambiaron las paradas de la ruta (se quitó o canceló alguna).",
+        };
+        if (trigger == SuggestionTrigger.Late)
+        {
+            rutaDia.LateCheckedParadaId = lateParadaId;
+        }
+        else
+        {
+            rutaDia.OrderStamp = AutoOptimizeRules.Stamp(rows.Select(x => x.Id));
+        }
+
+        var fromNow = await FromNowAsync(rutaDia, context, [], ct);
+        if (!fromNow.Improves)
+        {
+            await db.SaveChangesAsync(ct);
+            return false;
+        }
+        await ClearSuggestionAsync(rutaDia, ct);
+        rutaDia.SuggestedOrder = AutoOptimizeRules.Join(fromNow.Suggested);
+        rutaDia.SuggestedAt = clock.UtcNow;
+        rutaDia.SuggestionText = Truncate($"{reason} {fromNow.Summary}", 500);
+        db.AvisosOficina.Add(new AvisoOficina
+        {
+            Kind = AvisoOficinaKind.OrdenSugerido,
+            RutaDiaId = rutaDia.Id,
+            UnidadId = rutaDia.UnidadId,
+            Text = Truncate($"Ruta {rutaDia.Ruta!.Code}: hay un orden sugerido para lo que falta. {reason} {fromNow.Summary} Logística lo revisa y aplica en Rutas.", 500),
+        });
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Checks whether the chofer is late to the next parada by more than <paramref name="minutes"/> and, once per
+    /// parada, looks for a better order (<see cref="SuggestAsync"/>). Returns whether it suggested.
+    /// </summary>
+    public async Task<bool> CheckLateAsync(int rutaDiaId, int minutes, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.AsNoTracking().FirstAsync(d => d.Id == rutaDiaId, ct);
+        var context = await ContextAsync(rutaDia.Date, ct);
+        var ordered = Sorted(await RowsAsync(rutaDiaId, ct), context);
+        var estimates = await db.Paradas.AsNoTracking().Where(p => p.RutaDiaId == rutaDiaId && p.Active)
+            .Select(p => new { p.Id, p.EstimatedArrival }).ToDictionaryAsync(p => p.Id, p => p.EstimatedArrival, ct);
+        var late = AutoOptimizeRules.LateParada(
+            ordered.Select(x => new LateCheck(x.Id, x.State, estimates.GetValueOrDefault(x.Id), x.ArrivedAt)), clock.UtcNow, minutes);
+        if (late is not { } l || l.ParadaId == rutaDia.LateCheckedParadaId)
+        {
+            return false;
+        }
+        return await SuggestAsync(rutaDiaId, SuggestionTrigger.Late, l.ParadaId, l.MinutesLate, ct);
+    }
+
+    /// <summary>
+    /// Logística applies the suggested order (POST /rutas/dia/{id}/orden-sugerido): the started paradas stay first and the
+    /// pending ones take the suggested order. It no longer applies when a pending parada is not in it (one was added).
+    /// </summary>
+    public async Task<RutaPlanDto> ApplySuggestionAsync(int rutaDiaId, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstOrDefaultAsync(d => d.Id == rutaDiaId, ct)
+            ?? throw new NotFoundException($"La ruta del día {rutaDiaId} no existe.");
+        if (rutaDia.SuggestedOrder is null)
+        {
+            throw new DomainException("Esta ruta ya no tiene un orden sugerido.");
+        }
+        var context = await ContextAsync(rutaDia.Date, ct);
+        var ordered = Sorted(await RowsAsync(rutaDiaId, ct), context);
+        var pending = ordered.Where(x => x.State == ParadaState.Pendiente).Select(x => x.Id).ToHashSet();
+        var suggested = AutoOptimizeRules.Split(rutaDia.SuggestedOrder);
+        if (!pending.All(suggested.Contains))
+        {
+            await ClearSuggestionAsync(rutaDia, ct);
+            await db.SaveChangesAsync(ct);
+            throw new DomainException("El orden sugerido ya no aplica: cambiaron las paradas de la ruta. Presiona Optimizar para calcular otro.");
+        }
+        var started = ordered.Where(x => x.State != ParadaState.Pendiente).Select(x => x.Id);
+        await SetOrderAsync(rutaDia, [.. started, .. suggested.Where(pending.Contains)], ct);
+        await ClearSuggestionAsync(rutaDia, ct);
+        await db.SaveChangesAsync(ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct);
+    }
+
+    /// <summary>Logística keeps the order the ruta has (DELETE /rutas/dia/{id}/orden-sugerido).</summary>
+    public async Task<RutaPlanDto> DiscardSuggestionAsync(int rutaDiaId, CancellationToken ct)
+    {
+        var rutaDia = await db.RutaDias.Include(d => d.Ruta).FirstOrDefaultAsync(d => d.Id == rutaDiaId, ct)
+            ?? throw new NotFoundException($"La ruta del día {rutaDiaId} no existe.");
+        await ClearSuggestionAsync(rutaDia, ct);
+        await db.SaveChangesAsync(ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, await ContextAsync(rutaDia.Date, ct), ct);
+    }
+
+    /// <summary>Removes the suggested order and marks its notices as attended. The caller saves.</summary>
+    private async Task ClearSuggestionAsync(RutaDia rutaDia, CancellationToken ct)
+    {
+        rutaDia.SuggestedOrder = null;
+        rutaDia.SuggestedAt = null;
+        rutaDia.SuggestionText = null;
+        var notices = await db.AvisosOficina
+            .Where(a => a.RutaDiaId == rutaDia.Id && a.Kind == AvisoOficinaKind.OrdenSugerido && a.AttendedAt == null)
+            .ToListAsync(ct);
+        foreach (var notice in notices)
+        {
+            notice.AttendedAt = clock.UtcNow;
+            notice.AttendedBy = currentUser.Id;
+        }
+    }
+
+    /// <param name="Started">The paradas the chofer already started or closed, in their order.</param>
+    /// <param name="Current">The pending ones in the order the ruta has.</param>
+    /// <param name="Suggested">The pending ones in the best order from now.</param>
+    /// <param name="Improves">The suggested order is worth it (<see cref="AutoOptimizeRules.Improves"/>).</param>
+    /// <param name="Summary">What changes, in Spanish ("Regreso estimado a las 17:40 en lugar de las 18:05.").</param>
+    private sealed record FromNowOrder(IReadOnlyList<int> Started, IReadOnlyList<int> Current, IReadOnlyList<int> Suggested, bool Improves, string Summary);
+
+    /// <summary>
+    /// The best order of the pending paradas from where the chofer is now: the last parada started (its visit still
+    /// takes its minutes if not closed) or the base, at the current time or after lunch; a lunch already taken is not
+    /// planned again. Paradas moved by hand keep their place.
+    /// </summary>
+    private async Task<FromNowOrder> FromNowAsync(RutaDia rutaDia, DayContext context, List<string> notices, CancellationToken ct)
+    {
+        var ordered = Sorted(await RowsAsync(rutaDia.Id, ct), context);
+        var started = ordered.Where(x => x.State != ParadaState.Pendiente).ToList();
+        var pending = ordered.Where(x => x.State == ParadaState.Pendiente).ToList();
+        var plan = await PlanSettingsAsync(rutaDia.Ruta!, rutaDia.Date, context, ct);
+
+        var anchor = started.LastOrDefault(x => x.Location is not null);
+        var now = Minutes(BusinessTime.TimeOfDay(clock.UtcNow));
+        if (anchor is { ClosedAt: null })
+        {
+            now += ServiceMinutes(anchor.Kind, context);
+        }
+        var lunchFrom = plan.LunchFrom;
+        if (rutaDia.LunchStartedAt is { } lunchStarted)
+        {
+            lunchFrom = int.MaxValue;
+            if (rutaDia.LunchEndedAt is null)
+            {
+                now = Math.Max(now, Minutes(BusinessTime.TimeOfDay(lunchStarted)) + plan.LunchMinutes);
+            }
+        }
+        var from = plan with { Departure = Math.Max(plan.Departure, now), LunchFrom = lunchFrom, Start = anchor?.Location };
+
+        var startedIds = started.Select(x => x.Id).ToList();
+        var currentIds = pending.Select(x => x.Id).ToList();
+        if (pending.Count == 0)
+        {
+            return new FromNowOrder(startedIds, currentIds, currentIds, false, "");
+        }
+        // Positions count from the first pending one.
+        var stops = pending.Select(x => ToStop(x, from, context) with { Position = Math.Max(0, x.Position - started.Count) }).ToList();
+        var matrix = (await travel.MatrixAsync(RoutePlanner.AllTrips(stops, from), from.Departure, ct)).Matrix;
+        var suggestedIds = await OrderAsync(stops, from, matrix, notices, ct);
+        var byId = stops.ToDictionary(x => x.Id);
+        var suggestedStops = suggestedIds.Select(id => byId[id]).ToList();
+
+        var current = RoutePlanner.Schedule(stops, from, null, matrix);
+        var suggested = RoutePlanner.Schedule(suggestedStops, from, null, matrix);
+        var improves = AutoOptimizeRules.Improves(currentIds, RoutePlanner.Cost(stops, current, from), suggestedIds, RoutePlanner.Cost(suggestedStops, suggested, from));
+
+        var summary = new List<string>();
+        if (suggested.ReturnAt != current.ReturnAt)
+        {
+            summary.Add($"Regreso estimado a las {Time(suggested.ReturnAt):HH\\:mm} en lugar de las {Time(current.ReturnAt):HH\\:mm}.");
+        }
+        var (lateNow, lateSuggested) = (current.Stops.Count(s => s.OutOfWindow), suggested.Stops.Count(s => s.OutOfWindow));
+        if (lateNow != lateSuggested)
+        {
+            summary.Add($"{lateSuggested} parada(s) fuera de su horario en lugar de {lateNow}.");
+        }
+        else if (RoutePlanner.LateMinutes(suggestedStops, suggested) < RoutePlanner.LateMinutes(stops, current))
+        {
+            summary.Add($"Llega con menos retraso a las paradas con horario ({RoutePlanner.LateMinutes(suggestedStops, suggested)} minutos en lugar de {RoutePlanner.LateMinutes(stops, current)}).");
+        }
+        return new FromNowOrder(startedIds, currentIds, suggestedIds, improves, string.Join(" ", summary));
+    }
+
+    private static string Truncate(string text, int max) => text.Length > max ? text[..(max - 1)] + "…" : text;
 
     /// <summary>
     /// The order from the configured optimizer. One that fails, takes longer than Routing:TimeoutSeconds or does not
@@ -192,6 +470,8 @@ public class RutaDiaService(
             .FirstOrDefaultAsync(p => p.Id == paradaId && p.Active, ct)
             ?? throw new NotFoundException($"La parada {paradaId} no existe.");
         var rutaDia = parada.RutaDia!;
+        // The move and the order after it go together: one save for the office, never mixed with a booking that day.
+        await using var transaction = await agendaLock.AcquireAsync(rutaDia.RutaId, rutaDia.Date, ct);
         var context = await ContextAsync(rutaDia.Date, ct);
         var paradas = await db.Paradas.Where(p => p.RutaDiaId == rutaDia.Id && p.Active).ToListAsync(ct);
         var order = Sorted(await RowsAsync(rutaDia.Id, ct), context).Select(x => x.Id).ToList();
@@ -216,7 +496,10 @@ public class RutaDiaService(
         }
         paradas.First(p => p.Id == parada.Id).PositionFixed = r.Fixed ?? true;
         await db.SaveChangesAsync(ct);
-        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct);
+        var notices = new List<string>();
+        await ReorderAfterChangeAsync(rutaDia.Id, context, notices, ct);
+        await transaction.CommitAsync(ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct, notices);
     }
 
     /// <summary>
@@ -268,6 +551,8 @@ public class RutaDiaService(
             oneDay.Pasos.Add(paso);
         }
 
+        // The parada and the order after it go together: one save for the office, never mixed with a booking that day.
+        await using var transaction = await agendaLock.AcquireAsync(r.RutaId, r.Date, ct);
         var rutaDia = await db.RutaDias.FirstOrDefaultAsync(d => d.RutaId == r.RutaId && d.Date == r.Date, ct);
         if (rutaDia is null)
         {
@@ -276,7 +561,11 @@ public class RutaDiaService(
         }
         db.Paradas.AddRange(oneDay.BuildParadas(rutaDia));
         await db.SaveChangesAsync(ct);
-        return await PlanAsync(ruta, r.Date, rutaDia, await ContextAsync(r.Date, ct), ct);
+        var context = await ContextAsync(r.Date, ct);
+        var notices = new List<string>();
+        await ReorderAfterChangeAsync(rutaDia.Id, context, notices, ct);
+        await transaction.CommitAsync(ct);
+        return await PlanAsync(ruta, r.Date, rutaDia, context, ct, notices);
     }
 
     /// <summary>
@@ -299,6 +588,8 @@ public class RutaDiaService(
         {
             throw new DomainException("El chofer ya la inició; no se puede quitar.");
         }
+        // The change and the order after it go together: one save for the office, never mixed with a booking that day.
+        await using var transaction = await agendaLock.AcquireAsync(parada.RutaDia!.RutaId, parada.RutaDia.Date, ct);
         foreach (var p in paradas)
         {
             p.Active = false;
@@ -306,7 +597,11 @@ public class RutaDiaService(
         }
         await db.SaveChangesAsync(ct);
         var rutaDia = parada.RutaDia!;
-        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, await ContextAsync(rutaDia.Date, ct), ct);
+        var context = await ContextAsync(rutaDia.Date, ct);
+        var notices = new List<string>();
+        await ReorderAfterChangeAsync(rutaDia.Id, context, notices, ct);
+        await transaction.CommitAsync(ct);
+        return await PlanAsync(rutaDia.Ruta!, rutaDia.Date, rutaDia, context, ct, notices);
     }
 
     /// <summary>The plan of one ruta day (estimated times), for the chofer app.</summary>
@@ -482,7 +777,31 @@ public class RutaDiaService(
             ruta.Id, ruta.Code, ruta.Name, ruta.Color, rutaDia?.Id, operadorId, operadorName, usual,
             occupied, cupo, optimized, Time(plan.Departure), schedule.LunchStart is { } l ? Time(l) : null,
             Time(schedule.ReturnAt), Time(plan.MaxReturn), schedule.Km, schedule.Garments, plan.Capacity, alerts, paradas,
-            unidad?.Id, unidad?.Plate, unidadIsUsual);
+            unidad?.Id, unidad?.Plate, unidadIsUsual, Suggestion(rutaDia, rows, paradas));
+    }
+
+    /// <summary>
+    /// The order suggested during the shift, while it still applies: every pending parada is in it (one added after it
+    /// makes it stale; the job looks for another).
+    /// </summary>
+    private static RutaSuggestionDto? Suggestion(RutaDia? rutaDia, IReadOnlyList<Row> rows, IReadOnlyList<RutaPlanParadaDto> paradas)
+    {
+        if (rutaDia?.SuggestedOrder is not { } text || rutaDia.SuggestedAt is not { } at)
+        {
+            return null;
+        }
+        var suggested = AutoOptimizeRules.Split(text);
+        var pending = rows.Where(x => x.State == ParadaState.Pendiente).Select(x => x.Id).ToHashSet();
+        if (pending.Count == 0 || !pending.All(suggested.Contains))
+        {
+            return null;
+        }
+        var startedCount = rows.Count - pending.Count;
+        var current = paradas.ToDictionary(p => p.Id);
+        var order = suggested.Where(pending.Contains)
+            .Select((id, i) => new RutaSuggestionParadaDto(id, startedCount + i + 1, current[id].Order, current[id].Name))
+            .ToList();
+        return new RutaSuggestionDto(rutaDia.SuggestionText ?? "", at, order);
     }
 
     /// <summary>
@@ -587,17 +906,19 @@ public class RutaDiaService(
     private static PlanStop ToStop(Row x, PlanSettings plan, DayContext context)
     {
         var (start, end) = Window(x.Turno, x.SpecificTime, x.Before, plan, context);
-        var minutes = x.Kind switch
-        {
-            ParadaKind.Recoleccion => context.RecoleccionMinutes,
-            ParadaKind.Entrega => context.EntregaMinutes,
-            ParadaKind.RecoleccionYEntrega => context.RecoleccionMinutes + context.EntregaMinutes,
-            ParadaKind.Salida or ParadaKind.Regreso or ParadaKind.Comida => 0,
-            _ => context.TransferMinutes,
-        };
-        return new PlanStop(x.Id, x.Location, minutes, start, end, x.Placement, x.ViajeId, x.ViajeStep, x.Position,
+        return new PlanStop(x.Id, x.Location, ServiceMinutes(x.Kind, context), start, end, x.Placement, x.ViajeId, x.ViajeStep, x.Position,
             x.PositionFixed, x.State != ParadaState.Pendiente, x.Garments ?? 0);
     }
+
+    /// <summary>Minutes of the visit (Parada.MinutosRecoleccion, MinutosEntrega, MinutosTraslado).</summary>
+    private static int ServiceMinutes(ParadaKind kind, DayContext context) => kind switch
+    {
+        ParadaKind.Recoleccion => context.RecoleccionMinutes,
+        ParadaKind.Entrega => context.EntregaMinutes,
+        ParadaKind.RecoleccionYEntrega => context.RecoleccionMinutes + context.EntregaMinutes,
+        ParadaKind.Salida or ParadaKind.Regreso or ParadaKind.Comida => 0,
+        _ => context.TransferMinutes,
+    };
 
     /// <summary>docs/03-reglas-de-negocio.md, Rutas, rule 2. A latest time ("Antes: a las 2:00 p.m.") closes it earlier.</summary>
     private static (int Start, int End) Window(Turno turno, TimeOnly? specific, TimeOnly? before, PlanSettings plan, DayContext context)

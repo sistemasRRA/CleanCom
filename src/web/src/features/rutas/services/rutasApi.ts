@@ -19,6 +19,10 @@ export const rutasApi = {
   day: (query: Query<'/rutas/dia', 'get'>) => unwrap(api.GET('/rutas/dia', { params: { query } })),
   /** POST /rutas/dia/{id}/optimizar */
   optimize: (id: number) => unwrap(api.POST('/rutas/dia/{id}/optimizar', { params: { path: { id } } })),
+  /** POST /rutas/dia/{id}/orden-sugerido */
+  applySuggestion: (id: number) => unwrap(api.POST('/rutas/dia/{id}/orden-sugerido', { params: { path: { id } } })),
+  /** DELETE /rutas/dia/{id}/orden-sugerido */
+  discardSuggestion: (id: number) => unwrap(api.DELETE('/rutas/dia/{id}/orden-sugerido', { params: { path: { id } } })),
   /** POST /viajes */
   addViaje: (body: Body<'/viajes', 'post'>) => unwrap(api.POST('/viajes', { body })),
 };

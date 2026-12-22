@@ -77,6 +77,9 @@ public interface ICleanComDbContext
     DbSet<CleanCom.Domain.Legal.LegalAcceptance> LegalAcceptances { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>To forget what a failed step left half done before the next one (a job going through several rutas).</summary>
+    Microsoft.EntityFrameworkCore.ChangeTracking.ChangeTracker ChangeTracker { get; }
 }
 
 /// <summary>

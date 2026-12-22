@@ -40,6 +40,21 @@ public class RutaDiaController(RutaDiaService service) : ControllerBase
     public Task<RutaPlanDto> Optimize(int id, CancellationToken ct) =>
         service.OptimizeAsync(id, ct);
 
+    /// <summary>
+    /// Applies the order suggested during the shift (Logística): started paradas stay first, the pending ones take the
+    /// suggested order. 400 when it no longer applies (paradas changed).
+    /// </summary>
+    [HttpPost("rutas/dia/{id:int}/orden-sugerido")]
+    [RequireScreen(Screens.Rutas, AccessLevel.Edit)]
+    public Task<RutaPlanDto> ApplySuggestion(int id, CancellationToken ct) =>
+        service.ApplySuggestionAsync(id, ct);
+
+    /// <summary>Discards the order suggested during the shift; the ruta keeps its order.</summary>
+    [HttpDelete("rutas/dia/{id:int}/orden-sugerido")]
+    [RequireScreen(Screens.Rutas, AccessLevel.Edit)]
+    public Task<RutaPlanDto> DiscardSuggestion(int id, CancellationToken ct) =>
+        service.DiscardSuggestionAsync(id, ct);
+
     /// <summary>"Parada de un día": one paso (convenio, insumos, traspaso…) added to a ruta on a date.</summary>
     [HttpPost("paradas")]
     [RequireScreen(Screens.Rutas, AccessLevel.Edit)]

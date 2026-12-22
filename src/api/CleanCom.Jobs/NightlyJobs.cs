@@ -3,6 +3,7 @@ using CleanCom.Application.Crm;
 using CleanCom.Application.Fleet;
 using CleanCom.Application.Kpis;
 using CleanCom.Application.ParadasFijas;
+using CleanCom.Application.Rutas;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 
@@ -108,6 +109,26 @@ public class FleetSummaryJob(FleetNoticeEmailer emailer, ILogger<FleetSummaryJob
         if (sent > 0)
         {
             logger.LogInformation("Weekly fleet summary: {Count} email(s)", sent);
+        }
+    }
+}
+
+/// <summary>
+/// The automatic optimization of the rutas (docs/03-reglas-de-negocio.md, Rutas y optimización, rule 5): orders again the
+/// rutas not started whose paradas changed, optimizes today's at Ruta.OptimizacionHora with a notice in the bell, and
+/// during the shift suggests a better order to Logística (RutaAutoOptimizer).
+/// </summary>
+[AutomaticRetry(Attempts = 0)]
+[DisableConcurrentExecution(timeoutInSeconds: 120)]
+public class RutaAutoOptimizeJob(RutaAutoOptimizer optimizer, ILogger<RutaAutoOptimizeJob> logger)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var result = await optimizer.RunAsync(ct);
+        if (result.Optimized + result.Reordered + result.Suggested > 0)
+        {
+            logger.LogInformation("Rutas: {Optimized} optimized at the daily time, {Reordered} ordered again, {Suggested} suggested order(s)",
+                result.Optimized, result.Reordered, result.Suggested);
         }
     }
 }

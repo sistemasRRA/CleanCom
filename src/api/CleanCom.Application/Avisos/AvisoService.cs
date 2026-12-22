@@ -144,7 +144,8 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
         var names = await directory.UsersAsync(attended.Where(r => r.AttendedBy is not null).Select(r => r.AttendedBy!.Value).Distinct().ToList(), ct);
         var rows = pending.Concat(attended).OrderByDescending(r => r.Id)
             .Select(r => new AvisoOficinaDto(r.Id, r.Kind, r.InvitadoId, r.InvitadoName, r.PedidoId, r.UnidadId, r.UnidadPlate, r.Text,
-                r.CreatedAt, r.AttendedAt, r.AttendedBy is { } by && names.TryGetValue(by, out var user) ? user.Name : null))
+                r.CreatedAt, r.AttendedAt, r.AttendedBy is { } by && names.TryGetValue(by, out var user) ? user.Name : null,
+                r.RutaDiaId, r.RutaDate))
             .ToList();
         return new AvisosOficinaDto(count, rows);
     }
@@ -157,7 +158,7 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
 
     private sealed record OficinaRow(
         int Id, AvisoOficinaKind Kind, int? InvitadoId, string? InvitadoName, int? PedidoId, int? UnidadId, string? UnidadPlate,
-        string Text, DateTimeOffset CreatedAt, DateTimeOffset? AttendedAt, int? AttendedBy);
+        string Text, DateTimeOffset CreatedAt, DateTimeOffset? AttendedAt, int? AttendedBy, int? RutaDiaId, DateOnly? RutaDate);
 
     private Task<List<OficinaRow>> ProjectAsync(IQueryable<AvisoOficina> query, CancellationToken ct) =>
         query.Select(a => new OficinaRow(
@@ -165,7 +166,8 @@ public class AvisoService(ICleanComDbContext db, IBusinessClock clock, ICurrentU
                 db.Invitados.Where(i => i.Id == a.InvitadoId).Select(i => i.Name).FirstOrDefault(),
                 a.PedidoId, a.UnidadId,
                 db.Unidades.Where(u => u.Id == a.UnidadId).Select(u => u.Plate).FirstOrDefault(),
-                a.Text, a.CreatedAt, a.AttendedAt, a.AttendedBy))
+                a.Text, a.CreatedAt, a.AttendedAt, a.AttendedBy, a.RutaDiaId,
+                db.RutaDias.Where(d => d.Id == a.RutaDiaId).Select(d => (DateOnly?)d.Date).FirstOrDefault()))
             .ToListAsync(ct);
 
     /// <summary>The bell's count (notices not attended that the user sees), without loading them.</summary>

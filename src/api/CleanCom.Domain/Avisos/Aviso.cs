@@ -113,6 +113,15 @@ public enum AvisoOficinaKind
     VencimientoUnidad,
     /// <summary>A chofer did not do the checklist of the start or the end of the shift, or photos are missing (job "revisar-turnos").</summary>
     ChecklistTurno,
+    /// <summary>The daily automatic optimization ordered a ruta and its plan has no alerts (job "optimizar-rutas").</summary>
+    RutaOptimizada,
+    /// <summary>
+    /// The daily automatic optimization could not order a ruta (the shift had started, or it failed), or it did and the
+    /// plan has alerts to review (overtime, out of window, no chofer…).
+    /// </summary>
+    RutaPorRevisar,
+    /// <summary>During the shift, a better order for the pending paradas is waiting for Logística to apply it.</summary>
+    OrdenSugerido,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>
@@ -128,6 +137,16 @@ public class AvisoOficina : Entity
     public DateTimeOffset? AttendedAt { get; set; }
     public int? AttendedBy { get; set; }
 
-    /// <summary>The notices of flota (seen with Unidades, Rutas or Panel del día); the others are of the invitado app.</summary>
-    public static readonly AvisoOficinaKind[] FlotaKinds = [AvisoOficinaKind.FallaUnidad, AvisoOficinaKind.VencimientoUnidad, AvisoOficinaKind.ChecklistTurno];
+    /// <summary>The ruta day of a notice of the automatic optimization or a suggested order.</summary>
+    public int? RutaDiaId { get; set; }
+
+    /// <summary>
+    /// The notices of the operation: flota, shifts and rutas (seen with Unidades, Rutas or Panel del día); the others are
+    /// of the invitado app.
+    /// </summary>
+    public static readonly AvisoOficinaKind[] FlotaKinds =
+    [
+        AvisoOficinaKind.FallaUnidad, AvisoOficinaKind.VencimientoUnidad, AvisoOficinaKind.ChecklistTurno,
+        AvisoOficinaKind.RutaOptimizada, AvisoOficinaKind.RutaPorRevisar, AvisoOficinaKind.OrdenSugerido,
+    ];
 }

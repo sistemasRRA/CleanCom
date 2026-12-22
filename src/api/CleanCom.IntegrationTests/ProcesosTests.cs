@@ -29,7 +29,7 @@ public class ProcesosTests(ApiFactory api)
             .StartAsync(CancellationToken.None);
 
         var list = (await admin.GetOkAsync("/procesos")).EnumerateArray().ToList();
-        Assert.Equal(["estatus-crm", "paradas-fijas", "avisos-flota", "kpis", "revisar-turnos", "resumen-flota"], list.Select(p => p.GetProperty("id").GetString()));
+        Assert.Equal(["estatus-crm", "paradas-fijas", "avisos-flota", "kpis", "revisar-turnos", "resumen-flota", "optimizar-rutas"], list.Select(p => p.GetProperty("id").GetString()));
         var kpis = list[3];
         Assert.Equal("Todos los días a las 01:00", kpis.GetProperty("schedule").GetString());
         Assert.Equal("Cada 5 minutos", list[4].GetProperty("schedule").GetString());

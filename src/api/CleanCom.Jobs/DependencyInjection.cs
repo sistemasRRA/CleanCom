@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<KpisJob>();
         services.AddScoped<ShiftChecklistJob>();
         services.AddScoped<FleetSummaryJob>();
+        services.AddScoped<RutaAutoOptimizeJob>();
         return services;
     }
 

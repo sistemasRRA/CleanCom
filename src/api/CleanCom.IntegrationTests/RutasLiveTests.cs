@@ -21,11 +21,15 @@ public class RutasLiveTests(ApiFactory api)
     public async Task Moving_optimizing_and_removing_paradas_tell_the_office_which_ruta_and_day_changed()
     {
         var (rutaId, rutaDiaId, date, paradas) = await RutaWithParadasAsync("RLIVE1");
+        var admin = await api.AdminAsync();
         try
         {
-            var admin = await api.AdminAsync();
+            // A move by hand and the order after it are one push.
+            await PushedAsync(rutaDiaId, date, async () =>
+                await (await admin.PatchAsync($"/paradas/{paradas[2]}", JsonContent.Create(new { position = 1, @fixed = false }, options: Http.Json))).ReadOkAsync());
 
-            // Moved by hand without pinning it, so Optimizar puts it back (a save that changes nothing pushes nothing).
+            // Without the automatic optimization the move stays, so Optimizar puts it back (a save that changes nothing pushes nothing).
+            await AutoOptimizeAsync(admin, false);
             await PushedAsync(rutaDiaId, date, async () =>
                 await (await admin.PatchAsync($"/paradas/{paradas[2]}", JsonContent.Create(new { position = 1, @fixed = false }, options: Http.Json))).ReadOkAsync());
             await PushedAsync(rutaDiaId, date, () => admin.PostOkAsync($"/rutas/dia/{rutaDiaId}/optimizar"));
@@ -38,9 +42,13 @@ public class RutasLiveTests(ApiFactory api)
         }
         finally
         {
+            await AutoOptimizeAsync(admin, true);
             await DeactivateAsync(rutaId);
         }
     }
+
+    private static Task AutoOptimizeAsync(HttpClient admin, bool on) =>
+        admin.PutOkAsync("/configuracion", new { key = "Ruta.OptimizacionAutomatica", value = on ? "true" : "false", effectiveFrom = (DateTimeOffset?)null, note = "Prueba de Optimizar a mano" });
 
     [Fact]
     public async Task Inside_a_transaction_the_office_hears_after_the_commit_and_nothing_after_a_rollback()

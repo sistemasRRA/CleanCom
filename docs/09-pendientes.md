@@ -67,7 +67,7 @@
   - Decidir cada cuánto se recalcula la hora de llegada que ve el invitado.
   - VROOM (optimizador libre que revisa el recorrido completo) queda para después; necesita Linux.
   - **Etapa 3, Google (solo si se solicita):** proyecto de Google Cloud con facturación, Routes API y Route Optimization con cuenta de servicio. Costo estimado con 8 rutas: Route Optimization gratis hasta 5,000 paradas optimizadas al mes y luego 10 USD por 1,000 (~8 USD al mes con Optimizar + inicio de turno; ~66 USD con los cuatro recálculos automáticos); Routes API con tráfico ~37 USD al mes para la hora del invitado cada 5 minutos, sin tráfico dentro de lo gratis.
-  - Recálculos automáticos de la regla 5 (parada nueva o cancelada, cambio manual, inicio de turno, retraso mayor a 15 minutos), con un tope de veces por ruta al día.
+  - Recálculos automáticos de la regla 5: hechos con el optimizador propio (ver "Optimización automática de rutas" abajo). Si se activa Google, agregar un tope de recálculos por ruta al día, porque cada uno cuesta.
   - Mientras se usa `LineaRecta` (y para el respaldo), ajustar `Ruta.VelocidadPromedio` y `Ruta.FactorDistancia` con lo real.
 - [ ] Rutas: validar con Logística los pesos del optimizador propio, `Ruta.PesoRetraso` (10) y `Ruta.PesoHolgura` (0.2). Son de criterio, no salen de una regla ni de datos. Propuesta: tomar varios días de rutas reales, optimizarlos y comparar contra el orden que habría hecho Logística. Con 0.2, una parada de mañana va antes que una de cualquier hora aunque quede hasta unos 75 minutos más lejos; puede ser demasiado. Dejan de usarse si se cambia a VROOM o Google Route Optimization.
 - [ ] App del chofer en Android: el mapa usa Google Maps y en la app instalada (no en Expo Go) necesita una llave de Maps SDK for Android en `android.config.googleMaps.apiKey` de `app.json`. Llega con las llaves de Google. En iPhone usa Apple Maps y no necesita llave.
@@ -138,7 +138,14 @@
 Se escribieron en `03-reglas-de-negocio.md` como propuesta razonable; confirmar antes de darlas por cerradas:
 
 - [ ] Recolectado → En planta ocurre al llegar el primer ticket del POS ligado al pedido.
-- [ ] Recálculo de ruta cuando el chofer va más de 15 minutos retrasado.
+- [ ] Recálculo de ruta cuando el chofer va más de 15 minutos retrasado: con el turno iniciado solo se sugiere el nuevo orden y Logística lo aplica (`Ruta.RetrasoSugerenciaMinutos`; se apaga con `Ruta.SugerenciaPorRetraso`). Confirmar con Logística los 15 minutos y si quieren usarla.
+- [ ] **Optimización automática de rutas, confirmar con Logística** (acordado con CleanCom el 21 dic 2026: reacomodo solo antes del turno, optimización a las 7:00 con aviso en la campana, sin recálculo al iniciar el turno y, con el turno iniciado, solo un orden sugerido que aplica Logística):
+  - Que la hora de las 7:00 (`Ruta.OptimizacionHora`) les sirva, y que también se reacomoden solas las rutas de días siguientes (hoy sí, mientras el chofer no inicia).
+  - "Aplicar orden sugerido" lo puede usar quien tiene Rutas en Editar (Logística, Administración y SuperUser), no solo el rol Logística. Confirmar si basta.
+  - La campana muestra los avisos de rutas a quien ve Unidades, Rutas o Panel del día. Confirmar si deben ir solo a Logística.
+  - Al aplicar un orden sugerido, la app del chofer lo ve al actualizar o al marcar su siguiente parada; no le llega un aviso. Confirmar si debe recibir un push (la app del chofer aún no tiene avisos push).
+  - El orden sugerido se calcula desde la última parada iniciada (o la base), no desde el GPS del chofer, y sin contar lo que le falta de trayecto si va en camino. Confirmar si alcanza o si debe usar su ubicación en vivo.
+  - Una sugerencia solo aparece si mejora al menos un minuto el regreso o los minutos tarde (con el peso de `Ruta.PesoRetraso`). Confirmar si quieren un mínimo mayor (por ejemplo 10 minutos) para no recibir sugerencias de poca diferencia.
 - [ ] Definición de estatus "Le toca" frente a la próxima visita de zona.
 - [ ] Ventana de una hora específica (por ejemplo ±30 minutos).
 - [ ] Vigencia del código de verificación (10 minutos, 5 intentos).

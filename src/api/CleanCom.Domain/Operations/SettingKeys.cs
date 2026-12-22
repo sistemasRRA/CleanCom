@@ -71,4 +71,9 @@ public static class SettingKeys
     public const string FleetSummaryWeekday = "Flota.ResumenDia";
     public const string FleetSummaryTime = "Flota.ResumenHora";
     public const string FleetSummaryDays = "Flota.ResumenDias";
+    public const string RutaAutoOptimize = "Ruta.OptimizacionAutomatica";
+    public const string RutaDailyOptimize = "Ruta.OptimizacionDiaria";
+    public const string RutaAutoOptimizeTime = "Ruta.OptimizacionHora";
+    public const string RutaLateSuggestion = "Ruta.SugerenciaPorRetraso";
+    public const string RutaSuggestionDelayMinutes = "Ruta.RetrasoSugerenciaMinutos";
 }

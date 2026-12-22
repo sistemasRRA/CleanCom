@@ -69,6 +69,11 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Flota.ResumenDia` | 1 | Día del resumen semanal de flota por correo: 1 lunes … 7 domingo; 0 lo apaga |
 | `Flota.ResumenHora` | 07:00 | Hora a partir de la cual sale el resumen semanal de flota ese día |
 | `Flota.ResumenDias` | 30 | Días hacia adelante que cubre el resumen semanal (además de lo vencido) |
+| `Ruta.OptimizacionAutomatica` | Sí | Reacomodo cuando cambian las paradas: antes del turno la ruta se reacomoda sola; con el turno iniciado solo se sugiere un nuevo orden que Logística aplica |
+| `Ruta.OptimizacionDiaria` | Sí | Optimización diaria de las rutas del día a la hora de `Ruta.OptimizacionHora`, con aviso en la campana |
+| `Ruta.OptimizacionHora` | 07:00 | Hora de la optimización diaria |
+| `Ruta.SugerenciaPorRetraso` | Sí | Con el turno iniciado, sugerir a Logística un nuevo orden cuando el chofer va tarde |
+| `Ruta.RetrasoSugerenciaMinutos` | 15 | Minutos de retraso del chofer contra su hora estimada para sugerir a Logística un nuevo orden |
 
 Notas de implementación:
 
@@ -126,7 +131,12 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 2. Ventanas por turno: mañana 09:00 a 13:00, tarde 13:00 a 18:00, cualquier hora = toda la jornada, hora específica = ventana corta alrededor de esa hora. Las restricciones escritas ("antes de las 4:00 p.m.", "después de cargar en Leones") se capturan como ventana o como paso de viaje.
 3. **Viajes:** los pasos de un viaje (por ejemplo Florida → Del Valle → Florida) se visitan en orden. No tienen que ir seguidos: Operadora carga en Leones antes de las 12:00 y entrega en Cuautitlán por la tarde antes de las 14:00. Cada paso tiene su propio qué se hace, turno y hora límite ("Antes: a las 9:30 a.m."), que cierra su ventana.
 4. **Posición fija:** una parada movida a mano o marcada como primera o última queda fija; el recálculo acomoda las demás.
-5. El orden se calcula una ruta a la vez. Se recalcula solo ante cambios relevantes: parada nueva o cancelada, cambio manual, inicio de turno o retraso del chofer mayor a 15 minutos. Nunca por cada lectura de GPS. Hoy solo se recalcula al presionar Optimizar; los recálculos automáticos están en pendientes.
+5. El orden se calcula una ruta a la vez y solo ante cambios relevantes, nunca por cada lectura de GPS. Lo hace el proceso "Optimizar rutas" (cada 2 minutos), con tres interruptores independientes en Operación › Reglas: `Ruta.OptimizacionAutomatica` (cambios de paradas), `Ruta.OptimizacionDiaria` (optimización de la hora) y `Ruta.SugerenciaPorRetraso` (sugerencia por retraso).
+   - **Antes de que el chofer inicie el turno** (el día de hoy o días siguientes), la ruta se reacomoda sola cuando se agrega, cancela o quita una parada (agenda, app del invitado, paradas fijas, Rutas) o cuando oficina mueve una a mano. Lo hecho en Rutas se reacomoda al momento; lo demás, en la siguiente corrida del proceso. Las paradas movidas a mano o fijadas como primera o última no se mueven (regla 4).
+   - **A la hora de `Ruta.OptimizacionHora` (7:00)** se optimizan las rutas del día que tienen paradas, una vez al día, y la campana dice cómo quedó cada una: "Ruta optimizada" (sin alertas), o "Ruta por revisar" si quedó con alertas (horas extra, fuera de ventana, sin chofer…), si el chofer ya había iniciado el turno o si no se pudo calcular. Si el proceso no corrió a esa hora, lo hace en cuanto corre ese mismo día.
+   - **Al iniciar el turno no se recalcula:** el chofer sale con el orden que ya tenía la ruta.
+   - **Con el turno iniciado el orden no cambia solo.** Si se agrega o quita una parada, o el chofer va más de `Ruta.RetrasoSugerenciaMinutos` (15) minutos tarde contra la hora estimada de su siguiente parada, se calcula el mejor orden de lo que falta desde donde va el chofer (la última parada iniciada, o la base) y a partir de la hora actual (o del regreso de la comida). El retraso nunca cambia el orden por sí solo. Si mejora el plan (regreso más temprano o menos minutos tarde, con el peso de `Ruta.PesoRetraso`), queda como **orden sugerido** en Rutas y en la campana; solo quien edita Rutas (Logística) lo aplica o lo descarta. Cada retraso se revisa una vez por parada. Ejemplo: a las 11:00 se agenda una recolección en la Condesa para la Ruta F, que ya salió; la parada queda al final y Logística ve "Parada nueva: …. Regreso estimado a las 17:20 en lugar de las 17:45." con Aplicar y Conservar el orden actual.
+   - Optimizar a mano con el turno iniciado ordena lo que falta desde donde va el chofer y deja sin efecto el orden sugerido.
    - **Motor de rutas intercambiable.** Dos piezas, cada una elegida en la configuración del API (sección `Routing`), sin cambiar código, pantallas ni apps:
      - **Tiempos de traslado** (`Routing:TravelTimes`):
        - `LineaRecta`: línea recta × `Ruta.FactorDistancia` a `Ruta.VelocidadPromedio`.
