@@ -60,6 +60,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "backend7cleans-team",
+    "extra": {
+      "eas": {
+        "projectId": "59224b81-cdac-49ae-8dd3-877b366bd46b"
+      }
     }
   }
 }
