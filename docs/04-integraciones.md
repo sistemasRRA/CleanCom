@@ -19,6 +19,13 @@ Cada integración vive en `CleanCom.Infrastructure` detrás de una interfaz, par
 - Navegación del chofer: se abre Google Maps o Waze con un deep link; no se usa la Navigation SDK.
 - Poner tope de gasto mensual y alertas de facturación en Google Cloud.
 
+### Cuenta y llaves
+
+- **Proyecto `cleancom`** de Google Cloud (organización 7clean.mx), con facturación y un presupuesto de solo alertas `CleanCom Maps`: 20 USD al mes, aviso al 50, 90 y 100 %.
+- **Hoy solo se usa Maps SDK for Android**, para que `react-native-maps` dibuje el mapa en las apps instaladas en Android (en iPhone usa Apple Maps; Expo Go trae su propia llave). La web y el API siguen con OpenStreetMap (ver abajo).
+- **Llave `CleanCom Android Maps`**: restringida solo a Maps SDK for Android. Falta restringirla a las apps de Android (`mx.cleancom.chofer` y `mx.cleancom.invitado`, cada una con la SHA-1 de su firma en EAS y, al publicar, la de la firma de Google Play).
+- La llave no va en git: `app.config.ts` de cada app la toma de `GOOGLE_MAPS_ANDROID_API_KEY`, en `.env` en local y como variable de EAS al compilar (`eas env:create --name GOOGLE_MAPS_ANDROID_API_KEY --value <llave> --visibility sensitive`). Sin ella, la app instalada en Android muestra el mapa en blanco.
+
 ### Motor de rutas
 
 Los tiempos de traslado y el orden de Optimizar salen del motor elegido en la sección `Routing` del API (`ITravelTimeProvider`, `IRouteOptimizer`; ver `docs/03-reglas-de-negocio.md`, Rutas y optimización):
