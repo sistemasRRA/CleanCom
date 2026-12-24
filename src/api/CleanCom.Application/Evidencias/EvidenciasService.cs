@@ -1,10 +1,11 @@
-using System.Globalization;
 using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Operations;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 
 namespace CleanCom.Application.Evidencias;
@@ -173,8 +174,8 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
                 Photos = p.Evidence.Where(e => e.Active && e.Kind == EvidenceKind.Foto).OrderBy(e => e.TakenAt)
                     .Select(e => new { e.Id, e.TakenAt, e.DistanceMeters }).ToList(),
                 SignatureId = p.Evidence.Where(e => e.Active && e.Kind == EvidenceKind.Firma).Select(e => (int?)e.Id).FirstOrDefault(),
-                Payment = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active)
-                    .Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).FirstOrDefault(),
+                Payments = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active).OrderBy(r => r.Id)
+                    .Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).ToList(),
             })
             .ToListAsync(ct);
 
@@ -191,12 +192,13 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
             var reason = r.State == ParadaState.NoRealizada
                 ? string.Join(": ", new[] { r.NoRealizadaReasonId is { } id ? reasons.GetValueOrDefault(id) : null, r.CloseNotes }.Where(s => !string.IsNullOrWhiteSpace(s)))
                 : null;
+            var (formas, paid) = ChargeRules.Describe(r.Payments.Select(x => (x.Forma, x.Amount)).ToList());
             return new VisitaDto(
                 r.Id, r.Date, r.Code, r.Color, choferes(r.RutaId, r.OperadorId), r.Kind, r.State,
                 r.Invitado ?? r.Title ?? r.Lugar ?? KindName(r.Kind),
                 r.PedidoId,
                 r.PedidoId is { } pedidoId ? tickets[pedidoId].Order().ToList() : [],
-                r.ClosedAt, r.GarmentsCollected, r.Payment?.Forma, r.Payment?.Amount,
+                r.ClosedAt, r.GarmentsCollected, formas, paid,
                 r.Photos.Select(e => new VisitaPhotoDto(e.Id, e.TakenAt, e.DistanceMeters, e.DistanceMeters > tolerance)).ToList(),
                 r.SignatureId,
                 r.State == ParadaState.Realizada ? r.CloseNotes : null,

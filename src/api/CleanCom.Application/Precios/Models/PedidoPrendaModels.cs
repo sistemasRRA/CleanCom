@@ -10,4 +10,8 @@ public record PedidoPrendaDto(string Name, string LineaName, decimal Quantity, P
     int Id = 0, decimal? Received = null, string? Difference = null);
 
 /// <summary>The prendas chosen when scheduling and what they add up to: an estimate, the real ticket comes from planta.</summary>
-public record PedidoPrendasDto(IReadOnlyList<PedidoPrendaDto> Items, decimal EstimatedTotal);
+/// <param name="ChargeTotal">
+/// What the chofer charges at the entrega: the prendas received at the recolección (or chosen while it is open) at
+/// the price of the day it was scheduled (ChargeRules).
+/// </param>
+public record PedidoPrendasDto(IReadOnlyList<PedidoPrendaDto> Items, decimal EstimatedTotal, decimal ChargeTotal);

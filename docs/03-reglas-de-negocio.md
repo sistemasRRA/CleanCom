@@ -199,7 +199,16 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 
 ## Cobro
 
-- El cobro oficial se registra en el POS. En la app el chofer anota forma y monto como referencia.
+- El cobro oficial se registra en el POS. En la app el chofer registra lo que cobró en cada entrega.
+- **Total a cobrar:** cada prenda del pedido elegida de la lista de Precios, al precio del día que se agendó, por lo que el chofer **recibió** en la recolección (mientras no se cierra la recolección, por lo elegido). Sin descuentos de promociones. Sin prendas de la lista no hay total. Ejemplo: eligió 3 camisas a $89 y el chofer recibió 2 → total a cobrar $178. Llega en la parada de entrega de la ruta del chofer y en la ficha del pedido. Confirmado con CleanCom el 24 de diciembre de 2026.
+- **Pago en la entrega (obligatorio):** la entrega de un pedido no se cierra sin el pago: una o varias formas de pago (hasta 5, cada una una vez) con su monto mayor a $0. Al elegir una forma, la app la llena con lo que falta del total. Ejemplo: total $419.50, $200 en efectivo y $219.50 con tarjeta de crédito. Un pedido que el invitado ya pagó por transferencia se cierra con la forma **Transferencia** y su monto.
+- **Qué visita lleva cobro:**
+    - **Traspasos e insumos** (paradas fijas de esas categorías): nunca; la app no muestra el pago y el API lo rechaza ("Esta visita no lleva cobro."). Tampoco los traslados ni las recolecciones sin pedido.
+    - **Recolección de un pedido:** opcional, es el **pago anticipado** cuando pasa el chofer (cuenta en el KPI "Cobro anticipado"). Puede ser todo o una parte.
+    - **Entrega de un pedido (contra entrega):** obligatorio mientras falte por cobrar. El chofer ve "Ya pagó $100 en la recolección" y lo que falta. Ejemplo: total $178, pagó $100 al recoger → falta $78, obligatorio. Si al recoger pagó todo (o el pedido no tiene total de la lista y pagó algo), en la entrega es opcional.
+    - **Entrega de una parada fija de cliente o convenio** (sin pedido): opcional.
+    - Confirmado con CleanCom el 24 de diciembre de 2026.
+- **Cobro distinto:** si la suma cobrada en la entrega, más lo cobrado en la recolección, no es el total a cobrar, queda en el historial del pedido ("Cobró $180 más $100 en la recolección de $178 (sobran $102).") y llega a la campana de oficina el aviso **"Cobro distinto"** (grupo Invitados). Sin total no se compara.
 - **Formas de pago:** catálogo en Operación › Otros catálogos (nombre, orden, activa). De inicio: Efectivo, Tarjeta de crédito, Tarjeta de débito, CoDi y Transferencia; la antigua "Tarjeta" queda inactiva y los cobros que ya la tenían la conservan. El chofer solo elige y declara las activas (llegan con su ruta, para trabajar sin señal); una que se desactiva deja de ofrecerse, pero sigue en el corte de caja si alguna fuente tiene monto en ella. Una promoción puede pedir una forma de pago. Confirmado con CleanCom el 24 de diciembre de 2026.
 - El corte de caja compara lo declarado por el chofer contra lo registrado en las visitas y contra el POS, y marca diferencias.
 - Al cerrar el turno el chofer declara cuánto trae por cada forma de pago activa (y por una inactiva que haya anotado en sus visitas) y una nota opcional. La app le muestra lo que anotó en sus visitas por forma de pago, para que cuadre. La forma que deja vacía cuenta como $0. Queda un corte de caja por turno (`CorteCaja`); oficina lo revisa y cierra en Evidencias y caja.

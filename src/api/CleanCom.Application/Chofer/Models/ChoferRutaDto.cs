@@ -25,6 +25,12 @@ public record ChoferPrendaDto(int Id, string Name, decimal Quantity, CleanCom.Do
 /// Active motivos for "no realizada" of this kind of visit (recolecciones or entregas), inside the ruta so the app
 /// has them without signal. Empty for salida, regreso and comida.
 /// </param>
+/// <param name="ChargeTotal">
+/// An entrega of a pedido with prendas of the price list: what is left to charge, the total less what was paid at the
+/// recolección (ChargeRules). Null without prendas.
+/// </param>
+/// <param name="PaidBefore">An entrega whose pedido was paid at its recolección (cobro anticipado): how much.</param>
+/// <param name="Payment">Whether closing it asks for the payment: none (traspasos, insumos…), optional or required.</param>
 public record ChoferParadaDto(
     int Id,
     int Order,
@@ -58,7 +64,10 @@ public record ChoferParadaDto(
     bool Signed = false,
     IReadOnlyList<ChoferBeneficioDto>? Beneficios = null,
     IReadOnlyList<ChoferPrendaDto>? Prendas = null,
-    IReadOnlyList<ChoferReasonDto>? Motivos = null);
+    IReadOnlyList<ChoferReasonDto>? Motivos = null,
+    decimal? ChargeTotal = null,
+    PaymentAsk Payment = PaymentAsk.None,
+    decimal? PaidBefore = null);
 
 /// <summary>
 /// Answer of <c>GET /chofer/ruta</c>: what the signed-in chofer does on a day.

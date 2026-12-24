@@ -13,6 +13,7 @@ using CleanCom.Domain.Geography;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Pedidos;
 using CleanCom.Domain.People;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using Microsoft.EntityFrameworkCore;
@@ -129,7 +130,10 @@ public class ChoferService(
         var reserved = await beneficios.ForPedidosAsync(
             plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
         var prendas = await CleanCom.Application.Precios.PedidoPrendaQueries.ByPedidoAsync(db,
-            plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
+            plan.Paradas.Where(p => (p.Kind == ParadaKind.Recoleccion || VisitClosing.IsEntrega(p.Kind)) && p.PedidoId is not null)
+                .Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
+        var paidAhead = await ChargeQueries.PaidAtRecoleccionAsync(db,
+            plan.Paradas.Where(p => VisitClosing.IsEntrega(p.Kind) && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
         var motivos = (await db.Reasons.AsNoTracking()
                 .Where(r => r.Active && (r.Type == ReasonType.FailedEntrega || r.Type == ReasonType.FailedRecoleccion))
                 .OrderBy(r => r.Text).Select(r => new { r.Type, r.Id, r.Text }).ToListAsync(ct))
@@ -141,6 +145,10 @@ public class ChoferService(
                 ? reserved[pedidoId].Select(b => new ChoferBeneficioDto(b.Code, b.Name, b.Mechanic, b.Condition, b.UsedAt is not null)).ToList()
                 : [];
             var address = p.Address is not null && d.Interior is not null ? InsertInterior(p.Address, d.Interior) : p.Address;
+            var paidBefore = VisitClosing.IsEntrega(p.Kind) && p.PedidoId is { } aheadId ? paidAhead.GetValueOrDefault(aheadId) : 0;
+            decimal? total = VisitClosing.IsEntrega(p.Kind) && p.PedidoId is { } charged && prendas.TryGetValue(charged, out var toCharge)
+                ? toCharge.ChargeTotal
+                : null;
             return new ChoferParadaDto(
                 p.Id, p.Order, p.Kind, p.Category, p.State, p.Turno, p.SpecificTime, p.Before, p.Priority, p.PedidoId,
                 p.Name, d.Phone, address, d.References, p.ZonaCode, p.Lat, p.Lng, p.GarmentsApprox, d.Lineas, p.Notes,
@@ -149,7 +157,10 @@ public class ChoferService(
                 p.Kind == ParadaKind.Recoleccion && p.PedidoId is { } withPrendas && prendas.TryGetValue(withPrendas, out var list)
                     ? list.Items.Select(i => new ChoferPrendaDto(i.Id, i.Name, i.Quantity, i.Unit, i.Text, i.Received)).ToList()
                     : null,
-                VisitClosing.NotDoneReasonType(p.Kind) is { } reasonType ? motivos[reasonType].ToList() : []);
+                VisitClosing.NotDoneReasonType(p.Kind) is { } reasonType ? motivos[reasonType].ToList() : [],
+                ChargeRules.Left(total, paidBefore),
+                VisitClosing.Payment(p.Kind, p.Category, p.PedidoId is not null, ChargeRules.PaidInFull(total, paidBefore)),
+                paidBefore > 0 ? paidBefore : null);
         }).ToList();
 
         var next = isToday ? ChoferFlow.Next(Flow(paradas)) : null;

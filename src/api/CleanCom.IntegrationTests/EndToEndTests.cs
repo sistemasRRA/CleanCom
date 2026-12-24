@@ -108,7 +108,7 @@ public class EndToEndTests(ApiFactory api)
         Assert.Contains("marca cuántas recibiste", (await withoutChecklist.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
         await WorkVisitAsync(chofer, paradaId, signs: false, new
         {
-            localId = "e2e-cierre-1", garments = 6, notes = (string?)null, formaPagoId = 1, paymentAmount = 200m, lat = Lat, lng = Lng,
+            localId = "e2e-cierre-1", garments = 6, notes = (string?)null, payments = new[] { new { formaPagoId = 1, amount = 100m } }, lat = Lat, lng = Lng,
             prendas = new[] { new { id = camisaPrenda.GetProperty("id").GetInt32(), quantity = 2m } },
         });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
@@ -129,7 +129,7 @@ public class EndToEndTests(ApiFactory api)
         }
         // Back at Leones: what was collected is left at the sucursal, with its photo, before closing the shift.
         await SucursalAsync(chofer, pedidoId, "EntregaEnSucursal");
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { formaPagoId = 1, amount = 200m } }, localId = "e2e-fin-1" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { formaPagoId = 1, amount = 100m } }, localId = "e2e-fin-1" });
 
         // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.
         api.Clock.MoveTo(recoleccionDay, new TimeOnly(18, 0));
@@ -160,7 +160,15 @@ public class EndToEndTests(ApiFactory api)
         // The chofer puts their photo from the app; on the way, the invitado sees their name, the plate and the photo.
         await (await chofer.PostAsync("/perfil/foto", PngForm("file"))).ReadOkAsync();
         var app = await api.InvitadoAsync("5532000101");
-        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, formaPagoId = 1, paymentAmount = 280m, lat = Lat, lng = Lng }, async () =>
+        // The total is the price list by what the chofer received (2 camisas at $89 = $178), less the $100 paid at the
+        // recolección (cobro anticipado): $78 left, still required (contra entrega).
+        var entrega = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("paradas").EnumerateArray().Single(p => p.GetProperty("id").GetInt32() == paradaId);
+        Assert.Equal(78m, entrega.GetProperty("chargeTotal").GetDecimal());
+        Assert.Equal(100m, entrega.GetProperty("paidBefore").GetDecimal());
+        Assert.Equal("Required", entrega.GetProperty("payment").GetString());
+        // Paid in two formas de pago, more than what was left.
+        var payments = new[] { new { formaPagoId = 1, amount = 100m }, new { formaPagoId = 2, amount = 80m } };
+        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, payments, lat = Lat, lng = Lng }, async () =>
         {
             var seguimiento = (await app.GetOkAsync($"/yo/pedidos/{pedidoId}/seguimiento")).GetProperty("chofer");
             Assert.Equal("Chofer", seguimiento.GetProperty("name").GetString());
@@ -171,7 +179,10 @@ public class EndToEndTests(ApiFactory api)
             Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
         });
         Assert.Equal("Entregado", await EtapaAsync(admin, pedidoId));
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = new[] { new { formaPagoId = 1, amount = 280m } }, localId = "e2e-fin-2" });
+        var cobroNotice = Assert.Single((await admin.GetOkAsync("/avisos-oficina")).GetProperty("avisos").EnumerateArray(),
+            a => a.GetProperty("kind").GetString() == "CobroDiferente" && a.GetProperty("pedidoId").GetInt32() == pedidoId);
+        Assert.Equal("Cobro distinto en la entrega de Paula Punta a Punta (ruta E2E): Cobró $180 más $100 en la recolección de $178 (sobran $102).", cobroNotice.GetProperty("text").GetString());
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = payments, localId = "e2e-fin-2" });
 
         // The invitado was told at every step, once each (prendas en proceso is off by default).
         var avisos = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()
@@ -201,7 +212,9 @@ public class EndToEndTests(ApiFactory api)
         var entregaRow = rows.Single(v => v.GetProperty("kind").GetString() == "Entrega");
         Assert.NotEqual(JsonValueKind.Null, entregaRow.GetProperty("signatureId").ValueKind);
         Assert.Contains("E2E-0001", entregaRow.GetProperty("tickets").EnumerateArray().Select(t => t.GetString()));
-        Assert.Equal(480m, visitas.GetProperty("totals").GetProperty("collected").GetDecimal());
+        Assert.Equal("Efectivo $100 + Tarjeta de crédito $80", entregaRow.GetProperty("formaPago").GetString());
+        Assert.Equal(180m, entregaRow.GetProperty("paymentAmount").GetDecimal());
+        Assert.Equal(280m, visitas.GetProperty("totals").GetProperty("collected").GetDecimal());
 
         // Caja: the corte of the day, with the cash recorded in the visit and declared at the end of the shift.
         var corte = (await admin.GetOkAsync($"/cortes?fecha={entregaDay:yyyy-MM-dd}")).GetProperty("cortes").EnumerateArray()
@@ -215,7 +228,7 @@ public class EndToEndTests(ApiFactory api)
             .Single(r => r.GetProperty("code").GetString() == Code);
         Assert.Equal(1, panel.GetProperty("entregas").GetInt32());
         Assert.Equal(1, panel.GetProperty("entregasPlanned").GetInt32());
-        Assert.Equal(280m, panel.GetProperty("collected").GetDecimal());
+        Assert.Equal(180m, panel.GetProperty("collected").GetDecimal());
 
         // KPIs: the pedido counts in each indicator of its day (the month of the recolección or of the entrega).
         async Task<JsonElement[]> KpiAsync(string key, DateOnly day) =>

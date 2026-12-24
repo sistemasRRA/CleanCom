@@ -18,16 +18,21 @@ public record ArriveRequest(double? Lat, double? Lng, bool ConfirmOutsideRadius,
 /// A recolección whose pedido has prendas: what the chofer received of each one (every prenda once; pieces counted,
 /// kilos the quantity scheduled or 0). See PrendaChecklist.
 /// </param>
+/// <param name="Payments">
+/// The payment received, split by forma de pago (each one once). Required at the entrega of a pedido. See ChargeRules.
+/// </param>
 public record CloseVisitRequest(
     string? LocalId,
     int? Garments,
     string? Notes,
-    int? FormaPagoId,
-    decimal? PaymentAmount,
+    IReadOnlyList<PaymentRequest>? Payments,
     double? Lat,
     double? Lng,
     DateTimeOffset? At = null,
     IReadOnlyList<ReceivedPrendaRequest>? Prendas = null);
+
+/// <summary>One forma de pago of the payment received at the entrega and its amount.</summary>
+public record PaymentRequest(int FormaPagoId, decimal Amount);
 
 /// <summary>What the chofer received of one prenda of the pedido (<c>Id</c> of the prenda in the ruta).</summary>
 public record ReceivedPrendaRequest(int Id, decimal Quantity);

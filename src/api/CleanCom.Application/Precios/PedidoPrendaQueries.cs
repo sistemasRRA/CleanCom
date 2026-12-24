@@ -25,7 +25,7 @@ public static class PedidoPrendaQueries
                 Math.Round(r.Amount * r.Quantity, 2, MidpointRounding.AwayFromZero),
                 PedidoPrendaRules.Describe(r.Name, r.Quantity, r.Unit), r.Id, r.ReceivedQuantity,
                 PrendaChecklist.LineDifference(r.Unit, r.Quantity, r.ReceivedQuantity))).ToList();
-            return new PedidoPrendasDto(items, items.Sum(i => i.Total));
+            return new PedidoPrendasDto(items, items.Sum(i => i.Total), items.Sum(i => ChargeRules.LineTotal(i.Quantity, i.Received, i.Amount)));
         });
     }
 

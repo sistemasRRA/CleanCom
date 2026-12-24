@@ -18,6 +18,14 @@ export function declarables(formas: FormaPago[], recorded: Schemas['PaymentTotal
   return list;
 }
 
+/** An amount typed by the chofer ("350.50" or "350,50"), or null when empty or not a number. */
+export const parseAmount = (text: string): number | null => {
+  const clean = text.trim().replace(/\$|\s/g, '').replace(',', '.');
+  if (!clean) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
 export const money = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 });
 
 export const km = (n: number) => `${n.toLocaleString('es-MX')} km`;

@@ -3,11 +3,12 @@ using CleanCom.Application.Avisos;
 using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
 using CleanCom.Application.Promociones;
-using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Agenda;
+using CleanCom.Domain.Avisos;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Pedidos;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using FluentValidation;
@@ -102,7 +103,8 @@ public class PedidoBoardService(
             {
                 p.Id, p.Kind, p.RutaDia!.Date, p.RutaDia.Ruta!.Code, p.State, p.ArrivedAt, p.Active, p.ClosedAt, p.GarmentsCollected, p.CloseNotes, p.Turno,
                 Reason = p.NoRealizadaReasonId == null ? null : db.Reasons.Where(x => x.Id == p.NoRealizadaReasonId).Select(x => x.Text).FirstOrDefault(),
-                Cobro = db.ReferencePayments.Where(c => c.ParadaId == p.Id && c.Active).Select(c => new { Forma = c.FormaPago!.Name, c.Amount }).FirstOrDefault(),
+                Cobros = db.ReferencePayments.Where(c => c.ParadaId == p.Id && c.Active).OrderBy(c => c.Id)
+                    .Select(c => new { Forma = c.FormaPago!.Name, c.Amount }).ToList(),
                 Evidence = p.Evidence.Where(e => e.Active).OrderBy(e => e.TakenAt)
                     .Select(e => new EvidenceRefDto(e.Id, e.Kind, e.TakenAt, e.DistanceMeters)).ToList(),
             })
@@ -112,10 +114,14 @@ public class PedidoBoardService(
         var address = info.Street + (info.ExteriorNumber is null ? "" : $" {info.ExteriorNumber}")
             + (info.InteriorNumber is null ? "" : $" int. {info.InteriorNumber}") + (info.Neighborhood is null ? "" : $", {info.Neighborhood}");
         return new PedidoDetailDto(card, address, info.DriverNotes, info.Origin, info.RegisteredAt, history, tickets,
-            paradas.Select(p => new PedidoParadaDto(p.Id, p.Kind, p.Date, AgendaCalculator.Format(p.Date), p.Code, p.State, p.ArrivedAt, p.Active,
-                p.ClosedAt, p.GarmentsCollected,
-                string.Join(" · ", new[] { p.Reason, p.CloseNotes }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } note ? note : null,
-                p.Cobro?.Forma, p.Cobro?.Amount, p.Evidence, p.Turno)).ToList(),
+            paradas.Select(p =>
+            {
+                var (formas, paid) = ChargeRules.Describe(p.Cobros.Select(c => (c.Forma, c.Amount)).ToList());
+                return new PedidoParadaDto(p.Id, p.Kind, p.Date, AgendaCalculator.Format(p.Date), p.Code, p.State, p.ArrivedAt, p.Active,
+                    p.ClosedAt, p.GarmentsCollected,
+                    string.Join(" · ", new[] { p.Reason, p.CloseNotes }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } note ? note : null,
+                    formas, paid, p.Evidence, p.Turno);
+            }).ToList(),
             await beneficios.ForPedidoAsync(id, ct),
             await avisos.ForPedidoAsync(id, ct),
             await sucursal.ForPedidoAsync(id, ct),

@@ -24,10 +24,5 @@ export const parseKm = (text: string): number | null => {
   return digits ? Number(digits) : null;
 };
 
-/** An amount typed by the chofer ("350.50" or "350,50"), or null when empty or not a number. */
-export const parseAmount = (text: string): number | null => {
-  const clean = text.trim().replace(/\$|\s/g, '').replace(',', '.');
-  if (!clean) return null;
-  const n = Number(clean);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-};
+// Shared with the visit's payment.
+export { parseAmount } from '../../../common/pagos';

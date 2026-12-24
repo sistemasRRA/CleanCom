@@ -119,6 +119,12 @@ export function PedidoDialog({ id, onClose }: { id: number; onClose: () => void 
                     <strong>Estimado: {price(d.prendas.estimatedTotal)}</strong>{' '}
                     <span className="muted">con los precios del día que se agendó, sin descuentos</span>
                   </li>
+                  {d.prendas.chargeTotal !== d.prendas.estimatedTotal && (
+                    <li>
+                      <strong>A cobrar en la entrega: {price(d.prendas.chargeTotal)}</strong>{' '}
+                      <span className="muted">con lo que recibió el chofer</span>
+                    </li>
+                  )}
                 </ul>
               </>
             )}

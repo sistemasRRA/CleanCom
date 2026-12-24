@@ -36,7 +36,7 @@ public class VisitClosingTests
     [Fact]
     public void The_photo_is_required_when_the_setting_says_so()
     {
-        var data = new VisitCloseData(5, null, null, Photos: 0);
+        var data = new VisitCloseData(5, [], Photos: 0);
         Assert.Throws<DomainException>(() => VisitClosing.EnsureComplete(ParadaKind.Recoleccion, true, data, photoRequired: true));
         VisitClosing.EnsureComplete(ParadaKind.Recoleccion, true, data, photoRequired: false);
     }
@@ -45,21 +45,48 @@ public class VisitClosingTests
     public void A_recoleccion_of_a_pedido_needs_the_prendas()
     {
         var error = Assert.Throws<DomainException>(() =>
-            VisitClosing.EnsureComplete(ParadaKind.Recoleccion, true, new VisitCloseData(null, null, null, 1), true));
+            VisitClosing.EnsureComplete(ParadaKind.Recoleccion, true, new VisitCloseData(null, [], 1), true));
         Assert.Equal("Escribe cuántas prendas recogiste.", error.Message);
         // A traslado only confirms.
-        VisitClosing.EnsureComplete(ParadaKind.Traslado, false, new VisitCloseData(null, null, null, 1), true);
+        VisitClosing.EnsureComplete(ParadaKind.Traslado, false, new VisitCloseData(null, [], 1), true);
+    }
+
+    [Theory]
+    [InlineData(ParadaKind.Entrega, null, true, PaymentAsk.Required)]
+    [InlineData(ParadaKind.RecoleccionYEntrega, ParadaCategory.ClienteFinal, true, PaymentAsk.Required)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Convenio, false, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.ClienteFinal, false, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Traspaso, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Recoleccion, ParadaCategory.Insumos, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Insumos, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Recoleccion, null, true, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Recoleccion, ParadaCategory.Convenio, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Traslado, null, false, PaymentAsk.None)]
+    public void Entregas_charge_recolecciones_may_charge_ahead_and_traspasos_or_insumos_never(ParadaKind kind, ParadaCategory? category, bool hasPedido, PaymentAsk expected) =>
+        Assert.Equal(expected, VisitClosing.Payment(kind, category, hasPedido));
+
+    [Fact]
+    public void An_entrega_paid_in_full_at_its_recoleccion_does_not_require_the_payment_again() =>
+        Assert.Equal(PaymentAsk.Optional, VisitClosing.Payment(ParadaKind.Entrega, null, hasPedido: true, paidInFull: true));
+
+    [Fact]
+    public void A_traspaso_does_not_take_a_payment()
+    {
+        var error = Assert.Throws<DomainException>(() =>
+            VisitClosing.EnsureComplete(ParadaKind.Entrega, false, new VisitCloseData(null, [new(1, 100)], 1), true, ParadaCategory.Traspaso));
+        Assert.Equal("Esta visita no lleva cobro.", error.Message);
+        VisitClosing.EnsureComplete(ParadaKind.Entrega, false, new VisitCloseData(null, [], 1), true, ParadaCategory.Traspaso);
     }
 
     [Fact]
-    public void The_reference_payment_needs_forma_and_monto()
+    public void The_entrega_of_a_pedido_needs_the_payment()
     {
-        Assert.Throws<DomainException>(() =>
-            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, null, 1), true));
-        Assert.Throws<DomainException>(() =>
-            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, 0, 1), true));
-        VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, 350, 1), true);
-        VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, null, null, 1), true);
+        var error = Assert.Throws<DomainException>(() =>
+            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, [], 1), true));
+        Assert.Equal("Registra el pago: la forma de pago y el monto recibido.", error.Message);
+        VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, [new(1, 350)], 1), true);
+        // An entrega without pedido (a parada fija) does not charge.
+        VisitClosing.EnsureComplete(ParadaKind.Entrega, false, new VisitCloseData(null, [], 1), true);
     }
 
     [Fact]
