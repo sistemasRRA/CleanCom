@@ -35,7 +35,6 @@ public class SettingCatalogTests
     [InlineData(CrmNewDays, "45")]
     [InlineData(CrmInactiveDays, "120")]
     [InlineData(CrmAtRiskFactor, "2")]
-    [InlineData(BaseLocation, "19.3608092,-99.1968494")]
     [InlineData(RutaLateWeight, "10")]
     [InlineData(RutaSlackWeight, "0.2")]
     [InlineData(RutaTrafficFactor, "1")]

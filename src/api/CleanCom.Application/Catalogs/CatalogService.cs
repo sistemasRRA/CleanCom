@@ -75,6 +75,7 @@ public class CatalogService(ICleanComDbContext db, IServiceProvider validators)
     public async Task<LugarDto> CreateLugarAsync(SaveLugarRequest r, CancellationToken ct)
     {
         await Validate(r, ct);
+        await CheckBaseAsync(null, r, ct);
         var lugar = new Lugar();
         ApplyLugar(lugar, r);
         db.Lugares.Add(lugar);
@@ -86,6 +87,7 @@ public class CatalogService(ICleanComDbContext db, IServiceProvider validators)
     {
         await Validate(r, ct);
         var lugar = await db.Lugares.FindAsync([id], ct) ?? throw new NotFoundException($"El lugar {id} no existe.");
+        await CheckBaseAsync(lugar, r, ct);
         ApplyLugar(lugar, r);
         await db.SaveChangesAsync(ct);
         return ToLugarDto(lugar);
@@ -94,8 +96,27 @@ public class CatalogService(ICleanComDbContext db, IServiceProvider validators)
     public async Task DeactivateLugarAsync(int id, CancellationToken ct)
     {
         var lugar = await db.Lugares.FindAsync([id], ct) ?? throw new NotFoundException($"El lugar {id} no existe.");
+        if (BaseRules.Conflict(lugar.Name, BaseRules.IsBase(lugar.Type, lugar.Active), false, null) is { } conflict)
+        {
+            throw new ConflictException(conflict);
+        }
         lugar.Active = false;
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>There is always exactly one base (<see cref="BaseRules"/>).</summary>
+    private async Task CheckBaseAsync(Lugar? lugar, SaveLugarRequest r, CancellationToken ct)
+    {
+        var id = lugar?.Id ?? 0;
+        var otherBase = await db.Lugares.AsNoTracking()
+            .Where(l => l.Type == LugarType.Base && l.Active && l.Id != id)
+            .Select(l => l.Name)
+            .FirstOrDefaultAsync(ct);
+        var wasBase = lugar is not null && BaseRules.IsBase(lugar.Type, lugar.Active);
+        if (BaseRules.Conflict(lugar?.Name ?? r.Name.Trim(), wasBase, BaseRules.IsBase(r.Type, r.Active), otherBase) is { } conflict)
+        {
+            throw new ConflictException(conflict);
+        }
     }
 
     private static void ApplyLugar(Lugar lugar, SaveLugarRequest r)

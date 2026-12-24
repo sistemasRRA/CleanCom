@@ -19,6 +19,7 @@ public class SettingService(
         var now = clock.UtcNow;
 
         return SettingCatalog.Definitions
+            .Where(d => !d.Retired)
             .Select(d =>
             {
                 var current = SettingResolver.Current(history, d.Key, now);

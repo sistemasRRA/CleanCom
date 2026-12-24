@@ -16,7 +16,7 @@ const RoutesMap = lazy(() => import('../../../shared/components/RoutesMap').then
 
 /**
  * Rutas (docs/pantallas/oficina/rutas.md): the plan of each ruta for a day with chofer, order, estimated times,
- * lunch, return to Leones and alerts. Everything is calculated by the API. Live: when anyone saves a change to a ruta of
+ * lunch, return to the base and alerts. Everything is calculated by the API. Live: when anyone saves a change to a ruta of
  * the day shown (another user, Optimizar, the agenda, the chofer's app), the API says so and the screen reloads.
  */
 export function Rutas() {
@@ -47,7 +47,7 @@ export function Rutas() {
 
   return (
     <div className="stack">
-      <PageHeader title="Rutas" description="Planeación del día por ruta: chofer, paradas en orden, horas estimadas y regreso a Leones.">
+      <PageHeader title="Rutas" description="Planeación del día por ruta: chofer, paradas en orden, horas estimadas y regreso a la base.">
         <button type="button" className="small" onClick={() => setDate(addDays(date, -1))}>
           ◀
         </button>
@@ -70,7 +70,7 @@ export function Rutas() {
             {/* Side by side on a wide screen (F, K…), one under the other on a narrow one; the map goes below. */}
             <div className="rutas-grid">
               {d.rutas.map((r) => (
-                <RutaCard key={r.rutaId} plan={r} date={d.date} />
+                <RutaCard key={r.rutaId} plan={r} date={d.date} baseName={d.baseName} />
               ))}
             </div>
             {d.rutas.length > 0 && (
@@ -89,7 +89,7 @@ export function Rutas() {
                       </div>
                     }
                   >
-                    <RoutesMap base={{ lat: d.baseLat, lng: d.baseLng }} rutas={d.rutas} />
+                    <RoutesMap base={{ name: d.baseName, lat: d.baseLat, lng: d.baseLng }} rutas={d.rutas} />
                   </Suspense>
                 </div>
               </section>

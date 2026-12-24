@@ -1,3 +1,4 @@
+using CleanCom.Application.Catalogs;
 using CleanCom.Application.Common;
 using CleanCom.Application.Fleet;
 using CleanCom.Application.Operations;
@@ -66,6 +67,7 @@ public class RutaDiaService(
         return new RutasDiaDto(day, AgendaCalculator.Format(day), nonWorking,
             await travel.DescribeAsync(ct),
             plans,
+            context.BaseName,
             context.Base.Base.Lat,
             context.Base.Base.Lng);
     }
@@ -648,14 +650,15 @@ public class RutaDiaService(
         int EntregaMinutes,
         int TransferMinutes,
         TimeOnly MorningEnd,
-        PlanSettings Base);
+        PlanSettings Base,
+        string BaseName);
 
     private async Task<DayContext> ContextAsync(DateOnly date, CancellationToken ct)
     {
-        var (lat, lng) = SettingValue.AsCoordinate(await settings.GetAsync(SettingKeys.BaseLocation, null, ct));
+        var baseLugar = await db.BaseAsync(ct);
         var morning = await settings.GetTimeRangeAsync(SettingKeys.TurnoMorning, ct);
         var basePlan = new PlanSettings(
-            new GeoPoint(lat, lng),
+            baseLugar.Location,
             Minutes(await settings.GetTimeAsync(SettingKeys.RutaBaseDeparture, ct)),
             0,
             Minutes(await settings.GetTimeAsync(SettingKeys.LunchFrom, ct)),
@@ -673,7 +676,8 @@ public class RutaDiaService(
             await settings.GetIntegerAsync(SettingKeys.ParadaEntregaMinutes, ct),
             await settings.GetIntegerAsync(SettingKeys.ParadaTransferMinutes, ct),
             morning.End,
-            basePlan);
+            basePlan,
+            baseLugar.Name);
     }
 
     private async Task<PlanSettings> PlanSettingsAsync(Ruta ruta, DateOnly date, DayContext context, CancellationToken ct)

@@ -10,7 +10,7 @@ import { ParadaRow } from './ParadaRow';
 import { AddDialog } from './AddParadaDialog';
 import { rutasApi } from '../services/rutasApi';
 
-export function RutaCard({ plan: r, date }: { plan: Plan; date: string }) {
+export function RutaCard({ plan: r, date, baseName }: { plan: Plan; date: string; baseName: string }) {
   const canEdit = useSession().can('rutas', 'edit');
   const ask = useConfirm();
   const operadores = useOperadores();
@@ -143,7 +143,7 @@ export function RutaCard({ plan: r, date }: { plan: Plan; date: string }) {
               <tr className="ruta-base">
                 <td></td>
                 <td className="num">{hm(r.departure)}</td>
-                <td colSpan={canEdit ? 5 : 4}>Salida de Leones (carga de la unidad)</td>
+                <td colSpan={canEdit ? 5 : 4}>Salida de {baseName} (carga de la unidad)</td>
               </tr>
               {r.paradas.map((p, i) => (
                 <Fragment key={p.id}>
@@ -176,7 +176,7 @@ export function RutaCard({ plan: r, date }: { plan: Plan; date: string }) {
               <tr className={`ruta-base${late ? ' late' : ''}`}>
                 <td></td>
                 <td className="num">{hm(r.returnAt)}</td>
-                <td colSpan={canEdit ? 5 : 4}>Entrega de ruta en Leones (descarga)</td>
+                <td colSpan={canEdit ? 5 : 4}>Entrega de ruta en {baseName} (descarga)</td>
               </tr>
             </tbody>
           </table>

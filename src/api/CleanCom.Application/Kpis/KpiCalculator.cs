@@ -1,3 +1,4 @@
+using CleanCom.Application.Catalogs;
 using CleanCom.Application.Common;
 using CleanCom.Application.Operations;
 using CleanCom.Application.Routing;
@@ -237,11 +238,11 @@ public class KpiCalculator(ICleanComDbContext db, ISettingService settings, Ruta
             return [];
         }
 
-        var (baseLat, baseLng) = SettingValue.AsCoordinate(await settings.GetAsync(SettingKeys.BaseLocation, null, ct));
+        var baseLocation = (await db.BaseAsync(ct)).Location;
         var trips = new List<(KpiRow Row, GeoPoint From, GeoPoint To, double Minutes, DateTimeOffset At)>();
         foreach (var day in arrived.GroupBy(v => v.RutaDiaId))
         {
-            GeoPoint? previous = new GeoPoint(baseLat, baseLng);
+            GeoPoint? previous = baseLocation;
             foreach (var v in day.OrderBy(v => v.ArrivedAt))
             {
                 GeoPoint? to = v.Place is null ? null : new GeoPoint(v.Place.Y, v.Place.X);
