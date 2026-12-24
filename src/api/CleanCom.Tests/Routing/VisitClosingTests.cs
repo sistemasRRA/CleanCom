@@ -66,8 +66,8 @@ public class VisitClosingTests
         Assert.Equal(expected, VisitClosing.Payment(kind, category, hasPedido));
 
     [Fact]
-    public void An_entrega_paid_at_its_recoleccion_does_not_require_the_payment_again() =>
-        Assert.Equal(PaymentAsk.Optional, VisitClosing.Payment(ParadaKind.Entrega, null, hasPedido: true, paidBefore: true));
+    public void An_entrega_paid_in_full_at_its_recoleccion_does_not_require_the_payment_again() =>
+        Assert.Equal(PaymentAsk.Optional, VisitClosing.Payment(ParadaKind.Entrega, null, hasPedido: true, paidInFull: true));
 
     [Fact]
     public void A_traspaso_does_not_take_a_payment()

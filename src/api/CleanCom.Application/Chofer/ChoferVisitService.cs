@@ -102,8 +102,11 @@ public class ChoferVisitService(
         var paidBefore = VisitClosing.IsEntrega(parada.Kind) && parada.PedidoId is { } paidPedidoId
             ? (await ChargeQueries.PaidAtRecoleccionAsync(db, [paidPedidoId], ct)).GetValueOrDefault(paidPedidoId)
             : 0;
+        var total = VisitClosing.IsEntrega(parada.Kind) && parada.PedidoId is { } totalPedidoId
+            ? ChargeRules.Total(await db.PedidoPrendas.Where(p => p.PedidoId == totalPedidoId).ToListAsync(ct))
+            : null;
         VisitClosing.EnsureComplete(parada.Kind, parada.PedidoId is not null,
-            new VisitCloseData(r.Garments, payments, photos), photoRequired, parada.Category, paidBefore > 0);
+            new VisitCloseData(r.Garments, payments, photos), photoRequired, parada.Category, ChargeRules.PaidInFull(total, paidBefore));
         if (payments.Count > 0)
         {
             await Catalogs.FormaPagoService.EnsureActiveAsync(db, payments.Select(p => p.FormaPagoId).ToList(), ct);
@@ -139,7 +142,7 @@ public class ChoferVisitService(
                 ? $"Recolección cerrada por el chofer: {r.Garments} prenda{(r.Garments == 1 ? "" : "s")}."
                 : "Entrega cerrada por el chofer.";
             if (VisitClosing.IsEntrega(parada.Kind)
-                && ChargeRules.Difference(ChargeRules.Total(await db.PedidoPrendas.Where(p => p.PedidoId == pedidoId).ToListAsync(ct)), payments, paidBefore) is { } charged)
+                && ChargeRules.Difference(total, payments, paidBefore) is { } charged)
             {
                 // Charged a different amount from the price list: in the pedido's history and to the office bell.
                 note += $" {charged}";

@@ -204,8 +204,8 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 - **Pago en la entrega (obligatorio):** la entrega de un pedido no se cierra sin el pago: una o varias formas de pago (hasta 5, cada una una vez) con su monto mayor a $0. Al elegir una forma, la app la llena con lo que falta del total. Ejemplo: total $419.50, $200 en efectivo y $219.50 con tarjeta de crédito. Un pedido que el invitado ya pagó por transferencia se cierra con la forma **Transferencia** y su monto.
 - **Qué visita lleva cobro:**
     - **Traspasos e insumos** (paradas fijas de esas categorías): nunca; la app no muestra el pago y el API lo rechaza ("Esta visita no lleva cobro."). Tampoco los traslados ni las recolecciones sin pedido.
-    - **Recolección de un pedido:** opcional, es el **cobro anticipado** (cuenta en el KPI del mismo nombre).
-    - **Entrega de un pedido:** obligatorio, salvo que ya se cobró algo en su recolección; ahí es opcional y el chofer ve "Ya pagó $100 en la recolección" y lo que falta. Ejemplo: total $178, cobró $100 al recoger → falta $78.
+    - **Recolección de un pedido:** opcional, es el **pago anticipado** cuando pasa el chofer (cuenta en el KPI "Cobro anticipado"). Puede ser todo o una parte.
+    - **Entrega de un pedido (contra entrega):** obligatorio mientras falte por cobrar. El chofer ve "Ya pagó $100 en la recolección" y lo que falta. Ejemplo: total $178, pagó $100 al recoger → falta $78, obligatorio. Si al recoger pagó todo (o el pedido no tiene total de la lista y pagó algo), en la entrega es opcional.
     - **Entrega de una parada fija de cliente o convenio** (sin pedido): opcional.
     - Confirmado con CleanCom el 24 de diciembre de 2026.
 - **Cobro distinto:** si la suma cobrada en la entrega, más lo cobrado en la recolección, no es el total a cobrar, queda en el historial del pedido ("Cobró $180 más $100 en la recolección de $178 (sobran $102).") y llega a la campana de oficina el aviso **"Cobro distinto"** (grupo Invitados). Sin total no se compara.

@@ -146,6 +146,9 @@ public class ChoferService(
                 : [];
             var address = p.Address is not null && d.Interior is not null ? InsertInterior(p.Address, d.Interior) : p.Address;
             var paidBefore = VisitClosing.IsEntrega(p.Kind) && p.PedidoId is { } aheadId ? paidAhead.GetValueOrDefault(aheadId) : 0;
+            decimal? total = VisitClosing.IsEntrega(p.Kind) && p.PedidoId is { } charged && prendas.TryGetValue(charged, out var toCharge)
+                ? toCharge.ChargeTotal
+                : null;
             return new ChoferParadaDto(
                 p.Id, p.Order, p.Kind, p.Category, p.State, p.Turno, p.SpecificTime, p.Before, p.Priority, p.PedidoId,
                 p.Name, d.Phone, address, d.References, p.ZonaCode, p.Lat, p.Lng, p.GarmentsApprox, d.Lineas, p.Notes,
@@ -155,10 +158,8 @@ public class ChoferService(
                     ? list.Items.Select(i => new ChoferPrendaDto(i.Id, i.Name, i.Quantity, i.Unit, i.Text, i.Received)).ToList()
                     : null,
                 VisitClosing.NotDoneReasonType(p.Kind) is { } reasonType ? motivos[reasonType].ToList() : [],
-                VisitClosing.IsEntrega(p.Kind) && p.PedidoId is { } charged && prendas.TryGetValue(charged, out var toCharge)
-                    ? ChargeRules.Left(toCharge.ChargeTotal, paidBefore)
-                    : null,
-                VisitClosing.Payment(p.Kind, p.Category, p.PedidoId is not null, paidBefore > 0),
+                ChargeRules.Left(total, paidBefore),
+                VisitClosing.Payment(p.Kind, p.Category, p.PedidoId is not null, ChargeRules.PaidInFull(total, paidBefore)),
                 paidBefore > 0 ? paidBefore : null);
         }).ToList();
 

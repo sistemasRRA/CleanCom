@@ -73,6 +73,17 @@ public class ChargeRulesTests
     }
 
     [Fact]
+    public void Partly_paid_at_the_recoleccion_the_rest_is_charged_at_the_entrega()
+    {
+        Assert.False(ChargeRules.PaidInFull(178m, 100m)); // $78 left: required at the entrega.
+        Assert.True(ChargeRules.PaidInFull(178m, 178m));
+        Assert.True(ChargeRules.PaidInFull(178m, 200m));
+        Assert.True(ChargeRules.PaidInFull(null, 100m)); // No total to compare: what was paid counts.
+        Assert.False(ChargeRules.PaidInFull(178m, 0m));
+        Assert.False(ChargeRules.PaidInFull(null, 0m));
+    }
+
+    [Fact]
     public void A_split_payment_is_shown_in_one_line()
     {
         Assert.Equal(("Efectivo", 350m), ChargeRules.Describe([("Efectivo", 350m)]));

@@ -51,6 +51,12 @@ public static class ChargeRules
         }
     }
 
+    /// <summary>
+    /// Nothing is left to charge at the entrega: something was paid at the recolección and it covers the total, or there
+    /// is no total to compare. Partly paid, the rest is charged at the entrega (contra entrega).
+    /// </summary>
+    public static bool PaidInFull(decimal? total, decimal paidBefore) => paidBefore > 0 && (Left(total, paidBefore) ?? 0) == 0;
+
     /// <summary>What is left to charge at the entrega: the total less what was paid before (never below zero).</summary>
     public static decimal? Left(decimal? total, decimal paidBefore) => total is { } t ? Math.Max(t - paidBefore, 0) : null;
 

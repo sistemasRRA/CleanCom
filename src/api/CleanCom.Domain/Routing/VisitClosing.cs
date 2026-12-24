@@ -11,7 +11,7 @@ public enum PaymentAsk
     /// <summary>Traslados, traspasos, insumos and recolecciones without pedido: no payment at all.</summary>
     None,
     /// <summary>
-    /// It may be noted: the recolección of a pedido (cobro anticipado), the entrega of a pedido already paid before, and
+    /// It may be noted: the recolección of a pedido (cobro anticipado), the entrega of a pedido already paid in full, and
     /// the entrega of a parada fija of a client or convenio.
     /// </summary>
     Optional,
@@ -44,7 +44,7 @@ public static class VisitClosing
 
     /// <summary>Checks a visit done.</summary>
     public static void EnsureComplete(ParadaKind kind, bool hasPedido, VisitCloseData data, bool photoRequired, ParadaCategory? category = null,
-        bool paidBefore = false)
+        bool paidInFull = false)
     {
         if (photoRequired && data.Photos == 0)
         {
@@ -58,7 +58,7 @@ public static class VisitClosing
         {
             throw new DomainException("Las prendas deben estar entre 0 y 500.");
         }
-        var ask = Payment(kind, category, hasPedido, paidBefore);
+        var ask = Payment(kind, category, hasPedido, paidInFull);
         if (ask == PaymentAsk.None && data.Payments.Count > 0)
         {
             throw new DomainException("Esta visita no lleva cobro.");
@@ -70,12 +70,12 @@ public static class VisitClosing
     public static bool IsEntrega(ParadaKind kind) => kind is ParadaKind.Entrega or ParadaKind.RecoleccionYEntrega;
 
     /// <summary>
-    /// The payment at closing: required at the entrega of a pedido unless it was paid before (at its recolección);
+    /// The payment at closing: required at the entrega of a pedido unless it was paid in full at its recolección;
     /// optional at the recolección of a pedido (cobro anticipado) and at the entrega of a parada fija of a client or
     /// convenio; none for traspasos, insumos and every other visit.
     /// </summary>
-    /// <param name="paidBefore">The pedido already has a payment registered in an earlier visit.</param>
-    public static PaymentAsk Payment(ParadaKind kind, ParadaCategory? category, bool hasPedido, bool paidBefore = false)
+    /// <param name="paidInFull">Nothing is left to charge after what was paid at the recolección (<see cref="CleanCom.Domain.Precios.ChargeRules.PaidInFull"/>).</param>
+    public static PaymentAsk Payment(ParadaKind kind, ParadaCategory? category, bool hasPedido, bool paidInFull = false)
     {
         if (category is ParadaCategory.Traspaso or ParadaCategory.Insumos)
         {
@@ -89,7 +89,7 @@ public static class VisitClosing
         {
             return PaymentAsk.None;
         }
-        return hasPedido && !paidBefore ? PaymentAsk.Required : PaymentAsk.Optional;
+        return hasPedido && !paidInFull ? PaymentAsk.Required : PaymentAsk.Optional;
     }
 
     /// <summary>Checks a visit not done: motivo of the catalog or written, and photo when required.</summary>

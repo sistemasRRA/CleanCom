@@ -161,11 +161,11 @@ public class EndToEndTests(ApiFactory api)
         await (await chofer.PostAsync("/perfil/foto", PngForm("file"))).ReadOkAsync();
         var app = await api.InvitadoAsync("5532000101");
         // The total is the price list by what the chofer received (2 camisas at $89 = $178), less the $100 paid at the
-        // recolección (cobro anticipado): $78 left, and the payment is no longer required.
+        // recolección (cobro anticipado): $78 left, still required (contra entrega).
         var entrega = (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("paradas").EnumerateArray().Single(p => p.GetProperty("id").GetInt32() == paradaId);
         Assert.Equal(78m, entrega.GetProperty("chargeTotal").GetDecimal());
         Assert.Equal(100m, entrega.GetProperty("paidBefore").GetDecimal());
-        Assert.Equal("Optional", entrega.GetProperty("payment").GetString());
+        Assert.Equal("Required", entrega.GetProperty("payment").GetString());
         // Paid in two formas de pago, more than what was left.
         var payments = new[] { new { formaPagoId = 1, amount = 100m }, new { formaPagoId = 2, amount = 80m } };
         await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, payments, lat = Lat, lng = Lng }, async () =>
