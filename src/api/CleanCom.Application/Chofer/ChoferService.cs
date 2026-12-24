@@ -145,7 +145,7 @@ public class ChoferService(
                 p.Activity, p.Viaje, p.Arrival, d.EnCaminoAt, d.ArrivedAt, d.ArrivedDistanceMeters, d.ArrivedOutsideRadius,
                 d.ClosedAt, d.Photos, d.Signed, applied,
                 p.Kind == ParadaKind.Recoleccion && p.PedidoId is { } withPrendas && prendas.TryGetValue(withPrendas, out var list)
-                    ? list.Items.Select(i => i.Text).ToList()
+                    ? list.Items.Select(i => new ChoferPrendaDto(i.Id, i.Name, i.Quantity, i.Unit, i.Text, i.Received)).ToList()
                     : null,
                 VisitClosing.NotDoneReasonType(p.Kind) is { } reasonType ? motivos[reasonType].ToList() : []);
         }).ToList();

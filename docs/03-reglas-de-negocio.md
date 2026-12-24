@@ -435,6 +435,11 @@ Al agendar (Agendar o "Pedir servicio" en la app) se pueden elegir **prendas de 
 3. Se guardan **con el pedido** con nombre, cantidad y precio **del día que se agendó**: si después cambia la lista de Precios, el estimado no se mueve. Quitar una línea al agendar quita sus prendas.
 4. Es un **estimado sin descuentos**; el ticket real lo hace planta (o el POS). El chofer ve las prendas en la recolección ("3 × Camisa / blusa", "4.5 kg de Lavandería por kilo"); oficina en el detalle del pedido y el invitado en su seguimiento, con el total estimado.
 5. Hasta 100 renglones por pedido; cada prenda debe estar activa en la lista.
+6. **Prendas recibidas (checklist del chofer).** Al cerrar la recolección de un pedido con prendas, el chofer marca lo que de verdad recibió de cada una; la app empieza con lo elegido. Confirmado con CleanCom el 24 de diciembre de 2026.
+    - Las prendas por **pieza** se cuentan (0 a 500, piezas completas). Las de **kilo** solo se marcan "Recibido" o "No se recibió": el chofer no pesa en la puerta.
+    - Sin revisar todas las prendas de la lista no se cierra la recolección. Las **prendas recogidas** (total) siguen siendo obligatorias y no pueden ser menos que las piezas marcadas; las que pasen de la lista cuentan como "fuera de la lista" (no se cuentan si se recibieron kilos, porque sus piezas no se cuentan una a una).
+    - **Diferencias:** una pieza con otra cantidad ("Camisa / blusa: recibió 2 de 3"), un kilo no recibido ("Lavandería por kilo: no se recibió") y las prendas fuera de la lista ("4 prendas fuera de la lista"). Ejemplo: eligió 3 camisas y el chofer recibe 2 camisas y 6 prendas en total → "Camisa / blusa: recibió 2 de 3; 4 prendas fuera de la lista".
+    - Con diferencias, quedan en el historial del pedido ("Diferencias con lo elegido: …"), la ficha marca cada prenda que no coincide y llega a la campana de oficina el aviso **"Prendas distintas"** (grupo Invitados) para que oficina lo confirme con el invitado. Sin diferencias no hay aviso.
 
 ### ¿Llegamos?
 

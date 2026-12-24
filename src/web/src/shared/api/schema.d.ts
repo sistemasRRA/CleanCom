@@ -9114,7 +9114,7 @@ export interface components {
             rutaDate?: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno" | "RutaOptimizada" | "RutaPorRevisar" | "OrdenSugerido";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno" | "RutaOptimizada" | "RutaPorRevisar" | "OrdenSugerido" | "PrendasDiferentes";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */
@@ -9376,8 +9376,19 @@ export interface components {
             /** @default false */
             signed: boolean;
             beneficios?: null | components["schemas"]["ChoferBeneficioDto"][];
-            prendas?: null | string[];
+            prendas?: null | components["schemas"]["ChoferPrendaDto"][];
             motivos?: null | components["schemas"]["ChoferReasonDto"][];
+        };
+        ChoferPrendaDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: double */
+            quantity: number;
+            unit: components["schemas"]["PrecioUnit"];
+            text: string;
+            /** Format: double */
+            received: null | number;
         };
         ChoferPreviewDto: {
             ruta: components["schemas"]["ChoferRutaDto"];
@@ -9535,6 +9546,7 @@ export interface components {
             lng: null | number;
             /** Format: date-time */
             at?: null | string;
+            prendas?: null | components["schemas"]["ReceivedPrendaRequest"][];
         };
         CodeSentDto: {
             sentTo: string;
@@ -10980,6 +10992,14 @@ export interface components {
             /** Format: double */
             total: number;
             text: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            id: number;
+            /** Format: double */
+            received?: null | number;
+            difference?: null | string;
         };
         PedidoPrendasDto: {
             items: components["schemas"]["PedidoPrendaDto"][];
@@ -11279,6 +11299,12 @@ export interface components {
         };
         /** @enum {unknown} */
         ReasonType: "FailedEntrega" | "PlantaDelay" | "ContactResult" | "HowFoundUs" | "FailedRecoleccion";
+        ReceivedPrendaRequest: {
+            /** Format: int32 */
+            id: number;
+            /** Format: double */
+            quantity: number;
+        };
         RecurringPaymentDto: {
             /** Format: int32 */
             id: number;

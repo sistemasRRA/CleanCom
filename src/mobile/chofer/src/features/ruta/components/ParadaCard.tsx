@@ -80,7 +80,7 @@ export function ParadaCard({
           )}
           {(p.prendas ?? []).length > 0 && (
             // Prendas chosen when scheduling: what to expect at the door (an estimate).
-            <Text style={{ color: colors.text, fontSize: 13 }}>Prendas: {(p.prendas ?? []).join(', ')}</Text>
+            <Text style={{ color: colors.text, fontSize: 13 }}>Prendas: {(p.prendas ?? []).map((x) => x.text).join(', ')}</Text>
           )}
           {p.notes && <Text style={{ color: colors.warning, fontSize: 13 }}>Nota: {p.notes}</Text>}
           {(p.beneficios ?? []).map((b) => (

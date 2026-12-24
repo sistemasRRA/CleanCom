@@ -25,7 +25,7 @@ Cada pantalla se decide con `useLayout()` de `src/mobile/shared` (`isTablet`, `l
 3. **En camino:** abre Google Maps o Waze y avisa al invitado con su hora estimada y liga de seguimiento.
 4. **Llegué:** registra la hora real; se sugiere al entrar al radio de 300 m.
 5. **Cerrar la visita** según el tipo:
-    - Recolección: prendas aproximadas, foto, notas, beneficios usados. La parada muestra los beneficios que el invitado apartó (nombre, mecánica, condición y código); quedan usados al cerrar la recolección (hecho, semana 6).
+    - Recolección: prendas aproximadas, foto, notas, beneficios usados. Si el invitado eligió prendas al agendar, el chofer marca lo que recibió de cada una (piezas con + y −; kilos "Recibido" o "No se recibió"); una diferencia llega a oficina ([Prendas del pedido](../../03-reglas-de-negocio.md#prendas-del-pedido), punto 6). La parada muestra los beneficios que el invitado apartó (nombre, mecánica, condición y código); quedan usados al cerrar la recolección (hecho, semana 6).
     - Entrega: foto, firma del invitado, forma y monto de pago de referencia.
     - Traspaso o insumos: confirmar lo cargado o entregado.
     - No realizada: motivo de catálogo (la lista de recolecciones o la de entregas, según la visita) y foto; el pedido se reprograma y se avisa a oficina.
@@ -67,7 +67,7 @@ Cada pantalla se decide con `useLayout()` de `src/mobile/shared` (`isTablet`, `l
 - **Cerrar la visita** (semana 4, hecho). Botón "Cerrar visita" en la parada en camino o en sitio (o directo desde una pendiente que ya le toca). Pantalla con "Se realizó" o "No se realizó":
     - `POST /chofer/evidencias` (multipart): foto con la cámara, comprimida en el teléfono (calidad 50 %), con ubicación y distancia a la parada. JPG, PNG o WebP hasta 8 MB; el API revisa que de verdad sea imagen. Se guarda en disco (`Archivos:Ruta`).
     - `POST /chofer/evidencias/firma`: la firma con el dedo en la entrega; la app manda solo los trazos y el API dibuja un SVG.
-    - `POST /chofer/paradas/{id}/cerrar`: recolección con prendas (obligatorias si es de un pedido) → pedido Recolectado y sus prendas actualizadas; entrega con firma y forma y monto de pago de referencia → pedido Entregado; traslado, convenio o insumos solo confirma. Notas opcionales.
+    - `POST /chofer/paradas/{id}/cerrar`: recolección con prendas (obligatorias si es de un pedido) y, si el pedido tiene prendas elegidas, `prendas: [{ id, quantity }]` con lo recibido de cada una (las prendas llegan en la parada de `GET /chofer/ruta` con `id`, `quantity`, `unit` y `text`) → pedido Recolectado y sus prendas actualizadas; entrega con firma y forma y monto de pago de referencia → pedido Entregado; traslado, convenio o insumos solo confirma. Notas opcionales.
     - `POST /chofer/paradas/{id}/no-realizada`: motivo de catálogo o escrito, y foto. Los motivos llegan en cada parada de `GET /chofer/ruta` (`motivos`: los activos de "Recolección no realizada" en una recolección y de "Entrega no realizada" en las demás visitas), así que están también sin señal; un motivo de la otra lista se rechaza. Entrega → intento fallido y reprogramada; recolección → reprogramada; parada fija → solo queda no realizada.
     - Foto obligatoria según `Visita.FotoObligatoria`, en toda visita. Cada acción lleva `localId`: si la app reenvía (sin señal), el API responde lo mismo sin duplicar.
     - En oficina, la ficha del pedido muestra cuándo se cerró, prendas, notas o motivo, pago y las fotos y la firma (`GET /evidencias/{id}/archivo`).

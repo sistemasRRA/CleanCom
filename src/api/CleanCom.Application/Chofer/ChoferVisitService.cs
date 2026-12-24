@@ -10,6 +10,7 @@ using CleanCom.Domain.Common;
 using CleanCom.Domain.Geography;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Pedidos;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using CleanCom.Application.Pedidos;
@@ -98,10 +99,20 @@ public class ChoferVisitService(
         var photoRequired = await settings.GetBooleanAsync(SettingKeys.VisitPhotoRequired, ct);
         VisitClosing.EnsureComplete(parada.Kind, parada.PedidoId is not null,
             new VisitCloseData(r.Garments, r.PaymentMethod, r.PaymentAmount, photos), photoRequired);
+        // The chofer's checklist of the prendas the invitado chose (recolección of a pedido with prendas).
+        var prendas = parada.Kind == ParadaKind.Recoleccion && parada.PedidoId is { } withPrendas
+            ? await db.PedidoPrendas.Where(p => p.PedidoId == withPrendas && p.Active).OrderBy(p => p.Id).ToListAsync(ct)
+            : [];
+        var received = PrendaChecklist.Check(prendas, r.Prendas?.Select(x => new ReceivedPrenda(x.Id, x.Quantity)).ToList(), r.Garments);
+        var differences = PrendaChecklist.Differences(prendas, received, r.Garments);
 
         var at = chofer.ActionTime(r.At, date);
         Close(parada, ParadaState.Realizada, r.LocalId, r.Notes, r.Lat, r.Lng, at);
         parada.GarmentsCollected = r.Garments;
+        foreach (var prenda in prendas)
+        {
+            prenda.ReceivedQuantity = received[prenda.Id];
+        }
         if (r.PaymentMethod is { } method && r.PaymentAmount is { } amount)
         {
             db.ReferencePayments.Add(new ReferencePayment { ParadaId = parada.Id, Method = method, Amount = amount });
@@ -118,6 +129,14 @@ public class ChoferVisitService(
             var note = etapa == PedidoEtapa.Recolectado
                 ? $"Recolección cerrada por el chofer: {r.Garments} prenda{(r.Garments == 1 ? "" : "s")}."
                 : "Entrega cerrada por el chofer.";
+            if (differences.Count > 0)
+            {
+                // A difference with what the invitado chose: in the pedido's history and to the office bell.
+                note += $" Diferencias con lo elegido: {string.Join("; ", differences)}.";
+                var invitadoName = await db.Invitados.Where(i => i.Id == pedido.InvitadoId).Select(i => i.Name).FirstOrDefaultAsync(ct) ?? "el invitado";
+                var rutaCode = await db.Rutas.Where(x => x.Id == parada.RutaDia.RutaId).Select(x => x.Code).FirstAsync(ct);
+                avisos.Oficina(AvisoOficinaKind.PrendasDiferentes, pedido, PrendaChecklist.Notice(invitadoName, rutaCode, differences));
+            }
             if (PedidoFlow.Advance(pedido, etapa, at, note) is not null)
             {
                 await avisos.EtapaAsync(pedido, etapa, ct);
