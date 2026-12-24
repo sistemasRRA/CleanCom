@@ -436,7 +436,8 @@ internal class CorteCajaLineConfig : IEntityTypeConfiguration<CorteCajaLine>
         e.Property(x => x.Declared).HasPrecision(12, 2);
         e.Property(x => x.Registered).HasPrecision(12, 2);
         e.Property(x => x.Pos).HasPrecision(12, 2);
-        e.HasIndex(x => new { x.CorteCajaId, x.Method }).IsUnique();
+        e.HasIndex(x => new { x.CorteCajaId, x.FormaPagoId }).IsUnique();
+        e.HasOne(x => x.FormaPago).WithMany().HasForeignKey(x => x.FormaPagoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -505,6 +506,27 @@ internal class ReferencePaymentConfig : IEntityTypeConfiguration<ReferencePaymen
         e.Property(x => x.Amount).HasPrecision(12, 2);
         e.HasOne<Parada>().WithMany().HasForeignKey(x => x.ParadaId).OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(x => x.ParadaId);
+        e.HasOne(x => x.FormaPago).WithMany().HasForeignKey(x => x.FormaPagoId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal class FormaPagoConfig : IEntityTypeConfiguration<FormaPago>
+{
+    public void Configure(EntityTypeBuilder<FormaPago> e)
+    {
+        e.ToTable("FormasPago");
+        e.Property(x => x.Name).HasMaxLength(50);
+        // One turned off (inactive) can be added again with the same name.
+        e.HasIndex(x => x.Name).IsUnique().HasFilter("[active] = 1");
+        // The initial catalog; the office edits it in Operación › Formas de pago.
+        e.HasData(FormaPago.Defaults.Select((f, i) => new FormaPago
+        {
+            Id = f.Id,
+            Name = f.Name,
+            SortOrder = (i + 1) * 10,
+            Active = f.Active,
+            CreatedAt = Seed.Date,
+        }));
     }
 }
 
@@ -725,6 +747,7 @@ internal class PromocionConfig : IEntityTypeConfiguration<Promocion>
         e.HasIndex(x => new { x.Programa, x.Name }).IsUnique().HasFilter("[active] = 1");
         e.HasOne<LineaServicio>().WithMany().HasForeignKey(x => x.LineaServicioId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<LineaServicio>().WithMany().HasForeignKey(x => x.TriggerLineaServicioId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<FormaPago>().WithMany().HasForeignKey(x => x.FormaPagoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

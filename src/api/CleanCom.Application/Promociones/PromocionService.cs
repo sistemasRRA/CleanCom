@@ -36,6 +36,7 @@ public class PromocionService(
             })
             .ToDictionaryAsync(x => x.PromocionId, ct);
         var lineas = await db.LineasServicio.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name, ct);
+        var formas = await Catalogs.FormaPagoService.NamesAsync(db, ct);
         var cap = await settings.GetIntegerAsync(SettingKeys.PromocionesSelloCap, ct);
 
         int Granted(Promocion p) => stats.TryGetValue(p.Id, out var s) ? s.Granted : 0;
@@ -48,8 +49,8 @@ public class PromocionService(
             var granted = Granted(p);
             var sello = p.Programa == PromocionPrograma.Sellos;
             return new PromocionDto(p.Id, p.Programa, p.Name, p.LineaServicioId, Name(p.LineaServicioId), p.DiscountType, p.Value,
-                p.MinimumAmount, p.PaymentMethod, p.Stackable, p.TriggerLineaServicioId, Name(p.TriggerLineaServicioId), p.Description, p.Condition,
-                p.ValidityDays, p.Active, BeneficioRules.Mechanic(p, Name(p.LineaServicioId)), granted, Used(p),
+                p.MinimumAmount, p.FormaPagoId, p.Stackable, p.TriggerLineaServicioId, Name(p.TriggerLineaServicioId), p.Description, p.Condition,
+                p.ValidityDays, p.Active, BeneficioRules.Mechanic(p, Name(p.LineaServicioId), p.FormaPagoId is { } f ? formas.GetValueOrDefault(f) : null), granted, Used(p),
                 stats.TryGetValue(p.Id, out var s) ? s.Reserved : 0, BeneficioRules.RedemptionRate(granted, Used(p)),
                 sello ? BeneficioRules.RedemptionRate(sellosGranted, granted) : null,
                 sello && BeneficioRules.ExceedsShare(granted, sellosGranted, cap));
@@ -94,7 +95,7 @@ public class PromocionService(
         promocion.DiscountType = r.DiscountType;
         promocion.Value = r.DiscountType == DiscountType.ArticuloGratis ? 0 : r.Value;
         promocion.MinimumAmount = r.MinimumAmount;
-        promocion.PaymentMethod = r.PaymentMethod;
+        promocion.FormaPagoId = r.FormaPagoId;
         promocion.Stackable = r.Stackable;
         promocion.TriggerLineaServicioId = r.Programa == PromocionPrograma.Sellos ? r.TriggerLineaServicioId : null;
         promocion.Description = string.IsNullOrWhiteSpace(r.Description) ? null : r.Description.Trim();

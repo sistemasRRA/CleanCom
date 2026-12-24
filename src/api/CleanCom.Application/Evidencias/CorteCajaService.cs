@@ -36,6 +36,7 @@ public class CorteCajaService(
             .ToListAsync(ct);
         var ids = rutaDias.Select(d => d.Id).ToList();
         var registered = await RegisteredAsync(ids, ct);
+        var formas = await FormasAsync(ct);
         var cortes = await db.CortesCaja.AsNoTracking().Include(c => c.Lines).Where(c => ids.Contains(c.RutaDiaId)).ToDictionaryAsync(c => c.RutaDiaId, ct);
         var choferes = await ChoferNames.ForAsync(db, rutaDias.Select(d => (d.RutaId, d.OperadorId)), ct);
         var userIds = cortes.Values.SelectMany(c => new[] { c.ClosedBy, c.ReopenedBy })
@@ -51,7 +52,7 @@ public class CorteCajaService(
         var list = rutaDias
             // A ruta with nothing that day (no shift, no payments, no corte) has nothing to review.
             .Where(d => d.ShiftStartedAt != null || cortes.ContainsKey(d.Id) || registered.Any(r => r.Key.RutaDiaId == d.Id))
-            .Select(d => Build(d, cortes.GetValueOrDefault(d.Id), registered, choferes(d.RutaId, d.OperadorId), names, open.GetValueOrDefault(d.Id)))
+            .Select(d => Build(d, cortes.GetValueOrDefault(d.Id), registered, formas, choferes(d.RutaId, d.OperadorId), names, open.GetValueOrDefault(d.Id)))
             .ToList();
         return new CortesDto(day, AgendaCalculator.Format(day), list, list.Count(c => c.State == CorteState.PorRevisar));
     }
@@ -67,19 +68,25 @@ public class CorteCajaService(
             .FirstOrDefaultAsync(c => c.Id == corteId, ct)
             ?? throw new NotFoundException("El corte de caja no existe.");
         var registered = await RegisteredAsync([corte.RutaDiaId], ct);
-        var pos = (r.Pos ?? []).ToDictionary(p => p.Method, p => p.Amount);
+        var formas = await FormasAsync(ct);
+        var pos = (r.Pos ?? []).ToDictionary(p => p.FormaPagoId, p => p.Amount);
+        if (pos.Keys.Any(id => formas.All(f => f.Id != id)))
+        {
+            throw new DomainException("Una de las formas de pago no existe.");
+        }
         var lines = CorteCajaRules.Lines(
-            Enum.GetValues<PaymentMethod>().ToDictionary(m => m, m => registered.GetValueOrDefault((corte.RutaDiaId, m)).Amount),
-            corte.Lines.ToDictionary(l => l.Method, l => l.Declared),
+            formas.Select(f => (f.Id, f.Active)).ToList(),
+            registered.Where(x => x.Key.RutaDiaId == corte.RutaDiaId).ToDictionary(x => x.Key.FormaPagoId, x => x.Value.Amount),
+            corte.Lines.ToDictionary(l => l.FormaPagoId, l => l.Declared),
             pos);
         CorteCajaRules.EnsureCanClose(corte.ClosedAt is not null, lines, r.Notes);
 
         foreach (var line in lines)
         {
-            var row = corte.Lines.FirstOrDefault(l => l.Method == line.Method);
+            var row = corte.Lines.FirstOrDefault(l => l.FormaPagoId == line.FormaPagoId);
             if (row is null)
             {
-                row = new CorteCajaLine { Method = line.Method, Declared = 0 };
+                row = new CorteCajaLine { FormaPagoId = line.FormaPagoId, Declared = 0 };
                 corte.Lines.Add(row);
             }
             row.Registered = line.Registered;
@@ -157,39 +164,50 @@ public class CorteCajaService(
     }
 
     /// <summary>Reference payments recorded in the visits, per ruta del día and forma de pago.</summary>
-    private async Task<Dictionary<(int RutaDiaId, PaymentMethod Method), (decimal Amount, int Count)>> RegisteredAsync(
+    private async Task<Dictionary<(int RutaDiaId, int FormaPagoId), (decimal Amount, int Count)>> RegisteredAsync(
         IReadOnlyCollection<int> rutaDiaIds, CancellationToken ct) =>
         (await db.ReferencePayments.AsNoTracking()
             .Where(r => r.Active)
-            .Join(db.Paradas.Where(p => p.Active && rutaDiaIds.Contains(p.RutaDiaId)), r => r.ParadaId, p => p.Id, (r, p) => new { p.RutaDiaId, r.Method, r.Amount })
-            .GroupBy(x => new { x.RutaDiaId, x.Method })
-            .Select(g => new { g.Key.RutaDiaId, g.Key.Method, Amount = g.Sum(x => x.Amount), Count = g.Count() })
+            .Join(db.Paradas.Where(p => p.Active && rutaDiaIds.Contains(p.RutaDiaId)), r => r.ParadaId, p => p.Id, (r, p) => new { p.RutaDiaId, r.FormaPagoId, r.Amount })
+            .GroupBy(x => new { x.RutaDiaId, x.FormaPagoId })
+            .Select(g => new { g.Key.RutaDiaId, g.Key.FormaPagoId, Amount = g.Sum(x => x.Amount), Count = g.Count() })
             .ToListAsync(ct))
-        .ToDictionary(x => (x.RutaDiaId, x.Method), x => (x.Amount, x.Count));
+        .ToDictionary(x => (x.RutaDiaId, x.FormaPagoId), x => (x.Amount, x.Count));
+
+    /// <summary>The whole catalog of formas de pago, in order (Operación › Formas de pago).</summary>
+    private async Task<List<(int Id, string Name, bool Active)>> FormasAsync(CancellationToken ct) =>
+        (await db.FormasPago.AsNoTracking().OrderBy(f => f.SortOrder).ThenBy(f => f.Id).Select(f => new { f.Id, f.Name, f.Active }).ToListAsync(ct))
+        .Select(f => (f.Id, f.Name, f.Active)).ToList();
 
     private static CorteDto Build(
         RutaDia d,
         CorteCaja? corte,
-        Dictionary<(int RutaDiaId, PaymentMethod Method), (decimal Amount, int Count)> registered,
+        Dictionary<(int RutaDiaId, int FormaPagoId), (decimal Amount, int Count)> registered,
+        List<(int Id, string Name, bool Active)> formas,
         string? chofer,
         IReadOnlyDictionary<int, string> names,
         int openParadas)
     {
         string? Name(int? id) => id is { } userId ? names.GetValueOrDefault(userId) : null;
         var closed = corte?.ClosedAt is not null;
-        var lines = Enum.GetValues<PaymentMethod>().Select(m =>
-        {
-            var live = registered.GetValueOrDefault((d.Id, m));
-            var row = corte?.Lines.FirstOrDefault(l => l.Method == m);
-            // Once closed, what the visits recorded then; before, what they record now.
-            var recorded = closed ? row?.Registered ?? 0 : live.Amount;
-            if (corte is null)
+        // Once closed, what the visits recorded then; before, what they record now.
+        var recorded = formas.ToDictionary(f => f.Id, f => closed
+            ? corte!.Lines.FirstOrDefault(l => l.FormaPagoId == f.Id)?.Registered ?? 0
+            : registered.GetValueOrDefault((d.Id, f.Id)).Amount);
+        var formaName = formas.ToDictionary(f => f.Id, f => f.Name);
+        // Every active forma, and one turned off only with an amount (CorteCajaRules.Lines).
+        var lines = CorteCajaRules.Lines(
+                formas.Select(f => (f.Id, f.Active)).ToList(),
+                recorded,
+                corte?.Lines.ToDictionary(l => l.FormaPagoId, l => l.Declared) ?? [],
+                corte?.Lines.ToDictionary(l => l.FormaPagoId, l => l.Pos) ?? [])
+            .Select(line =>
             {
-                return new CorteLineDto(m, recorded, live.Count, null, null, null, null);
-            }
-            var line = new CorteLine(m, recorded, row?.Declared ?? 0, row?.Pos);
-            return new CorteLineDto(m, recorded, live.Count, line.Declared, line.Pos, line.VsRegistered, line.VsPos);
-        }).ToList();
+                var count = registered.GetValueOrDefault((d.Id, line.FormaPagoId)).Count;
+                return corte is null
+                    ? new CorteLineDto(line.FormaPagoId, formaName[line.FormaPagoId], line.Registered, count, null, null, null, null)
+                    : new CorteLineDto(line.FormaPagoId, formaName[line.FormaPagoId], line.Registered, count, line.Declared, line.Pos, line.VsRegistered, line.VsPos);
+            }).ToList();
 
         var state = corte is null
             ? d.ShiftStartedAt is null ? CorteState.SinTurno : CorteState.TurnoAbierto
@@ -219,11 +237,11 @@ public class OfficeEndShiftValidator : AbstractValidator<OfficeEndShiftRequest>
         RuleFor(x => x.Declared).NotNull().WithName("Cobros");
         RuleForEach(x => x.Declared).ChildRules(line =>
         {
-            line.RuleFor(l => l.Method).IsInEnum().WithName("Forma de pago");
+            line.RuleFor(l => l.FormaPagoId).GreaterThan(0).WithName("Forma de pago");
             line.RuleFor(l => l.Amount).InclusiveBetween(0, 1_000_000).WithName("Monto");
         });
         RuleFor(x => x.Declared)
-            .Must(lines => lines.Select(l => l.Method).Distinct().Count() == lines.Count)
+            .Must(lines => lines.Select(l => l.FormaPagoId).Distinct().Count() == lines.Count)
             .When(x => x.Declared is not null)
             .WithMessage("Captura cada forma de pago una sola vez.");
         RuleFor(x => x.Notes).NotEmpty().WithMessage("Anota por qué oficina cierra el turno.").MaximumLength(500).WithName("Notas");
@@ -236,11 +254,11 @@ public class CloseCorteValidator : AbstractValidator<CloseCorteRequest>
     {
         RuleForEach(x => x.Pos).ChildRules(line =>
         {
-            line.RuleFor(l => l.Method).IsInEnum().WithName("Forma de pago");
+            line.RuleFor(l => l.FormaPagoId).GreaterThan(0).WithName("Forma de pago");
             line.RuleFor(l => l.Amount).InclusiveBetween(0, 1_000_000).WithName("Monto del punto de venta");
         });
         RuleFor(x => x.Pos)
-            .Must(lines => lines!.Select(l => l.Method).Distinct().Count() == lines!.Count)
+            .Must(lines => lines!.Select(l => l.FormaPagoId).Distinct().Count() == lines!.Count)
             .When(x => x.Pos is not null)
             .WithMessage("Captura cada forma de pago una sola vez.");
         RuleFor(x => x.Notes).MaximumLength(1000).WithName("Notas");

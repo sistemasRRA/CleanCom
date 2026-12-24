@@ -29,9 +29,9 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
 
         var counts = await visits.GroupBy(p => p.State).Select(g => new { State = g.Key, Count = g.Count() }).ToListAsync(ct);
         var payments = await db.ReferencePayments.AsNoTracking()
-            .Where(r => r.Active && (q.FormaPago == null || r.Method == q.FormaPago) && visits.Any(p => p.Id == r.ParadaId))
-            .GroupBy(r => r.Method)
-            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.Amount), Count = g.Count() })
+            .Where(r => r.Active && (q.FormaPago == null || r.FormaPagoId == q.FormaPago) && visits.Any(p => p.Id == r.ParadaId))
+            .GroupBy(r => new { r.FormaPagoId, r.FormaPago!.Name, r.FormaPago.SortOrder })
+            .Select(g => new { g.Key.FormaPagoId, g.Key.Name, g.Key.SortOrder, Amount = g.Sum(r => r.Amount), Count = g.Count() })
             .ToListAsync(ct);
         var outside = await visits.CountAsync(p => p.ArrivedOutsideRadius
             || p.Evidence.Any(e => e.Active && e.Kind == EvidenceKind.Foto && e.DistanceMeters > tolerance), ct);
@@ -42,7 +42,7 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
             counts.Where(c => c.State == ParadaState.Realizada).Sum(c => c.Count),
             counts.Where(c => c.State == ParadaState.NoRealizada).Sum(c => c.Count),
             payments.Sum(p => p.Amount),
-            payments.OrderBy(p => p.Method).Select(p => new MethodTotalDto(p.Method, p.Amount, p.Count)).ToList(),
+            payments.OrderBy(p => p.SortOrder).ThenBy(p => p.FormaPagoId).Select(p => new FormaPagoTotalDto(p.FormaPagoId, p.Name, p.Amount, p.Count)).ToList(),
             outside);
         return new VisitasDto(from, to, rows, rowCount, page, pageSize, totals, tolerance);
     }
@@ -75,7 +75,7 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
             string.Join(", ", v.Tickets),
             v.ClosedAt is { } closed ? BusinessTime.TimeOfDay(closed).ToString("HH:mm", CultureInfo.InvariantCulture) : null,
             v.Garments,
-            v.PaymentMethod?.ToString(),
+            v.FormaPago,
             v.PaymentAmount,
             v.Photos.Count,
             v.ArrivedOutsideRadius || v.Photos.Any(p => p.OutsideRadius) ? "Sí" : "No",
@@ -142,9 +142,9 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
         {
             visits = visits.Where(p => p.RutaDia!.RutaId == rutaId);
         }
-        if (q.FormaPago is { } method)
+        if (q.FormaPago is { } formaPagoId)
         {
-            visits = visits.Where(p => db.ReferencePayments.Any(r => r.ParadaId == p.Id && r.Active && r.Method == method));
+            visits = visits.Where(p => db.ReferencePayments.Any(r => r.ParadaId == p.Id && r.Active && r.FormaPagoId == formaPagoId));
         }
         return visits.OrderByDescending(p => p.RutaDia!.Date).ThenByDescending(p => p.ClosedAt).ThenByDescending(p => p.Id);
     }
@@ -174,7 +174,7 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
                     .Select(e => new { e.Id, e.TakenAt, e.DistanceMeters }).ToList(),
                 SignatureId = p.Evidence.Where(e => e.Active && e.Kind == EvidenceKind.Firma).Select(e => (int?)e.Id).FirstOrDefault(),
                 Payment = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active)
-                    .Select(r => new { r.Method, r.Amount }).FirstOrDefault(),
+                    .Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -196,7 +196,7 @@ public class EvidenciasService(ICleanComDbContext db, IBusinessClock clock, ISet
                 r.Invitado ?? r.Title ?? r.Lugar ?? KindName(r.Kind),
                 r.PedidoId,
                 r.PedidoId is { } pedidoId ? tickets[pedidoId].Order().ToList() : [],
-                r.ClosedAt, r.GarmentsCollected, r.Payment?.Method, r.Payment?.Amount,
+                r.ClosedAt, r.GarmentsCollected, r.Payment?.Forma, r.Payment?.Amount,
                 r.Photos.Select(e => new VisitaPhotoDto(e.Id, e.TakenAt, e.DistanceMeters, e.DistanceMeters > tolerance)).ToList(),
                 r.SignatureId,
                 r.State == ParadaState.Realizada ? r.CloseNotes : null,

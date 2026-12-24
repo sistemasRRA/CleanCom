@@ -6,7 +6,7 @@ namespace CleanCom.Domain.Routing;
 /// <param name="Registered">Recorded by the chofer in the visits (reference payments).</param>
 /// <param name="Declared">Declared by the chofer at the end of the shift.</param>
 /// <param name="Pos">Official, from the POS; null when not compared.</param>
-public readonly record struct CorteLine(PaymentMethod Method, decimal Registered, decimal Declared, decimal? Pos)
+public readonly record struct CorteLine(int FormaPagoId, decimal Registered, decimal Declared, decimal? Pos)
 {
     /// <summary>Declared minus recorded in the visits: negative when money is missing.</summary>
     public decimal VsRegistered => Declared - Registered;
@@ -24,13 +24,19 @@ public readonly record struct CorteLine(PaymentMethod Method, decimal Registered
 /// </summary>
 public static class CorteCajaRules
 {
-    /// <summary>Every forma de pago, in order, with what each source says (a missing amount counts as 0).</summary>
+    /// <summary>
+    /// The formas de pago of the catalog in their order, with what each source says (a missing amount counts as 0):
+    /// every active one, and one turned off only when a source has an amount in it (so nothing recorded is hidden).
+    /// </summary>
+    /// <param name="formas">The whole catalog, already in order.</param>
     public static IReadOnlyList<CorteLine> Lines(
-        IReadOnlyDictionary<PaymentMethod, decimal> registered,
-        IReadOnlyDictionary<PaymentMethod, decimal> declared,
-        IReadOnlyDictionary<PaymentMethod, decimal?> pos) =>
-        Enum.GetValues<PaymentMethod>()
-            .Select(m => new CorteLine(m, registered.GetValueOrDefault(m), declared.GetValueOrDefault(m), pos.GetValueOrDefault(m)))
+        IReadOnlyList<(int Id, bool Active)> formas,
+        IReadOnlyDictionary<int, decimal> registered,
+        IReadOnlyDictionary<int, decimal> declared,
+        IReadOnlyDictionary<int, decimal?> pos) =>
+        formas
+            .Where(f => f.Active || registered.GetValueOrDefault(f.Id) != 0 || declared.GetValueOrDefault(f.Id) != 0 || pos.GetValueOrDefault(f.Id) is not null)
+            .Select(f => new CorteLine(f.Id, registered.GetValueOrDefault(f.Id), declared.GetValueOrDefault(f.Id), pos.GetValueOrDefault(f.Id)))
             .ToList();
 
     /// <summary>"CC-20261126-F": the date and the ruta, unique because there is one corte per ruta and day.</summary>

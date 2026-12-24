@@ -29,5 +29,6 @@ export type LineaServicio = Schemas['LineaServicioDto'];
 // ---------------- Checklist del chofer ----------------
 
 export type ChecklistItem = Schemas['ChecklistItemDto'];
+export type FormaPago = Schemas['FormaPagoDto'];
 
 export const CAMERAS: Record<ChecklistItem['camera'], string> = { Trasera: 'Trasera', Frontal: 'Frontal (selfie)' };

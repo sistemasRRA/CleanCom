@@ -72,6 +72,7 @@ public record ChoferParadaDto(
 /// <param name="PhotoRequired">Visita.FotoObligatoria: a visit is closed (done or not) only with a photo.</param>
 /// <param name="ToleranceMeters">Gps.ToleranciaMetros: Llegué is suggested inside this radius.</param>
 /// <param name="Shift">Inicio and fin de turno of that day; null when the chofer has no ruta.</param>
+/// <param name="FormasPago">The active formas de pago (Operación › Formas de pago), for the reference payment and the end of the shift, inside the ruta so the app has them without signal.</param>
 /// <param name="Sucursal">Entregas en sucursal of today's ruta; null on other days or without a ruta del día.</param>
 public record ChoferRutaDto(
     DateOnly Date,
@@ -88,4 +89,5 @@ public record ChoferRutaDto(
     bool PhotoRequired = true,
     string? Message = null,
     ChoferShiftDto? Shift = null,
-    ChoferSucursalDto? Sucursal = null);
+    ChoferSucursalDto? Sucursal = null,
+    IReadOnlyList<CleanCom.Application.Catalogs.FormaPagoDto>? FormasPago = null);

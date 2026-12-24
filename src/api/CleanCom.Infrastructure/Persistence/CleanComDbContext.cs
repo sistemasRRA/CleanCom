@@ -51,6 +51,7 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Evidence> Evidence => Set<Evidence>();
     public DbSet<ReferencePayment> ReferencePayments => Set<ReferencePayment>();
+    public DbSet<FormaPago> FormasPago => Set<FormaPago>();
     public DbSet<CorteCaja> CortesCaja => Set<CorteCaja>();
     public DbSet<ChoferLocation> ChoferLocations => Set<ChoferLocation>();
     public DbSet<Unidad> Unidades => Set<Unidad>();
@@ -102,7 +103,6 @@ public class CleanComDbContext(DbContextOptions<CleanComDbContext> options)
         builder.Properties<TicketState>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<TicketSource>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<EvidenceKind>().HaveConversion<string>().HaveMaxLength(30);
-        builder.Properties<PaymentMethod>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<CrmStatus>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ContactChannel>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ContactResult>().HaveConversion<string>().HaveMaxLength(30);

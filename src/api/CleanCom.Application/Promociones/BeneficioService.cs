@@ -156,7 +156,7 @@ public class BeneficioService(ICleanComDbContext db, IBusinessClock clock)
     }
 
     public async Task<BeneficioDto> ToDtoAsync(Beneficio b, CancellationToken ct) =>
-        ToDto(b, await LineaNamesAsync(ct), clock.Today);
+        ToDto(b, await LineaNamesAsync(ct), await Catalogs.FormaPagoService.NamesAsync(db, ct), clock.Today);
 
     private async Task<string> NewCodeAsync(CancellationToken ct)
     {
@@ -178,18 +178,19 @@ public class BeneficioService(ICleanComDbContext db, IBusinessClock clock)
         var rows = await query.AsNoTracking().Include(b => b.Promocion)
             .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).ToListAsync(ct);
         var lineas = await LineaNamesAsync(ct);
+        var formas = await Catalogs.FormaPagoService.NamesAsync(db, ct);
         var today = clock.Today;
-        return rows.Select(b => ToDto(b, lineas, today)).ToList();
+        return rows.Select(b => ToDto(b, lineas, formas, today)).ToList();
     }
 
     private Task<Dictionary<int, string>> LineaNamesAsync(CancellationToken ct) =>
         db.LineasServicio.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name, ct);
 
-    private static BeneficioDto ToDto(Beneficio b, IReadOnlyDictionary<int, string> lineas, DateOnly today)
+    private static BeneficioDto ToDto(Beneficio b, IReadOnlyDictionary<int, string> lineas, IReadOnlyDictionary<int, string> formas, DateOnly today)
     {
         var p = b.Promocion!;
         var linea = p.LineaServicioId is { } id ? lineas.GetValueOrDefault(id) : null;
-        return new BeneficioDto(b.Id, b.Code, p.Id, p.Name, p.Programa, BeneficioRules.Mechanic(p, linea), p.Condition, p.LineaServicioId, linea,
+        return new BeneficioDto(b.Id, b.Code, p.Id, p.Name, p.Programa, BeneficioRules.Mechanic(p, linea, p.FormaPagoId is { } f ? formas.GetValueOrDefault(f) : null), p.Condition, p.LineaServicioId, linea,
             p.Stackable, BeneficioRules.State(b, today), b.Origin, b.CreatedAt, b.ExpiresOn, b.PedidoId, b.UsedAt);
     }
 }

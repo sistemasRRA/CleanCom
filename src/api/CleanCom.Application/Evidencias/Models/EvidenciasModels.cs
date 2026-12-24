@@ -5,8 +5,8 @@ namespace CleanCom.Application.Evidencias;
 /// <summary>Filters of the visits (Evidencias y caja). Dates in Mexico City; today when empty.</summary>
 /// <param name="Desde">First day (yyyy-MM-dd).</param>
 /// <param name="Hasta">Last day, included; at most 92 days after Desde.</param>
-/// <param name="FormaPago">Only visits with a reference payment of this forma.</param>
-public record VisitasQuery(DateOnly? Desde, DateOnly? Hasta, int? RutaId, PaymentMethod? FormaPago, int Pagina = 1, int PorPagina = 50);
+/// <param name="FormaPago">Only visits with a reference payment of this forma (its id).</param>
+public record VisitasQuery(DateOnly? Desde, DateOnly? Hasta, int? RutaId, int? FormaPago, int Pagina = 1, int PorPagina = 50);
 
 /// <summary>A photo of a visit; <c>OutsideRadius</c> when taken farther than Gps.ToleranciaMetros from the parada.</summary>
 public record VisitaPhotoDto(int Id, DateTimeOffset TakenAt, int? DistanceMeters, bool OutsideRadius);
@@ -29,7 +29,7 @@ public record VisitaDto(
     IReadOnlyList<string> Tickets,
     DateTimeOffset? ClosedAt,
     int? Garments,
-    PaymentMethod? PaymentMethod,
+    string? FormaPago,
     decimal? PaymentAmount,
     IReadOnlyList<VisitaPhotoDto> Photos,
     int? SignatureId,
@@ -40,11 +40,11 @@ public record VisitaDto(
 /// <param name="Done">Visits done in the filters (all pages).</param>
 /// <param name="NotDone">Visits not done in the filters.</param>
 /// <param name="Collected">Reference payments of the visits in the filters.</param>
-/// <param name="ByMethod">Collected per forma de pago.</param>
+/// <param name="ByFormaPago">Collected per forma de pago.</param>
 /// <param name="OutsideRadius">Visits with a photo or arrival farther than Gps.ToleranciaMetros.</param>
-public record VisitasTotalsDto(int Done, int NotDone, decimal Collected, IReadOnlyList<MethodTotalDto> ByMethod, int OutsideRadius);
+public record VisitasTotalsDto(int Done, int NotDone, decimal Collected, IReadOnlyList<FormaPagoTotalDto> ByFormaPago, int OutsideRadius);
 
-public record MethodTotalDto(PaymentMethod Method, decimal Amount, int Count);
+public record FormaPagoTotalDto(int FormaPagoId, string FormaPago, decimal Amount, int Count);
 
 /// <summary>Answer of <c>GET /visitas</c>.</summary>
 /// <param name="ToleranceMeters">Gps.ToleranciaMetros: a photo farther than this is marked.</param>
@@ -88,7 +88,7 @@ public enum CorteState
 /// <param name="Pos">Captured by the office when closing; null when not compared.</param>
 /// <param name="VsRegistered">Declared minus recorded: negative when money is missing.</param>
 /// <param name="VsPos">Declared minus POS.</param>
-public record CorteLineDto(PaymentMethod Method, decimal Registered, int RegisteredCount, decimal? Declared, decimal? Pos, decimal? VsRegistered, decimal? VsPos);
+public record CorteLineDto(int FormaPagoId, string FormaPago, decimal Registered, int RegisteredCount, decimal? Declared, decimal? Pos, decimal? VsRegistered, decimal? VsPos);
 
 /// <summary>The corte de caja of one ruta on a day.</summary>
 /// <param name="CorteId">Null until the shift is closed (nothing to close yet).</param>
@@ -127,7 +127,7 @@ public record CorteDto(
 public record CortesDto(DateOnly Date, string Label, IReadOnlyList<CorteDto> Cortes, int PorRevisar);
 
 /// <summary>What the POS says for one forma de pago; null amount = not compared.</summary>
-public record PosAmountRequest(PaymentMethod Method, decimal? Amount);
+public record PosAmountRequest(int FormaPagoId, decimal? Amount);
 
 /// <summary>The office closes a corte: POS amounts (until the POS is connected) and notes, required with differences.</summary>
 public record CloseCorteRequest(IReadOnlyList<PosAmountRequest>? Pos, string? Notes);

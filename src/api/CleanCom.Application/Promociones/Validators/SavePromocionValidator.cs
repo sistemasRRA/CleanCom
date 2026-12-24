@@ -20,7 +20,7 @@ public class SavePromocionValidator : AbstractValidator<SavePromocionRequest>
             .WithMessage("Indica el precio especial.");
         RuleFor(x => x.Description).MaximumLength(300).WithName("Mecánica");
         RuleFor(x => x.MinimumAmount).GreaterThan(0).When(x => x.MinimumAmount is not null).WithName("Mínimo");
-        RuleFor(x => x.PaymentMethod).IsInEnum().When(x => x.PaymentMethod is not null).WithName("Forma de pago");
+        RuleFor(x => x.FormaPagoId).GreaterThan(0).When(x => x.FormaPagoId is not null).WithName("Forma de pago");
         RuleFor(x => x.Condition).MaximumLength(500).WithName("Condición");
         RuleFor(x => x.ValidityDays).InclusiveBetween(1, 365).When(x => x.ValidityDays is not null).WithName("Vigencia (días)");
         RuleFor(x => x.ValidityDays).NotNull().When(x => x.Programa != PromocionPrograma.Sellos)

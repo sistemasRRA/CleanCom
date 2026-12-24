@@ -98,7 +98,11 @@ public class ChoferVisitService(
         var photos = await db.Evidence.CountAsync(e => e.ParadaId == paradaId && e.Active && e.Kind == EvidenceKind.Foto, ct);
         var photoRequired = await settings.GetBooleanAsync(SettingKeys.VisitPhotoRequired, ct);
         VisitClosing.EnsureComplete(parada.Kind, parada.PedidoId is not null,
-            new VisitCloseData(r.Garments, r.PaymentMethod, r.PaymentAmount, photos), photoRequired);
+            new VisitCloseData(r.Garments, r.FormaPagoId, r.PaymentAmount, photos), photoRequired);
+        if (r.FormaPagoId is { } formaPagoId)
+        {
+            await Catalogs.FormaPagoService.EnsureActiveAsync(db, [formaPagoId], ct);
+        }
         // The chofer's checklist of the prendas the invitado chose (recolección of a pedido with prendas).
         var prendas = parada.Kind == ParadaKind.Recoleccion && parada.PedidoId is { } withPrendas
             ? await db.PedidoPrendas.Where(p => p.PedidoId == withPrendas && p.Active).OrderBy(p => p.Id).ToListAsync(ct)
@@ -113,9 +117,9 @@ public class ChoferVisitService(
         {
             prenda.ReceivedQuantity = received[prenda.Id];
         }
-        if (r.PaymentMethod is { } method && r.PaymentAmount is { } amount)
+        if (r.FormaPagoId is { } forma && r.PaymentAmount is { } amount)
         {
-            db.ReferencePayments.Add(new ReferencePayment { ParadaId = parada.Id, Method = method, Amount = amount });
+            db.ReferencePayments.Add(new ReferencePayment { ParadaId = parada.Id, FormaPagoId = forma, Amount = amount });
         }
 
         string? message = null;

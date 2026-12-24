@@ -78,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<KpiService>();
         services.AddScoped<KpiGoalService>();
         services.AddScoped<Checklist.ChecklistItemService>();
+        services.AddScoped<Catalogs.FormaPagoService>();
         services.AddScoped<Checklist.ShiftChecklistService>();
         services.AddScoped<Checklist.ShiftChecklistMonitor>();
         services.AddScoped<Chofer.SucursalQueries>();

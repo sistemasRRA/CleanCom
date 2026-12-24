@@ -50,7 +50,7 @@ public class EvidenceController(EvidenceService files, SucursalQueries sucursal,
         [FromQuery(Name = "desde")] DateOnly? desde,
         [FromQuery(Name = "hasta")] DateOnly? hasta,
         [FromQuery(Name = "ruta")] int? rutaId,
-        [FromQuery(Name = "formaPago")] PaymentMethod? formaPago,
+        [FromQuery(Name = "formaPago")] int? formaPago,
         [FromQuery(Name = "pagina")] int? pagina,
         [FromQuery(Name = "porPagina")] int? porPagina,
         CancellationToken ct) =>
@@ -64,7 +64,7 @@ public class EvidenceController(EvidenceService files, SucursalQueries sucursal,
         [FromQuery(Name = "desde")] DateOnly? desde,
         [FromQuery(Name = "hasta")] DateOnly? hasta,
         [FromQuery(Name = "ruta")] int? rutaId,
-        [FromQuery(Name = "formaPago")] PaymentMethod? formaPago,
+        [FromQuery(Name = "formaPago")] int? formaPago,
         CancellationToken ct)
     {
         var (content, name) = await visits.ExportAsync(new VisitasQuery(desde, hasta, rutaId, formaPago), ct);

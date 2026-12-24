@@ -35,7 +35,8 @@ public class ChoferService(
     UnidadService unidades,
     ChecklistItemService checklistItems,
     ShiftChecklistService checklists,
-    SucursalQueries sucursal)
+    SucursalQueries sucursal,
+    CleanCom.Application.Catalogs.FormaPagoService formasPago)
 {
     /// <summary>The chofer's ruta on a day, or why there is none.</summary>
     private sealed record Resolved(Operador? Operador, Ruta? Ruta, RutaDia? RutaDia, bool Assigned, string? Problem);
@@ -100,7 +101,8 @@ public class ChoferService(
         {
             return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, false,
                 nonWorking is null ? $"La ruta {ruta.Code} no tiene paradas el {label}." : $"Día inhábil: {nonWorking}.", [],
-                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, resolved.Operador?.Id, day, 0, ct));
+                isToday, null, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(null, resolved.Operador?.Id, day, 0, ct),
+                FormasPago: await formasPago.ListAsync(activeOnly: true, ct));
         }
 
         // Same order and estimated times as the Rutas screen.
@@ -155,7 +157,8 @@ public class ChoferService(
         var open = paradas.Count(p => p.State is ParadaState.Pendiente or ParadaState.EnCamino or ParadaState.EnSitio);
         return new ChoferRutaDto(day, label, resolved.Operador?.Name, rutaInfo, resolved.Assigned, notice, paradas,
             isToday, next?.Id, orderRequired, tolerance, photoRequired, Shift: await ShiftAsync(rutaDia, resolved.Operador?.Id, day, open, ct),
-            Sucursal: isToday ? await sucursal.ForRutaDiaAsync(rutaDia, ct) : null);
+            Sucursal: isToday ? await sucursal.ForRutaDiaAsync(rutaDia, ct) : null,
+            FormasPago: await formasPago.ListAsync(activeOnly: true, ct));
     }
 
     /// <summary>
@@ -172,15 +175,17 @@ public class ChoferService(
         IReadOnlyList<PaymentTotalDto> recorded = [], declared = [];
         if (rutaDia is not null)
         {
-            recorded = (await db.ReferencePayments.AsNoTracking()
-                    .Where(r => r.Active && db.Paradas.Any(p => p.Id == r.ParadaId && p.RutaDiaId == rutaDia.Id && p.Active))
-                    .GroupBy(r => r.Method)
-                    .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.Amount), Count = g.Count() })
-                    .ToListAsync(ct))
-                .OrderBy(t => t.Method).Select(t => new PaymentTotalDto(t.Method, t.Amount, t.Count)).ToList();
-            declared = (await db.CortesCaja.AsNoTracking().Where(c => c.RutaDiaId == rutaDia.Id)
-                    .SelectMany(c => c.Lines).ToListAsync(ct))
-                .OrderBy(l => l.Method).Select(l => new PaymentTotalDto(l.Method, l.Declared, 0)).ToList();
+            recorded = await db.ReferencePayments.AsNoTracking()
+                .Where(r => r.Active && db.Paradas.Any(p => p.Id == r.ParadaId && p.RutaDiaId == rutaDia.Id && p.Active))
+                .GroupBy(r => new { r.FormaPagoId, r.FormaPago!.Name, r.FormaPago.SortOrder })
+                .OrderBy(g => g.Key.SortOrder).ThenBy(g => g.Key.FormaPagoId)
+                .Select(g => new PaymentTotalDto(g.Key.FormaPagoId, g.Key.Name, g.Sum(r => r.Amount), g.Count()))
+                .ToListAsync(ct);
+            declared = await db.CortesCaja.AsNoTracking().Where(c => c.RutaDiaId == rutaDia.Id)
+                .SelectMany(c => c.Lines)
+                .OrderBy(l => l.FormaPago!.SortOrder).ThenBy(l => l.FormaPagoId)
+                .Select(l => new PaymentTotalDto(l.FormaPagoId, l.FormaPago!.Name, l.Declared, 0))
+                .ToListAsync(ct);
         }
         var items = await checklistItems.ListAsync(activeOnly: true, ct);
         IReadOnlyList<ChecklistAnswerDto> start = [], end = [];

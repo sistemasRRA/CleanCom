@@ -15,7 +15,7 @@ Sellos de Promociones Cruzadas, Cuponera de Bienvenida y campañas.
 
 ## Mejora
 
-- Reglas estructuradas: tipo de descuento, valor, línea, mínimo, forma de pago, acumulable, condición.
+- Reglas estructuradas: tipo de descuento, valor, línea, mínimo, forma de pago (del catálogo de Operación; `formaPagoId`), acumulable, condición.
 - Código único por beneficio (QR o texto) para que no se use dos veces y para que el POS lo lea en fase 2.
 - Entrega automática de la cuponera al cerrar el primer servicio de un invitado nuevo.
 - Campañas por canal (push gratis o WhatsApp de marketing) y programadas por fecha y hora; envío automático por la API en lugar de uno por uno.

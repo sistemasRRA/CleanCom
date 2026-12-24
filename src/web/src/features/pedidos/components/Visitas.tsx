@@ -42,8 +42,8 @@ function VisitRow({ p }: { p: Schemas['PedidoParadaDto'] }) {
     p.arrivedAt && `Llegó ${formatDateTime(p.arrivedAt)}`,
     p.closedAt && `Cerró ${formatDateTime(p.closedAt)}`,
     p.garmentsCollected != null && `${p.garmentsCollected} prendas`,
-    p.paymentMethod &&
-      `Pagó ${p.paymentAmount?.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} (${p.paymentMethod.toLowerCase()}, referencia)`,
+    p.formaPago &&
+      `Pagó ${p.paymentAmount?.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} (${p.formaPago.toLowerCase()}, referencia)`,
   ].filter(Boolean);
   return (
     <li className="visit">

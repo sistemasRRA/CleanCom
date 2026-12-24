@@ -5,7 +5,7 @@ using CleanCom.Domain.Pedidos;
 namespace CleanCom.Domain.Routing;
 
 /// <summary>What the chofer captures when closing a visit (all optional except where a rule says so).</summary>
-public readonly record struct VisitCloseData(int? Garments, PaymentMethod? PaymentMethod, decimal? PaymentAmount, int Photos);
+public readonly record struct VisitCloseData(int? Garments, int? FormaPagoId, decimal? PaymentAmount, int Photos);
 
 /// <summary>
 /// Closing a visit (docs/pantallas/apps/chofer.md, Flujo del turno, step 5): recolección with prendas and photo,
@@ -43,7 +43,7 @@ public static class VisitClosing
         {
             throw new DomainException("Las prendas deben estar entre 0 y 500.");
         }
-        if ((data.PaymentMethod is null) != (data.PaymentAmount is null))
+        if ((data.FormaPagoId is null) != (data.PaymentAmount is null))
         {
             throw new DomainException("Para registrar el pago indica la forma y el monto.");
         }

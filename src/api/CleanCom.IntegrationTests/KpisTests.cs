@@ -89,7 +89,7 @@ public class KpisTests(ApiFactory api)
         db.Paradas.AddRange(recoleccion, entrega);
         db.Tickets.Add(new Ticket { Folio = "KPI-1", Pedido = pedido, LineaServicioId = (await db.LineasServicio.FirstAsync()).Id, Garments = 6, Amount = 480 });
         await db.SaveChangesAsync();
-        db.ReferencePayments.Add(new ReferencePayment { ParadaId = recoleccion.Id, Method = PaymentMethod.Efectivo, Amount = 480 });
+        db.ReferencePayments.Add(new ReferencePayment { ParadaId = recoleccion.Id, FormaPagoId = 1, Amount = 480 });
         // The audit interceptor stamps CreatedAt with the time of saving; the ticket counts by when it was captured.
         await db.SaveChangesAsync();
         await db.Tickets.Where(t => t.Folio == "KPI-1").ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, at));

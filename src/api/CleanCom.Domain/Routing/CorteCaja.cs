@@ -36,7 +36,8 @@ public class CorteCaja : Entity
 public class CorteCajaLine : Entity
 {
     public int CorteCajaId { get; set; }
-    public PaymentMethod Method { get; set; }
+    public int FormaPagoId { get; set; }
+    public CleanCom.Domain.Catalogs.FormaPago? FormaPago { get; set; }
     /// <summary>What the chofer declared.</summary>
     public decimal Declared { get; set; }
     /// <summary>What the visits recorded when the office closed the corte (it no longer changes after that).</summary>

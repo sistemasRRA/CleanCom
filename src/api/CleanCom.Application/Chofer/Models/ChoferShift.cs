@@ -10,7 +10,7 @@ namespace CleanCom.Application.Chofer;
 public record ChoferUnidadDto(int Id, string Plate, string Name, int Km, IReadOnlyList<string> Issues);
 
 /// <summary>Total of one forma de pago: recorded in the visits or declared at the end of the shift.</summary>
-public record PaymentTotalDto(PaymentMethod Method, decimal Amount, int Count);
+public record PaymentTotalDto(int FormaPagoId, string FormaPago, decimal Amount, int Count);
 
 /// <summary>
 /// The chofer's shift on the day shown (docs/pantallas/apps/chofer.md, Flujo del turno, steps 1 and 7).
@@ -61,7 +61,7 @@ public record StartShiftRequest(
     IReadOnlyList<CleanCom.Application.Checklist.ChecklistAnswerRequest>? Checklist = null);
 
 /// <summary>What the chofer says they collected with one forma de pago.</summary>
-public record DeclaredPaymentRequest(PaymentMethod Method, decimal Amount);
+public record DeclaredPaymentRequest(int FormaPagoId, decimal Amount);
 
 /// <summary>Fin de turno: odometer reading and the declaration for the corte de caja.</summary>
 /// <param name="Declared">Amount per forma de pago; a forma left out counts as nothing collected.</param>
