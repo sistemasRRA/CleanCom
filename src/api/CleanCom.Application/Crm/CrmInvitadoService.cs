@@ -7,6 +7,7 @@ using CleanCom.Domain.Crm;
 using CleanCom.Domain.Operations;
 using CleanCom.Domain.Pedidos;
 using CleanCom.Domain.People;
+using CleanCom.Domain.Precios;
 using CleanCom.Domain.Routing;
 using CleanCom.Domain.Time;
 using Microsoft.EntityFrameworkCore;
@@ -71,17 +72,19 @@ public class CrmInvitadoService(
             {
                 p.PedidoId, p.Kind, p.State, ClosedAt = p.ClosedAt!.Value, p.GarmentsCollected, p.CloseNotes,
                 Reason = db.Reasons.Where(r => r.Id == p.NoRealizadaReasonId).Select(r => r.Text).FirstOrDefault(),
-                Payment = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active).Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).FirstOrDefault(),
+                Payments = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active).OrderBy(r => r.Id)
+                    .Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).ToList(),
             }).ToListAsync(ct);
         items.AddRange(visits.Select(v =>
         {
             var done = v.State == ParadaState.Realizada;
+            var (formas, paid) = ChargeRules.Describe(v.Payments.Select(x => (x.Forma, x.Amount)).ToList());
             var kind = v.Kind is ParadaKind.Entrega ? "Entrega" : v.Kind is ParadaKind.RecoleccionYEntrega ? "Entrega y recolección" : "Recolección";
             var text = $"{kind} {(done ? "realizada" : "no realizada")}{(done && v.GarmentsCollected is { } g ? $": {g} prendas" : "")}";
             var detail = done
-                ? string.Join(" · ", new[] { v.Payment is { } p ? $"Cobro de referencia en {p.Forma.ToLowerInvariant()}" : null, v.CloseNotes }.Where(s => s is not null))
+                ? string.Join(" · ", new[] { formas is not null ? $"Cobro de referencia en {formas.ToLowerInvariant()}" : null, v.CloseNotes }.Where(s => s is not null))
                 : string.Join(": ", new[] { v.Reason, v.CloseNotes }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            return new HistoriaItemDto(v.ClosedAt, HistoriaKind.Visita, text, detail.Length == 0 ? null : detail, v.Payment?.Amount, v.PedidoId);
+            return new HistoriaItemDto(v.ClosedAt, HistoriaKind.Visita, text, detail.Length == 0 ? null : detail, paid, v.PedidoId);
         }));
 
         var tickets = await db.Tickets.AsNoTracking().Where(t => t.Active && t.Pedido!.InvitadoId == id)

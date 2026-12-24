@@ -9225,7 +9225,7 @@ export interface components {
             rutaDate?: null | string;
         };
         /** @enum {unknown} */
-        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno" | "RutaOptimizada" | "RutaPorRevisar" | "OrdenSugerido" | "PrendasDiferentes";
+        AvisoOficinaKind: "NuevoPedido" | "CambioDeDia" | "Cancelacion" | "FallaUnidad" | "VencimientoUnidad" | "ChecklistTurno" | "RutaOptimizada" | "RutaPorRevisar" | "OrdenSugerido" | "PrendasDiferentes" | "CobroDiferente";
         AvisosDto: {
             avisos: components["schemas"]["AvisoDto"][];
             /** Format: int32 */
@@ -9489,6 +9489,8 @@ export interface components {
             beneficios?: null | components["schemas"]["ChoferBeneficioDto"][];
             prendas?: null | components["schemas"]["ChoferPrendaDto"][];
             motivos?: null | components["schemas"]["ChoferReasonDto"][];
+            /** Format: double */
+            chargeTotal?: null | number;
         };
         ChoferPrendaDto: {
             /** Format: int32 */
@@ -9649,10 +9651,7 @@ export interface components {
             /** Format: int32 */
             garments: null | number;
             notes: null | string;
-            /** Format: int32 */
-            formaPagoId: null | number;
-            /** Format: double */
-            paymentAmount: null | number;
+            payments: null | components["schemas"]["PaymentRequest"][];
             /** Format: double */
             lat: null | number;
             /** Format: double */
@@ -10940,6 +10939,12 @@ export interface components {
         };
         /** @enum {unknown} */
         PaymentFrequency: "Mensual" | "Bimestral" | "Trimestral" | "Semestral" | "Anual";
+        PaymentRequest: {
+            /** Format: int32 */
+            formaPagoId: number;
+            /** Format: double */
+            amount: number;
+        };
         PaymentTotalDto: {
             /** Format: int32 */
             formaPagoId: number;
@@ -11132,6 +11137,8 @@ export interface components {
             items: components["schemas"]["PedidoPrendaDto"][];
             /** Format: double */
             estimatedTotal: number;
+            /** Format: double */
+            chargeTotal: number;
         };
         PedidoVisitaEvidenceDto: {
             /** Format: int32 */

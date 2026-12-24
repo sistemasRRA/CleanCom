@@ -35,6 +35,7 @@ const KIND: Record<Kind, { name: string; group: Group; tone: 'success' | 'brand'
   RutaPorRevisar: { name: 'Ruta por revisar', group: 'rutas', tone: 'warning' },
   OrdenSugerido: { name: 'Orden sugerido', group: 'rutas', tone: 'brand' },
   PrendasDiferentes: { name: 'Prendas distintas', group: 'invitados', tone: 'warning' },
+  CobroDiferente: { name: 'Cobro distinto', group: 'invitados', tone: 'warning' },
 };
 
 const GROUPS: { key: Group; name: string }[] = [
@@ -142,6 +143,14 @@ function KindIcon({ kind }: { kind: Kind }) {
       return (
         <Svg>
           <path d="M12 7a2 2 0 1 1 2-2M12 7v2l-9 7h18l-9-7" />
+        </Svg>
+      );
+    case 'CobroDiferente':
+      // A bill: the chofer charged a different amount from the price list.
+      return (
+        <Svg>
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.5" />
         </Svg>
       );
     case 'RutaOptimizada':

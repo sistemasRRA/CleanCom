@@ -97,11 +97,12 @@ public class ChoferVisitService(
         }
         var photos = await db.Evidence.CountAsync(e => e.ParadaId == paradaId && e.Active && e.Kind == EvidenceKind.Foto, ct);
         var photoRequired = await settings.GetBooleanAsync(SettingKeys.VisitPhotoRequired, ct);
+        var payments = (r.Payments ?? []).Select(p => new PaymentLine(p.FormaPagoId, p.Amount)).ToList();
         VisitClosing.EnsureComplete(parada.Kind, parada.PedidoId is not null,
-            new VisitCloseData(r.Garments, r.FormaPagoId, r.PaymentAmount, photos), photoRequired);
-        if (r.FormaPagoId is { } formaPagoId)
+            new VisitCloseData(r.Garments, payments, photos), photoRequired);
+        if (payments.Count > 0)
         {
-            await Catalogs.FormaPagoService.EnsureActiveAsync(db, [formaPagoId], ct);
+            await Catalogs.FormaPagoService.EnsureActiveAsync(db, payments.Select(p => p.FormaPagoId).ToList(), ct);
         }
         // The chofer's checklist of the prendas the invitado chose (recolección of a pedido with prendas).
         var prendas = parada.Kind == ParadaKind.Recoleccion && parada.PedidoId is { } withPrendas
@@ -117,9 +118,9 @@ public class ChoferVisitService(
         {
             prenda.ReceivedQuantity = received[prenda.Id];
         }
-        if (r.FormaPagoId is { } forma && r.PaymentAmount is { } amount)
+        foreach (var payment in payments)
         {
-            db.ReferencePayments.Add(new ReferencePayment { ParadaId = parada.Id, FormaPagoId = forma, Amount = amount });
+            db.ReferencePayments.Add(new ReferencePayment { ParadaId = parada.Id, FormaPagoId = payment.FormaPagoId, Amount = payment.Amount });
         }
 
         string? message = null;
@@ -133,6 +134,15 @@ public class ChoferVisitService(
             var note = etapa == PedidoEtapa.Recolectado
                 ? $"Recolección cerrada por el chofer: {r.Garments} prenda{(r.Garments == 1 ? "" : "s")}."
                 : "Entrega cerrada por el chofer.";
+            if (VisitClosing.IsEntrega(parada.Kind)
+                && ChargeRules.Difference(ChargeRules.Total(await db.PedidoPrendas.Where(p => p.PedidoId == pedidoId).ToListAsync(ct)), payments) is { } charged)
+            {
+                // Charged a different amount from the price list: in the pedido's history and to the office bell.
+                note += $" {charged}";
+                var invitadoName = await db.Invitados.Where(i => i.Id == pedido.InvitadoId).Select(i => i.Name).FirstOrDefaultAsync(ct) ?? "el invitado";
+                var rutaCode = await db.Rutas.Where(x => x.Id == parada.RutaDia.RutaId).Select(x => x.Code).FirstAsync(ct);
+                avisos.Oficina(AvisoOficinaKind.CobroDiferente, pedido, ChargeRules.Notice(invitadoName, rutaCode, charged));
+            }
             if (differences.Count > 0)
             {
                 // A difference with what the invitado chose: in the pedido's history and to the office bell.

@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Parada, type Ruta } from '../types/visita';
-import { type FormaPago } from '../../../common/pagos';
+import { type FormaPago, money, parseAmount } from '../../../common/pagos';
 import { Firma, type Signature } from './Firma';
 import { FirmaPantallaCompleta } from './FirmaPantallaCompleta';
 import { newLocalId, submit as submitAction } from '../../../offline/cola';
@@ -49,8 +49,8 @@ export function CerrarVisita({
   const [notes, setNotes] = useState('');
   const [queuedPhotos, setQueuedPhotos] = useState(false);
   const [signature, setSignature] = useState<Signature | null>(null);
-  const [method, setMethod] = useState<number | null>(null);
-  const [amount, setAmount] = useState('');
+  // The payment, split by forma de pago: the formas chosen in order and the amount typed in each.
+  const [paid, setPaid] = useState<{ formaPagoId: number; amount: string }[]>([]);
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +58,24 @@ export function CerrarVisita({
   const ids = useRef({ close: newLocalId(), notDone: newLocalId(), signature: newLocalId() });
 
   const isEntrega = p.kind === 'Entrega' || p.kind === 'RecoleccionYEntrega';
+  // The entrega of a pedido is closed only with the payment (the API checks it again).
+  const paymentRequired = isEntrega && p.pedidoId != null;
+  const total = p.chargeTotal ?? null;
+  const paidSum = paid.reduce((sum, x) => sum + (parseAmount(x.amount) ?? 0), 0);
+  const missingPayment = done && paymentRequired && !paid.some((x) => (parseAmount(x.amount) ?? 0) > 0);
   const asksGarments = p.kind === 'Recoleccion' || p.kind === 'RecoleccionYEntrega';
   const name = p.invitadoName ?? 'la parada';
   const existingPhotos = p.photos + photos.length;
+
+  /** Choose or drop a forma de pago; a new one starts with what is left of the total. */
+  function toggleForma(id: number) {
+    if (paid.some((x) => x.formaPagoId === id)) {
+      setPaid(paid.filter((x) => x.formaPagoId !== id));
+      return;
+    }
+    const left = total != null ? Math.max(Math.round((total - paidSum) * 100) / 100, 0) : 0;
+    setPaid([...paid, { formaPagoId: id, amount: left > 0 ? String(left) : '' }]);
+  }
 
   /** A piece count changed: the prendas recogidas are at least the pieces checked (the API rejects fewer). */
   function setPieces(id: number, value: string) {
@@ -125,8 +140,7 @@ export function CerrarVisita({
             garments: asksGarments && garments.trim() ? Number(garments) : null,
             prendas: chosen.length > 0 ? chosen.map((x) => ({ id: x.id, quantity: Number(received[x.id]) || 0 })) : null,
             notes: notes.trim() || null,
-            formaPagoId: method,
-            paymentAmount: method && amount.trim() ? Number(amount.replace(',', '.')) : null,
+            payments: paid.map((x) => ({ formaPagoId: x.formaPagoId, amount: parseAmount(x.amount) ?? 0 })),
             lat,
             lng,
             at,
@@ -256,19 +270,33 @@ export function CerrarVisita({
                   <Firma onChange={setSignature} />
                 )}
               </Section>
-              <Section title="Pago de referencia (opcional)">
+              <Section title={paymentRequired ? 'Pago' : 'Pago (opcional)'}>
+                {total != null ? (
+                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>Total a cobrar: {money(total)}</Text>
+                ) : (
+                  paymentRequired && <Text style={{ color: colors.textMuted }}>Este pedido no trae prendas de la lista de precios: anota lo que cobraste.</Text>
+                )}
+                <Text style={{ color: colors.textMuted }}>Elige con qué te pagó; si fue con varias formas, elige todas y reparte el monto.</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   {formasPago.map((m) => (
-                    <Choice
-                      key={m.id}
-                      small
-                      selected={method === m.id}
-                      label={m.name}
-                      onPress={() => setMethod(method === m.id ? null : m.id)}
-                    />
+                    <Choice key={m.id} small selected={paid.some((x) => x.formaPagoId === m.id)} label={m.name} onPress={() => toggleForma(m.id)} />
                   ))}
                 </View>
-                {method && <Input value={amount} onChangeText={setAmount} placeholder="Monto" keyboardType="decimal-pad" />}
+                {paid.map((x) => (
+                  <View key={x.formaPagoId} style={{ gap: space.xs }}>
+                    <Text style={{ color: colors.text, fontWeight: '600' }}>{formasPago.find((m) => m.id === x.formaPagoId)?.name}</Text>
+                    <Input
+                      value={x.amount}
+                      onChangeText={(v) => setPaid(paid.map((y) => (y.formaPagoId === x.formaPagoId ? { ...y, amount: v } : y)))}
+                      placeholder="Monto recibido"
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                ))}
+                {paid.length > 1 && <Text style={{ color: colors.textMuted }}>Recibido en total: {money(paidSum)}</Text>}
+                {total != null && paid.length > 0 && Math.abs(paidSum - total) >= 0.005 && (
+                  <Text style={{ color: colors.warning }}>No coincide con el total a cobrar; oficina lo revisará.</Text>
+                )}
               </Section>
             </>
           )}
@@ -294,11 +322,12 @@ export function CerrarVisita({
                 : 'Oficina verá que no se realizó.'}
             </Text>
           )}
+          {missingPayment && <Text style={{ color: colors.textMuted }}>Registra el pago para cerrar la entrega.</Text>}
           {error && <Alert>{error}</Alert>}
           <Button
             title={done ? 'Cerrar visita' : 'Registrar no realizada'}
             busy={busy}
-            disabled={uploading || (done && notReceived)}
+            disabled={uploading || (done && notReceived) || missingPayment}
             icon={<Ionicons name={done ? 'checkmark' : 'alert-circle'} size={20} color={colors.onBrand} />}
             onPress={() => void submit()}
           />

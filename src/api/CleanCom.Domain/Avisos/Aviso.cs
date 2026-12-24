@@ -127,6 +127,11 @@ public enum AvisoOficinaKind
     /// office confirms it with the invitado.
     /// </summary>
     PrendasDiferentes,
+    /// <summary>
+    /// At the entrega the chofer charged a different amount from the total of the price list (ChargeRules): the office
+    /// reviews it.
+    /// </summary>
+    CobroDiferente,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>

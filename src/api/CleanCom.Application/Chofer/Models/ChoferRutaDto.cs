@@ -25,6 +25,9 @@ public record ChoferPrendaDto(int Id, string Name, decimal Quantity, CleanCom.Do
 /// Active motivos for "no realizada" of this kind of visit (recolecciones or entregas), inside the ruta so the app
 /// has them without signal. Empty for salida, regreso and comida.
 /// </param>
+/// <param name="ChargeTotal">
+/// An entrega of a pedido with prendas of the price list: the total to charge (ChargeRules). Null without prendas.
+/// </param>
 public record ChoferParadaDto(
     int Id,
     int Order,
@@ -58,7 +61,8 @@ public record ChoferParadaDto(
     bool Signed = false,
     IReadOnlyList<ChoferBeneficioDto>? Beneficios = null,
     IReadOnlyList<ChoferPrendaDto>? Prendas = null,
-    IReadOnlyList<ChoferReasonDto>? Motivos = null);
+    IReadOnlyList<ChoferReasonDto>? Motivos = null,
+    decimal? ChargeTotal = null);
 
 /// <summary>
 /// Answer of <c>GET /chofer/ruta</c>: what the signed-in chofer does on a day.
