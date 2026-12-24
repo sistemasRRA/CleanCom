@@ -1,13 +1,22 @@
 import type { Schemas } from '@cleancom/mobile-shared';
 
-/** Formas de pago of the reference payments (cerrar visita and the corte de caja at the end of the shift). */
-export type Method = Schemas['PaymentMethod'];
+/**
+ * A forma de pago of the catalog (Operación › Otros catálogos). The ruta brings the active ones in order, so closing a
+ * visit or the shift works without signal.
+ */
+export type FormaPago = Schemas['FormaPagoDto'];
 
-export const METHODS: { key: Method; label: string }[] = [
-  { key: 'Efectivo', label: 'Efectivo' },
-  { key: 'Tarjeta', label: 'Tarjeta' },
-  { key: 'Transferencia', label: 'Transferencia' },
-];
+/**
+ * What the chofer declares at the end of the shift: every active forma, and one turned off only if a visit recorded it
+ * (same lines as the corte de caja the office sees).
+ */
+export function declarables(formas: FormaPago[], recorded: Schemas['PaymentTotalDto'][]): { id: number; name: string }[] {
+  const list = formas.map((f) => ({ id: f.id, name: f.name }));
+  for (const r of recorded) {
+    if (!list.some((f) => f.id === r.formaPagoId)) list.push({ id: r.formaPagoId, name: r.formaPago });
+  }
+  return list;
+}
 
 export const money = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 });
 

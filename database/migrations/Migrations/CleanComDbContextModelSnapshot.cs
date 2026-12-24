@@ -887,6 +887,106 @@ namespace CleanCom.Migrations.Migrations
                     b.ToTable("plantillas", (string)null);
                 });
 
+            modelBuilder.Entity("CleanCom.Domain.Catalogs.FormaPago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("modified_at");
+
+                    b.Property<int?>("ModifiedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_formas_pago");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_formas_pago_name")
+                        .HasFilter("[active] = 1");
+
+                    b.ToTable("formas_pago", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Active = true,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Efectivo",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Active = true,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Tarjeta de crédito",
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Active = true,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Tarjeta de débito",
+                            SortOrder = 30
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Active = true,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "CoDi",
+                            SortOrder = 40
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Active = true,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Transferencia",
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Active = false,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Name = "Tarjeta",
+                            SortOrder = 60
+                        });
+                });
+
             modelBuilder.Entity("CleanCom.Domain.Catalogs.LineaServicio", b =>
                 {
                     b.Property<int>("Id")
@@ -4149,6 +4249,10 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("discount_type");
 
+                    b.Property<int?>("FormaPagoId")
+                        .HasColumnType("int")
+                        .HasColumnName("forma_pago_id");
+
                     b.Property<int?>("LineaServicioId")
                         .HasColumnType("int")
                         .HasColumnName("linea_servicio_id");
@@ -4171,11 +4275,6 @@ namespace CleanCom.Migrations.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("name");
-
-                    b.Property<string>("PaymentMethod")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasColumnName("payment_method");
 
                     b.Property<string>("Programa")
                         .IsRequired()
@@ -4202,6 +4301,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_promociones");
+
+                    b.HasIndex("FormaPagoId")
+                        .HasDatabaseName("ix_promociones_forma_pago_id");
 
                     b.HasIndex("LineaServicioId")
                         .HasDatabaseName("ix_promociones_linea_servicio_id");
@@ -4615,11 +4717,9 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("decimal(12,2)")
                         .HasColumnName("declared");
 
-                    b.Property<string>("Method")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasColumnName("method");
+                    b.Property<int>("FormaPagoId")
+                        .HasColumnType("int")
+                        .HasColumnName("forma_pago_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -4642,9 +4742,12 @@ namespace CleanCom.Migrations.Migrations
                     b.HasKey("Id")
                         .HasName("pk_corte_caja_lines");
 
-                    b.HasIndex("CorteCajaId", "Method")
+                    b.HasIndex("FormaPagoId")
+                        .HasDatabaseName("ix_corte_caja_lines_forma_pago_id");
+
+                    b.HasIndex("CorteCajaId", "FormaPagoId")
                         .IsUnique()
-                        .HasDatabaseName("ix_corte_caja_lines_corte_caja_id_method");
+                        .HasDatabaseName("ix_corte_caja_lines_corte_caja_id_forma_pago_id");
 
                     b.ToTable("corte_caja_lines", (string)null);
                 });
@@ -5230,11 +5333,9 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("int")
                         .HasColumnName("created_by");
 
-                    b.Property<string>("Method")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasColumnName("method");
+                    b.Property<int>("FormaPagoId")
+                        .HasColumnType("int")
+                        .HasColumnName("forma_pago_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -5250,6 +5351,9 @@ namespace CleanCom.Migrations.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_reference_payments");
+
+                    b.HasIndex("FormaPagoId")
+                        .HasDatabaseName("ix_reference_payments_forma_pago_id");
 
                     b.HasIndex("ParadaId")
                         .HasDatabaseName("ix_reference_payments_parada_id");
@@ -6706,6 +6810,12 @@ namespace CleanCom.Migrations.Migrations
 
             modelBuilder.Entity("CleanCom.Domain.Promociones.Promocion", b =>
                 {
+                    b.HasOne("CleanCom.Domain.Catalogs.FormaPago", null)
+                        .WithMany()
+                        .HasForeignKey("FormaPagoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_promociones_formas_pago_forma_pago_id");
+
                     b.HasOne("CleanCom.Domain.Catalogs.LineaServicio", null)
                         .WithMany()
                         .HasForeignKey("LineaServicioId")
@@ -6757,6 +6867,15 @@ namespace CleanCom.Migrations.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_corte_caja_lines_cortes_caja_corte_caja_id");
+
+                    b.HasOne("CleanCom.Domain.Catalogs.FormaPago", "FormaPago")
+                        .WithMany()
+                        .HasForeignKey("FormaPagoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_corte_caja_lines_formas_pago_forma_pago_id");
+
+                    b.Navigation("FormaPago");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Routing.Evidence", b =>
@@ -6871,12 +6990,21 @@ namespace CleanCom.Migrations.Migrations
 
             modelBuilder.Entity("CleanCom.Domain.Routing.ReferencePayment", b =>
                 {
+                    b.HasOne("CleanCom.Domain.Catalogs.FormaPago", "FormaPago")
+                        .WithMany()
+                        .HasForeignKey("FormaPagoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reference_payments_formas_pago_forma_pago_id");
+
                     b.HasOne("CleanCom.Domain.Routing.Parada", null)
                         .WithMany()
                         .HasForeignKey("ParadaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_reference_payments_paradas_parada_id");
+
+                    b.Navigation("FormaPago");
                 });
 
             modelBuilder.Entity("CleanCom.Domain.Routing.RutaDia", b =>

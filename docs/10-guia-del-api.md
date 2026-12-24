@@ -254,7 +254,7 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Bitácora | `GET /bitacora?entidad=&id=&usuario=&desde=&hasta=&pagina=&porPagina=` | Solo SuperUser y Administración (política `Administrators`) |
 | Procesos | `GET /procesos`, `POST /procesos/{id}/ejecutar`, `POST /procesos/panel` (liga de un minuto al panel de Hangfire, `/hangfire`) | Solo SuperUser y Administración |
 | Configuración | `GET/PUT /configuracion`, `GET /configuracion/historial` (`?key=`) | Operación |
-| Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |
+| Catálogos | `/rutas`, `/zonas` (y `PUT /zonas/{id}/dias`), `/lugares`, `/tipos-parada`, `/lineas-servicio`, `/motivos` (`?type=`), `/formas-pago` (`?activas=`), `/dias-inhabiles` (`?from=&to=`), `/cobertura` (`?search=&zonaId=`) | Leer: sesión. Cambiar: Operación Edit |
 | Agenda | `GET /agenda/tablero` (`?from=&days=`) | Agendar: View |
 | Agenda | `POST /agenda/disponibilidad`, `POST /agenda/agendar` (con `prendas: [{ precioId, quantity }]` opcional) | Agendar o App del invitado: View para consultar, Edit para agendar (políticas `UsesAgenda`, `SchedulesAgenda`). Con rol Invitado aplican sus reglas |
 | App del invitado | `POST /auth/codigo`, `POST /auth/verificar` (con `forgotPin`; responde `needsPin`), `POST /auth/pin` (celular y PIN) (límite por IP) | Ninguno |

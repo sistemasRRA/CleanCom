@@ -52,7 +52,7 @@ public class ChoferShiftTests(ApiFactory api)
         Assert.Equal(45_210, (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("card").GetProperty("km").GetInt32());
         await chofer.PostOkAsync($"/chofer/paradas/{paradaId}/en-camino", new { lat = (double?)null, lng = (double?)null });
 
-        var declared = new[] { new { method = "Efectivo", amount = 350m }, new { method = "Tarjeta", amount = 0m } };
+        var declared = new[] { new { formaPagoId = 1, amount = 350m }, new { formaPagoId = 2, amount = 0m } };
         var below = await chofer.PostJsonAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_200, declared });
         await below.ReadProblemAsync(HttpStatusCode.BadRequest);
         // A long shift and the parada still open are asked together.
@@ -64,7 +64,7 @@ public class ChoferShiftTests(ApiFactory api)
         var ended = await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_700, declared, notes = "Faltan $20 de cambio", confirm = true, localId = "turno-fin-1" });
         shift = ended.GetProperty("shift");
         Assert.Equal(45_700, shift.GetProperty("endKm").GetInt32());
-        var efectivo = shift.GetProperty("declared").EnumerateArray().Single(d => d.GetProperty("method").GetString() == "Efectivo");
+        var efectivo = shift.GetProperty("declared").EnumerateArray().Single(d => d.GetProperty("formaPago").GetString() == "Efectivo");
         Assert.Equal(350m, efectivo.GetProperty("amount").GetDecimal());
         await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 45_700, declared, confirm = true, localId = "turno-fin-1" });
         Assert.Equal(45_700, (await admin.GetOkAsync($"/unidades/{unidadId}")).GetProperty("card").GetProperty("km").GetInt32());

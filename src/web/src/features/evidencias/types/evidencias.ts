@@ -4,16 +4,7 @@ export type Visita = Schemas['VisitaDto'];
 export type Visitas = Schemas['VisitasDto'];
 export type Corte = Schemas['CorteDto'];
 export type CorteLine = Schemas['CorteLineDto'];
-export type Method = Schemas['PaymentMethod'];
 export type CorteState = Schemas['CorteState'];
-
-export const METHODS: { key: Method; name: string }[] = [
-  { key: 'Efectivo', name: 'Efectivo' },
-  { key: 'Tarjeta', name: 'Tarjeta' },
-  { key: 'Transferencia', name: 'Transferencia' },
-];
-
-export const METHOD_NAME: Record<Method, string> = { Efectivo: 'Efectivo', Tarjeta: 'Tarjeta', Transferencia: 'Transferencia' };
 
 export const KIND: Record<Schemas['ParadaKind'], string> = {
   Recoleccion: 'Recolección',

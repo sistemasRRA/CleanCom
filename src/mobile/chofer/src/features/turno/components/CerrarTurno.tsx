@@ -4,7 +4,7 @@ import { Alert as RNAlert, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { newLocalId, submit } from '../../../offline/cola';
 import { Input, Section } from '../../../common/FormParts';
-import { km, type Method, METHODS, money } from '../../../common/pagos';
+import { declarables, type FormaPago, km, money } from '../../../common/pagos';
 import { parseAmount, parseKm, type Ruta, type Shift } from '../types/turno';
 import { Sheet } from './Sheet';
 import { ChecklistSection, useChecklist } from './Checklist';
@@ -17,16 +17,21 @@ import { ChecklistSection, useChecklist } from './Checklist';
  */
 export function CerrarTurno({
   shift,
+  formasPago,
   onClose,
   onDone,
 }: {
   shift: Shift;
+  /** The active formas de pago, from the ruta (offline). */
+  formasPago: FormaPago[];
   onClose: () => void;
   onDone: (ruta: Ruta | null, queued: boolean) => void;
 }) {
   const { colors } = useTheme();
   const [kmText, setKmText] = useState('');
-  const [amounts, setAmounts] = useState<Record<Method, string>>({ Efectivo: '', Tarjeta: '', Transferencia: '' });
+  const [amounts, setAmounts] = useState<Record<number, string>>({});
+  const formas = declarables(formasPago, shift.recorded);
+  const text = (id: number) => amounts[id] ?? '';
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +40,7 @@ export function CerrarTurno({
   const reading = parseKm(kmText);
   const checklist = useChecklist(shift.checklistItems, 'Fin', setError);
   const startKm = shift.startKm ?? 0;
-  const invalid = METHODS.filter((m) => amounts[m.key].trim() && parseAmount(amounts[m.key]) == null);
+  const invalid = formas.filter((f) => text(f.id).trim() && parseAmount(text(f.id)) == null);
 
   async function send(confirm = false) {
     if (checklist.missing.length > 0) {
@@ -47,7 +52,7 @@ export function CerrarTurno({
       return;
     }
     if (invalid.length > 0) {
-      setError(`Revisa el monto de ${invalid.map((m) => m.label.toLowerCase()).join(' y ')}.`);
+      setError(`Revisa el monto de ${invalid.map((f) => f.name.toLowerCase()).join(' y ')}.`);
       return;
     }
     setBusy(true);
@@ -59,7 +64,7 @@ export function CerrarTurno({
         body: {
           km: reading,
           // A forma left empty is declared as nothing collected.
-          declared: METHODS.map((m) => ({ method: m.key, amount: parseAmount(amounts[m.key]) ?? 0 })),
+          declared: formas.map((f) => ({ formaPagoId: f.id, amount: parseAmount(text(f.id)) ?? 0 })),
           notes: notes.trim() || null,
           confirm,
           localId: localId.current,
@@ -98,14 +103,14 @@ export function CerrarTurno({
       <ChecklistSection checklist={checklist} title="Checklist de cierre" />
 
       <Section title="Lo que cobraste">
-        {METHODS.map((m) => {
-          const recorded = shift.recorded.find((r) => r.method === m.key);
+        {formas.map((f) => {
+          const recorded = shift.recorded.find((r) => r.formaPagoId === f.id);
           return (
-            <View key={m.key} style={{ gap: space.xs }}>
-              <Text style={{ color: colors.text, fontWeight: '700' }}>{m.label}</Text>
+            <View key={f.id} style={{ gap: space.xs }}>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{f.name}</Text>
               <Input
-                value={amounts[m.key]}
-                onChangeText={(t) => setAmounts((a) => ({ ...a, [m.key]: t }))}
+                value={text(f.id)}
+                onChangeText={(t) => setAmounts((a) => ({ ...a, [f.id]: t }))}
                 placeholder="$0"
                 keyboardType="decimal-pad"
               />

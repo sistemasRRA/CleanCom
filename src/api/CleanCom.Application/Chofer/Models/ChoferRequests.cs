@@ -9,7 +9,8 @@ public record ChoferLocationRequest(double? Lat, double? Lng, string? LocalId = 
 public record ArriveRequest(double? Lat, double? Lng, bool ConfirmOutsideRadius, string? LocalId = null, DateTimeOffset? At = null);
 
 /// <summary>
-/// "Cerrar visita": what was done. Prendas for a recolección; forma and monto of the reference payment for an entrega.
+/// "Cerrar visita": what was done. Prendas for a recolección; forma (an active one of Operación › Formas de pago) and
+/// monto of the reference payment for an entrega.
 /// The photos and signature are uploaded first (POST /chofer/evidencias, /chofer/evidencias/firma).
 /// </summary>
 /// <param name="LocalId">Id the app gives the action; a resend after losing signal is answered without closing twice.</param>
@@ -21,7 +22,7 @@ public record CloseVisitRequest(
     string? LocalId,
     int? Garments,
     string? Notes,
-    CleanCom.Domain.Routing.PaymentMethod? PaymentMethod,
+    int? FormaPagoId,
     decimal? PaymentAmount,
     double? Lat,
     double? Lng,

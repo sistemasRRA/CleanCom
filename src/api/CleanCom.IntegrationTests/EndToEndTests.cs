@@ -108,7 +108,7 @@ public class EndToEndTests(ApiFactory api)
         Assert.Contains("marca cuántas recibiste", (await withoutChecklist.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
         await WorkVisitAsync(chofer, paradaId, signs: false, new
         {
-            localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng,
+            localId = "e2e-cierre-1", garments = 6, notes = (string?)null, formaPagoId = 1, paymentAmount = 200m, lat = Lat, lng = Lng,
             prendas = new[] { new { id = camisaPrenda.GetProperty("id").GetInt32(), quantity = 2m } },
         });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
@@ -129,7 +129,7 @@ public class EndToEndTests(ApiFactory api)
         }
         // Back at Leones: what was collected is left at the sucursal, with its photo, before closing the shift.
         await SucursalAsync(chofer, pedidoId, "EntregaEnSucursal");
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { method = "Efectivo", amount = 200m } }, localId = "e2e-fin-1" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_060, declared = new[] { new { formaPagoId = 1, amount = 200m } }, localId = "e2e-fin-1" });
 
         // That afternoon, past the cortes. Planta: the ticket of the POS (captured by hand while it is not connected), then ready.
         api.Clock.MoveTo(recoleccionDay, new TimeOnly(18, 0));
@@ -160,7 +160,7 @@ public class EndToEndTests(ApiFactory api)
         // The chofer puts their photo from the app; on the way, the invitado sees their name, the plate and the photo.
         await (await chofer.PostAsync("/perfil/foto", PngForm("file"))).ReadOkAsync();
         var app = await api.InvitadoAsync("5532000101");
-        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 280m, lat = Lat, lng = Lng }, async () =>
+        await WorkVisitAsync(chofer, paradaId, signs: true, new { localId = "e2e-cierre-2", garments = 6, notes = (string?)null, formaPagoId = 1, paymentAmount = 280m, lat = Lat, lng = Lng }, async () =>
         {
             var seguimiento = (await app.GetOkAsync($"/yo/pedidos/{pedidoId}/seguimiento")).GetProperty("chofer");
             Assert.Equal("Chofer", seguimiento.GetProperty("name").GetString());
@@ -171,7 +171,7 @@ public class EndToEndTests(ApiFactory api)
             Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
         });
         Assert.Equal("Entregado", await EtapaAsync(admin, pedidoId));
-        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = new[] { new { method = "Efectivo", amount = 280m } }, localId = "e2e-fin-2" });
+        await chofer.PostOkAsync("/chofer/turno/cerrar", new { checklist = await chofer.ChecklistAsync("Fin"), km = 30_120, declared = new[] { new { formaPagoId = 1, amount = 280m } }, localId = "e2e-fin-2" });
 
         // The invitado was told at every step, once each (prendas en proceso is off by default).
         var avisos = (await admin.GetOkAsync($"/avisos?pedidoId={pedidoId}")).GetProperty("avisos").EnumerateArray()
@@ -207,7 +207,7 @@ public class EndToEndTests(ApiFactory api)
         var corte = (await admin.GetOkAsync($"/cortes?fecha={entregaDay:yyyy-MM-dd}")).GetProperty("cortes").EnumerateArray()
             .Single(c => c.GetProperty("rutaCode").GetString() == Code);
         Assert.Equal("PorRevisar", corte.GetProperty("state").GetString());
-        var efectivo = corte.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("method").GetString() == "Efectivo");
+        var efectivo = corte.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("formaPago").GetString() == "Efectivo");
         Assert.Equal(0m, efectivo.GetProperty("vsRegistered").GetDecimal());
 
         // Panel del día of the entrega: the ruta delivered its one entrega.

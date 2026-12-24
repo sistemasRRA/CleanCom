@@ -122,7 +122,8 @@ public static class BeneficioRules
     /// The mechanic in Spanish: its description when it has one, otherwise from the rules: "20% de descuento en
     /// Tintorería", "$50 de descuento · mínimo $300 · solo efectivo".
     /// </summary>
-    public static string Mechanic(Promocion p, string? linea)
+    /// <param name="formaPago">Name of the promotion's forma de pago, when it has one.</param>
+    public static string Mechanic(Promocion p, string? linea, string? formaPago = null)
     {
         if (!string.IsNullOrWhiteSpace(p.Description))
         {
@@ -140,9 +141,9 @@ public static class BeneficioRules
         {
             parts.Add($"mínimo ${minimum.ToString("#,0.##", Spanish)}");
         }
-        if (p.PaymentMethod is { } method)
+        if (p.FormaPagoId is not null && !string.IsNullOrWhiteSpace(formaPago))
         {
-            parts.Add($"solo {method.ToString().ToLowerInvariant()}");
+            parts.Add($"solo {formaPago.ToLower(Spanish)}");
         }
         if (!p.Stackable)
         {

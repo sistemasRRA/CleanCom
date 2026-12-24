@@ -161,8 +161,9 @@ public class BeneficioRulesTests
     {
         var edredon = new Promocion { DiscountType = DiscountType.Porcentaje, Value = 20 };
         Assert.Equal("20% de descuento en Tintorería · no acumulable", BeneficioRules.Mechanic(edredon, "Tintorería"));
-        var monto = new Promocion { DiscountType = DiscountType.Monto, Value = 1500, MinimumAmount = 3000, PaymentMethod = PaymentMethod.Efectivo, Stackable = true };
-        Assert.Equal("$1,500 de descuento · mínimo $3,000 · solo efectivo", BeneficioRules.Mechanic(monto, null));
+        var monto = new Promocion { DiscountType = DiscountType.Monto, Value = 1500, MinimumAmount = 3000, FormaPagoId = 1, Stackable = true };
+        Assert.Equal("$1,500 de descuento · mínimo $3,000 · solo efectivo", BeneficioRules.Mechanic(monto, null, "Efectivo"));
+        Assert.Equal("$1,500 de descuento · mínimo $3,000 · solo tarjeta de débito", BeneficioRules.Mechanic(monto, null, "Tarjeta de débito"));
         Assert.Equal("Artículo gratis en Lavandería · no acumulable",
             BeneficioRules.Mechanic(new Promocion { DiscountType = DiscountType.ArticuloGratis }, "Lavandería"));
         Assert.Equal("Precio especial de $100 en Calzado · no acumulable",

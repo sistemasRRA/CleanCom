@@ -71,7 +71,7 @@ public class CrmInvitadoService(
             {
                 p.PedidoId, p.Kind, p.State, ClosedAt = p.ClosedAt!.Value, p.GarmentsCollected, p.CloseNotes,
                 Reason = db.Reasons.Where(r => r.Id == p.NoRealizadaReasonId).Select(r => r.Text).FirstOrDefault(),
-                Payment = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active).Select(r => new { r.Method, r.Amount }).FirstOrDefault(),
+                Payment = db.ReferencePayments.Where(r => r.ParadaId == p.Id && r.Active).Select(r => new { Forma = r.FormaPago!.Name, r.Amount }).FirstOrDefault(),
             }).ToListAsync(ct);
         items.AddRange(visits.Select(v =>
         {
@@ -79,7 +79,7 @@ public class CrmInvitadoService(
             var kind = v.Kind is ParadaKind.Entrega ? "Entrega" : v.Kind is ParadaKind.RecoleccionYEntrega ? "Entrega y recolección" : "Recolección";
             var text = $"{kind} {(done ? "realizada" : "no realizada")}{(done && v.GarmentsCollected is { } g ? $": {g} prendas" : "")}";
             var detail = done
-                ? string.Join(" · ", new[] { v.Payment is { } p ? $"Cobro de referencia en {p.Method.ToString().ToLowerInvariant()}" : null, v.CloseNotes }.Where(s => s is not null))
+                ? string.Join(" · ", new[] { v.Payment is { } p ? $"Cobro de referencia en {p.Forma.ToLowerInvariant()}" : null, v.CloseNotes }.Where(s => s is not null))
                 : string.Join(": ", new[] { v.Reason, v.CloseNotes }.Where(s => !string.IsNullOrWhiteSpace(s)));
             return new HistoriaItemDto(v.ClosedAt, HistoriaKind.Visita, text, detail.Length == 0 ? null : detail, v.Payment?.Amount, v.PedidoId);
         }));

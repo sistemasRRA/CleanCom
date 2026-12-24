@@ -30,14 +30,6 @@ public class Evidence : Entity, IActivatable
     public string? LocalId { get; set; }
 }
 
-/// <summary>Forma de pago of the reference charge; the official charge is in the POS.</summary>
-public enum PaymentMethod
-{
-    Efectivo,
-    Tarjeta,
-    Transferencia,
-}
-
 /// <summary>
 /// What the chofer says the invitado paid at the visit (reference for the corte de caja; the POS is the official
 /// record). Never deleted.
@@ -46,6 +38,8 @@ public class ReferencePayment : Entity, IActivatable
 {
     public bool Active { get; set; } = true;
     public int ParadaId { get; set; }
-    public PaymentMethod Method { get; set; }
+    /// <summary>Of the catalog (Operación › Formas de pago); the official charge is in the POS.</summary>
+    public int FormaPagoId { get; set; }
+    public CleanCom.Domain.Catalogs.FormaPago? FormaPago { get; set; }
     public decimal Amount { get; set; }
 }

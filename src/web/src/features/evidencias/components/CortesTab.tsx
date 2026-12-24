@@ -5,7 +5,7 @@ import { useSession } from '../../../shared/session/Session';
 import { addDays, clock, formatDateTime, todayInMexicoCity } from '../../../shared/utils/dates';
 import { evidenciasApi } from '../services/evidenciasApi';
 import { cortesKey } from '../services/queryKeys';
-import { type Corte, CORTE_STATE, difference, METHOD_NAME, money } from '../types/evidencias';
+import { type Corte, CORTE_STATE, difference, money } from '../types/evidencias';
 import { CerrarCorte } from './CerrarCorte';
 import { CerrarTurnoOficina } from './CerrarTurnoOficina';
 import { ReabrirCorte } from './ReabrirCorte';
@@ -101,8 +101,8 @@ export function CortesTab() {
                   </thead>
                   <tbody>
                     {c.lines.map((l) => (
-                      <tr key={l.method}>
-                        <td>{METHOD_NAME[l.method]}</td>
+                      <tr key={l.formaPagoId}>
+                        <td>{l.formaPago}</td>
                         <td className="end">
                           {money(l.registered)}
                           {l.registeredCount > 0 && <div className="muted">{l.registeredCount} cobros</div>}

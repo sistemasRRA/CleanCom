@@ -39,8 +39,8 @@ public class Promocion : Entity, IActivatable
     public decimal Value { get; set; }
     /// <summary>Minimum ticket amount in pesos for the discount.</summary>
     public decimal? MinimumAmount { get; set; }
-    /// <summary>Only with this payment method; null = any.</summary>
-    public PaymentMethod? PaymentMethod { get; set; }
+    /// <summary>"Solo efectivo": a forma de pago of the catalog; informative, the POS validates it.</summary>
+    public int? FormaPagoId { get; set; }
     /// <summary>Can be combined with another beneficio on the same pedido.</summary>
     public bool Stackable { get; set; }
     /// <summary>

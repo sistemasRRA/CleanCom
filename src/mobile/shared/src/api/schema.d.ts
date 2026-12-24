@@ -2960,7 +2960,7 @@ export interface paths {
                     desde?: string;
                     hasta?: string;
                     ruta?: number;
-                    formaPago?: components["schemas"]["PaymentMethod"];
+                    formaPago?: number;
                     pagina?: number;
                     porPagina?: number;
                 };
@@ -3004,7 +3004,7 @@ export interface paths {
                     desde?: string;
                     hasta?: string;
                     ruta?: number;
-                    formaPago?: components["schemas"]["PaymentMethod"];
+                    formaPago?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3240,6 +3240,117 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/formas-pago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    activas?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FormaPagoDto"][];
+                        "application/json": components["schemas"]["FormaPagoDto"][];
+                        "text/json": components["schemas"]["FormaPagoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveFormaPagoRequest"];
+                    "text/json": components["schemas"]["SaveFormaPagoRequest"];
+                    "application/*+json": components["schemas"]["SaveFormaPagoRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FormaPagoDto"];
+                        "application/json": components["schemas"]["FormaPagoDto"];
+                        "text/json": components["schemas"]["FormaPagoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/formas-pago/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveFormaPagoRequest"];
+                    "text/json": components["schemas"]["SaveFormaPagoRequest"];
+                    "application/*+json": components["schemas"]["SaveFormaPagoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FormaPagoDto"];
+                        "application/json": components["schemas"]["FormaPagoDto"];
+                        "text/json": components["schemas"]["FormaPagoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9424,6 +9535,7 @@ export interface components {
             message?: null | string;
             shift?: null | components["schemas"]["ChoferShiftDto"];
             sucursal?: null | components["schemas"]["ChoferSucursalDto"];
+            formasPago?: null | components["schemas"]["FormaPagoDto"][];
         };
         ChoferRutaInfoDto: {
             /** Format: int32 */
@@ -9537,7 +9649,8 @@ export interface components {
             /** Format: int32 */
             garments: null | number;
             notes: null | string;
-            paymentMethod: null | components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: null | number;
             /** Format: double */
             paymentAmount: null | number;
             /** Format: double */
@@ -9634,7 +9747,9 @@ export interface components {
             reopenReason: null | string;
         };
         CorteLineDto: {
-            method: components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: number;
+            formaPago: string;
             /** Format: double */
             registered: number;
             /** Format: int32 */
@@ -9830,7 +9945,8 @@ export interface components {
             reason: string;
         };
         DeclaredPaymentRequest: {
-            method: components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: number;
             /** Format: double */
             amount: number;
         };
@@ -9993,6 +10109,23 @@ export interface components {
         };
         ForgotPasswordRequest: {
             userName: string;
+        };
+        FormaPagoDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            sortOrder: number;
+            active: boolean;
+        };
+        FormaPagoTotalDto: {
+            /** Format: int32 */
+            formaPagoId: number;
+            formaPago: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            count: number;
         };
         FuenteRowDto: {
             fuente: string;
@@ -10503,13 +10636,6 @@ export interface components {
             /** Format: int32 */
             duplicadoId: number;
         };
-        MethodTotalDto: {
-            method: components["schemas"]["PaymentMethod"];
-            /** Format: double */
-            amount: number;
-            /** Format: int32 */
-            count: number;
-        };
         MoveEtapaRequest: {
             etapa: components["schemas"]["PedidoEtapa"];
             reason: null | string;
@@ -10813,10 +10939,10 @@ export interface components {
         };
         /** @enum {unknown} */
         PaymentFrequency: "Mensual" | "Bimestral" | "Trimestral" | "Semestral" | "Anual";
-        /** @enum {unknown} */
-        PaymentMethod: "Efectivo" | "Tarjeta" | "Transferencia";
         PaymentTotalDto: {
-            method: components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: number;
+            formaPago: string;
             /** Format: double */
             amount: number;
             /** Format: int32 */
@@ -10975,7 +11101,7 @@ export interface components {
             /** Format: int32 */
             garmentsCollected?: null | number;
             closeNote?: null | string;
-            paymentMethod?: null | components["schemas"]["PaymentMethod"];
+            formaPago?: null | string;
             /** Format: double */
             paymentAmount?: null | number;
             evidence?: null | components["schemas"]["EvidenceRefDto"][];
@@ -11139,7 +11265,8 @@ export interface components {
             pushText: string;
         };
         PosAmountRequest: {
-            method: components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: number;
             /** Format: double */
             amount: null | number;
         };
@@ -11251,7 +11378,8 @@ export interface components {
             value: number;
             /** Format: double */
             minimumAmount: null | number;
-            paymentMethod: null | components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: null | number;
             stackable: boolean;
             /** Format: int32 */
             triggerLineaServicioId: null | number;
@@ -11544,6 +11672,13 @@ export interface components {
             /** Format: int32 */
             zonaId: number;
         };
+        SaveFormaPagoRequest: {
+            name: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** @default true */
+            active: boolean;
+        };
         SaveInvitadoRequest: {
             name: string;
             whatsAppPhone: string;
@@ -11698,7 +11833,8 @@ export interface components {
             value: number;
             /** Format: double */
             minimumAmount: null | number;
-            paymentMethod: null | components["schemas"]["PaymentMethod"];
+            /** Format: int32 */
+            formaPagoId: null | number;
             stackable: boolean;
             /** Format: int32 */
             triggerLineaServicioId: null | number;
@@ -12222,7 +12358,7 @@ export interface components {
             closedAt: null | string;
             /** Format: int32 */
             garments: null | number;
-            paymentMethod: null | components["schemas"]["PaymentMethod"];
+            formaPago: null | string;
             /** Format: double */
             paymentAmount: null | number;
             photos: components["schemas"]["VisitaPhotoDto"][];
@@ -12264,7 +12400,7 @@ export interface components {
             notDone: number;
             /** Format: double */
             collected: number;
-            byMethod: components["schemas"]["MethodTotalDto"][];
+            byFormaPago: components["schemas"]["FormaPagoTotalDto"][];
             /** Format: int32 */
             outsideRadius: number;
         };

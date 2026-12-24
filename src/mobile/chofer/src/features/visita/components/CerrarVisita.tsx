@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Parada, type Ruta } from '../types/visita';
-import { type Method, METHODS } from '../../../common/pagos';
+import { type FormaPago } from '../../../common/pagos';
 import { Firma, type Signature } from './Firma';
 import { FirmaPantallaCompleta } from './FirmaPantallaCompleta';
 import { newLocalId, submit as submitAction } from '../../../offline/cola';
@@ -19,6 +19,7 @@ export function CerrarVisita({
   parada: p,
   photoRequired,
   notReceived = false,
+  formasPago,
   onClose,
   onDone,
 }: {
@@ -26,6 +27,8 @@ export function CerrarVisita({
   photoRequired: boolean;
   /** An entrega whose pedido the chofer has not registered taking from a sucursal: it cannot be closed as done. */
   notReceived?: boolean;
+  /** The active formas de pago, from the ruta (offline). */
+  formasPago: FormaPago[];
   onClose: () => void;
   /** The API's answer, or null with queued = true when it waits for signal. */
   onDone: (ruta: Ruta | null, queued: boolean) => void;
@@ -46,7 +49,7 @@ export function CerrarVisita({
   const [notes, setNotes] = useState('');
   const [queuedPhotos, setQueuedPhotos] = useState(false);
   const [signature, setSignature] = useState<Signature | null>(null);
-  const [method, setMethod] = useState<Method | null>(null);
+  const [method, setMethod] = useState<number | null>(null);
   const [amount, setAmount] = useState('');
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -122,7 +125,7 @@ export function CerrarVisita({
             garments: asksGarments && garments.trim() ? Number(garments) : null,
             prendas: chosen.length > 0 ? chosen.map((x) => ({ id: x.id, quantity: Number(received[x.id]) || 0 })) : null,
             notes: notes.trim() || null,
-            paymentMethod: method,
+            formaPagoId: method,
             paymentAmount: method && amount.trim() ? Number(amount.replace(',', '.')) : null,
             lat,
             lng,
@@ -255,13 +258,13 @@ export function CerrarVisita({
               </Section>
               <Section title="Pago de referencia (opcional)">
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  {METHODS.map((m) => (
+                  {formasPago.map((m) => (
                     <Choice
-                      key={m.key}
+                      key={m.id}
                       small
-                      selected={method === m.key}
-                      label={m.label}
-                      onPress={() => setMethod(method === m.key ? null : m.key)}
+                      selected={method === m.id}
+                      label={m.name}
+                      onPress={() => setMethod(method === m.id ? null : m.id)}
                     />
                   ))}
                 </View>

@@ -7,7 +7,7 @@ import { useConfirm, useNotify } from '../../../shared/components/Toasts';
 import { optionalNumber } from '../../../shared/utils/format';
 import { evidenciasApi } from '../services/evidenciasApi';
 import { cortesKey } from '../services/queryKeys';
-import { type Corte, type Method, METHOD_NAME, METHODS, money } from '../types/evidencias';
+import { type Corte, money } from '../types/evidencias';
 
 /**
  * The office closes a shift the chofer left open (permiso especial "Cerrar el turno de un chofer desde oficina"): what
@@ -18,19 +18,20 @@ export function CerrarTurnoOficina({ corte, onClose }: { corte: Corte; onClose: 
   const notify = useNotify();
   const ask = useConfirm();
   const [km, setKm] = useState('');
-  const [amounts, setAmounts] = useState<Record<Method, string>>({ Efectivo: '', Tarjeta: '', Transferencia: '' });
+  // One amount per line of the corte: the active formas de pago, and a turned-off one only if it was charged.
+  const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [notes, setNotes] = useState('');
-  const amount = (m: Method) => optionalNumber(amounts[m].replace(/[$\s]/g, '').replace(',', '.'));
+  const amount = (id: number) => optionalNumber((amounts[id] ?? '').replace(/[$\s]/g, '').replace(',', '.'));
   const reading = optionalNumber(km.replace(/\D/g, ''));
 
   const save = useMutation({
     mutationFn: async () => {
-      const wrong = METHODS.filter((m) => Number.isNaN(amount(m.key)));
-      if (wrong.length > 0) throw new Error(`Revisa el monto de ${wrong.map((m) => m.name.toLowerCase()).join(' y ')}.`);
+      const wrong = corte.lines.filter((l) => Number.isNaN(amount(l.formaPagoId)));
+      if (wrong.length > 0) throw new Error(`Revisa el monto de ${wrong.map((l) => l.formaPago.toLowerCase()).join(' y ')}.`);
       const send = (confirm: boolean) =>
         evidenciasApi.cerrarTurno(corte.rutaDiaId, {
           km: reading,
-          declared: METHODS.map((m) => ({ method: m.key, amount: amount(m.key) ?? 0 })),
+          declared: corte.lines.map((l) => ({ formaPagoId: l.formaPagoId, amount: amount(l.formaPagoId) ?? 0 })),
           notes: notes.trim() || null,
           confirm,
         });
@@ -74,12 +75,12 @@ export function CerrarTurnoOficina({ corte, onClose }: { corte: Corte; onClose: 
       </Field>
       <div className="form-grid">
         {corte.lines.map((l) => (
-          <Field key={l.method} label={`${METHOD_NAME[l.method]} entregado`} hint={`En visitas: ${money(l.registered)}`}>
+          <Field key={l.formaPagoId} label={`${l.formaPago} entregado`} hint={`En visitas: ${money(l.registered)}`}>
             <input
               inputMode="decimal"
-              value={amounts[l.method]}
+              value={amounts[l.formaPagoId] ?? ''}
               placeholder="$0"
-              onChange={(e) => setAmounts((a) => ({ ...a, [l.method]: e.target.value }))}
+              onChange={(e) => setAmounts((a) => ({ ...a, [l.formaPagoId]: e.target.value }))}
             />
           </Field>
         ))}

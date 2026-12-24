@@ -2,7 +2,7 @@ import { Alert, Body, Button, Card, space, Title, useLayout, useTheme } from '@c
 import { useState } from 'react';
 import { Alert as RNAlert, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { km, METHODS, money } from '../../../common/pagos';
+import { km, money } from '../../../common/pagos';
 import { type Ruta, time } from '../types/turno';
 import { CerrarTurno } from './CerrarTurno';
 import { IniciarTurno } from './IniciarTurno';
@@ -119,7 +119,7 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
     detail =
       `De ${time(shift.startedAt)} a ${time(shift.endedAt)} · ${km((shift.endKm ?? 0) - (shift.startKm ?? 0))} recorridos. ` +
       (declared.length > 0
-        ? `Declaraste ${declared.map((d) => `${money(d.amount)} en ${METHODS.find((m) => m.key === d.method)?.label.toLowerCase()}`).join(', ')}.`
+        ? `Declaraste ${declared.map((d) => `${money(d.amount)} en ${d.formaPago.toLowerCase()}`).join(', ')}.`
         : 'Declaraste $0 en cobros.');
   }
 
@@ -138,7 +138,7 @@ export function ShiftCard({ ruta }: { ruta: Ruta | null }) {
       {unidad && unidad.issues.length > 0 && !shift.endedAt && <Alert tone="warning">{unidad.issues.join(' ')}</Alert>}
 
       {open === 'iniciar' && unidad && <IniciarTurno unidad={unidad} items={shift.checklistItems} onClose={() => setOpen(null)} onDone={done('Turno iniciado')} />}
-      {open === 'cerrar' && <CerrarTurno shift={shift} onClose={() => setOpen(null)} onDone={done('Turno cerrado')} />}
+      {open === 'cerrar' && <CerrarTurno shift={shift} formasPago={ruta.formasPago ?? []} onClose={() => setOpen(null)} onDone={done('Turno cerrado')} />}
       {open === 'falla' && unidad && <ReportarFalla unidad={unidad} onClose={() => setOpen(null)} onDone={done('Falla reportada')} />}
     </Card>
   );

@@ -408,7 +408,9 @@ function applyShift(
   }
   if (kind === 'turno-cerrar') {
     const b = body as Schemas['EndShiftRequest'];
-    const declared = b.declared.map((d) => ({ method: d.method, amount: d.amount, count: 0 }));
+    // Names from the ruta's catalog, or from what the visits recorded (a forma turned off).
+    const name = (id: number) => ruta.formasPago?.find((f) => f.id === id)?.name ?? shift.recorded.find((r) => r.formaPagoId === id)?.formaPago ?? '';
+    const declared = b.declared.map((d) => ({ formaPagoId: d.formaPagoId, formaPago: name(d.formaPagoId), amount: d.amount, count: 0 }));
     // Closing the shift ends a lunch not marked as over.
     const lunchEndedAt = shift.lunchStartedAt && !shift.lunchEndedAt ? at : shift.lunchEndedAt;
     return {

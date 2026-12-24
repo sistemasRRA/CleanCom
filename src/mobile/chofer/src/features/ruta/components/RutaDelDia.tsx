@@ -263,6 +263,7 @@ export function RutaDelDia({
         <CerrarVisita
           parada={closing}
           photoRequired={ruta.photoRequired}
+          formasPago={ruta.formasPago ?? []}
           notReceived={closing.kind === 'Entrega' && !!ruta.sucursal?.recibir.some((r) => r.pedidoId === closing.pedidoId)}
           onClose={() => setClosing(null)}
           onDone={(next, queued) => {

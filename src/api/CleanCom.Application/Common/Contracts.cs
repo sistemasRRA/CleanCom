@@ -49,6 +49,7 @@ public interface ICleanComDbContext
     DbSet<Ticket> Tickets { get; }
     DbSet<Evidence> Evidence { get; }
     DbSet<ReferencePayment> ReferencePayments { get; }
+    DbSet<CleanCom.Domain.Catalogs.FormaPago> FormasPago { get; }
     DbSet<CorteCaja> CortesCaja { get; }
     DbSet<ChoferLocation> ChoferLocations { get; }
     DbSet<Unidad> Unidades { get; }

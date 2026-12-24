@@ -10,7 +10,7 @@
 - [ ] **Dirección pública de los documentos legales:** qué liga se da a los clientes y se captura en App Store Connect y Play Console: el sitio de CleanCom (recomendada), un subdominio para clientes o `oficina.<dominio>` tal cual. Ver [Despliegue](07-despliegue-vps.md#dominios-sugeridos). Decidir antes de subir la app.
 - [ ] **Celular de prueba para los revisores de las tiendas:** un número real con su invitado y su PIN (sin pedidos en curso), para Apple y Google. No usar el de una persona del equipo, porque los revisores pueden eliminar la cuenta al probar.
 - [ ] Sistema POS y cómo llega hoy su información (API, base de datos o archivo). Mientras tanto los tickets se capturan a mano en Tickets en planta.
-- [ ] Cerrar visita: formas de pago de referencia (hoy Efectivo, Tarjeta y Transferencia). Confirmar la lista y si hay "ya pagado" o "a crédito".
+- [x] Cerrar visita: formas de pago de referencia en un catálogo editable (Efectivo, Tarjeta de crédito, Tarjeta de débito, CoDi y Transferencia; la antigua "Tarjeta" inactiva). Confirmado el 24 de diciembre de 2026. Si hace falta "ya pagado" o "a crédito", se agregan en Operación.
 - [x] Cerrar visita: motivos de "no realizada" separados en dos listas, recolección y entrega (confirmado el 24 de diciembre de 2026).
 - [x] Cerrar visita: `Visita.FotoObligatoria` pide foto en todas las visitas, también traslados, convenios e insumos (confirmado el 24 de diciembre de 2026).
 - [x] Cerrar visita: la firma del invitado es opcional en la entrega (el KPI "Tickets firmados" mide cuántas la tienen). Confirmado el 24 de diciembre de 2026.

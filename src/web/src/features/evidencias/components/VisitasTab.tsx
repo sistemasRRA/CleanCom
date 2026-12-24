@@ -8,7 +8,9 @@ import { useNotify } from '../../../shared/components/Toasts';
 import { clock, shortDay, todayInMexicoCity } from '../../../shared/utils/dates';
 import { evidenciasApi } from '../services/evidenciasApi';
 import { visitasKey } from '../services/queryKeys';
-import { KIND, METHOD_NAME, METHODS, type Method, money } from '../types/evidencias';
+import { formasPagoApi } from '../../../shared/api/formasPagoApi';
+import { keys } from '../../../shared/api/queryKeys';
+import { KIND, money } from '../types/evidencias';
 import { GaleriaPedido } from './GaleriaPedido';
 
 const PAGE_SIZE = 25;
@@ -23,7 +25,9 @@ export function VisitasTab() {
   const [desde, setDesde] = useState(todayInMexicoCity);
   const [hasta, setHasta] = useState(todayInMexicoCity);
   const [rutaId, setRutaId] = useState<number | null>(null);
-  const [formaPago, setFormaPago] = useState<Method | null>(null);
+  const [formaPago, setFormaPago] = useState<number | null>(null);
+  // All of them, active or not: past visits may have used one that is turned off now.
+  const formas = useQuery({ queryKey: [...keys.formasPago, false], queryFn: () => formasPagoApi.list(false) });
   const [pagina, setPagina] = useState(1);
   const [galeria, setGaleria] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -80,11 +84,11 @@ export function VisitasTab() {
                   </option>
                 ))}
             </select>
-            <select value={formaPago ?? ''} onChange={(e) => filter(() => setFormaPago((e.target.value as Method) || null))} style={{ width: 'auto' }}>
+            <select value={formaPago ?? ''} onChange={(e) => filter(() => setFormaPago(Number(e.target.value) || null))} style={{ width: 'auto' }}>
               <option value="">Toda forma de pago</option>
-              {METHODS.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.name}
+              {formas.data?.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
                 </option>
               ))}
             </select>
@@ -108,11 +112,11 @@ export function VisitasTab() {
               <strong>{money(d.totals.collected)}</strong>
               <span className="muted">cobrado (referencia)</span>
             </div>
-            {d.totals.byMethod.map((m) => (
-              <div key={m.method}>
+            {d.totals.byFormaPago.map((m) => (
+              <div key={m.formaPagoId}>
                 <strong>{money(m.amount)}</strong>
                 <span className="muted">
-                  {METHOD_NAME[m.method]} · {m.count}
+                  {m.formaPago} · {m.count}
                 </span>
               </div>
             ))}
@@ -166,10 +170,10 @@ export function VisitasTab() {
                     </td>
                     <td>{v.tickets.length > 0 ? v.tickets.join(', ') : <span className="muted">—</span>}</td>
                     <td>
-                      {v.paymentMethod ? (
+                      {v.formaPago ? (
                         <>
                           <strong>{money(v.paymentAmount)}</strong>
-                          <div className="muted">{METHOD_NAME[v.paymentMethod]}</div>
+                          <div className="muted">{v.formaPago}</div>
                         </>
                       ) : (
                         <span className="muted">—</span>

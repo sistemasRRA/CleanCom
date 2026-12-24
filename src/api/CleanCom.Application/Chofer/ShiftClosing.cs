@@ -1,4 +1,5 @@
 using CleanCom.Application.Common;
+using CleanCom.Domain.Common;
 using CleanCom.Domain.Fleet;
 using CleanCom.Domain.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,13 @@ internal static class ShiftClosing
         string? localId,
         CancellationToken ct)
     {
+        // Each forma de pago of the catalog; one turned off after the app saved the list is still accepted (sin señal).
+        var declaredList = declared.ToList();
+        var ids = declaredList.Select(l => l.FormaPagoId).Distinct().ToList();
+        if (await db.FormasPago.CountAsync(f => ids.Contains(f.Id), ct) != ids.Count)
+        {
+            throw new DomainException("Una de las formas de pago no existe.");
+        }
         var startedAt = rutaDia.ShiftStartedAt!.Value;
         rutaDia.ShiftEndedAt = at < startedAt ? startedAt : at;
         // Closing the shift ends a lunch the chofer did not mark as over.
@@ -49,7 +57,7 @@ internal static class ShiftClosing
             OperadorId = operadorId,
             Date = rutaDia.Date,
             ChoferNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
-            Lines = declared.Select(l => new CorteCajaLine { Method = l.Method, Declared = l.Amount }).ToList(),
+            Lines = declaredList.Select(l => new CorteCajaLine { FormaPagoId = l.FormaPagoId, Declared = l.Amount }).ToList(),
         });
     }
 

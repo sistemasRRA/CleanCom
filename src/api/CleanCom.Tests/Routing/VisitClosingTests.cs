@@ -55,10 +55,10 @@ public class VisitClosingTests
     public void The_reference_payment_needs_forma_and_monto()
     {
         Assert.Throws<DomainException>(() =>
-            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, PaymentMethod.Efectivo, null, 1), true));
+            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, null, 1), true));
         Assert.Throws<DomainException>(() =>
-            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, PaymentMethod.Efectivo, 0, 1), true));
-        VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, PaymentMethod.Efectivo, 350, 1), true);
+            VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, 0, 1), true));
+        VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, 1, 350, 1), true);
         VisitClosing.EnsureComplete(ParadaKind.Entrega, true, new VisitCloseData(null, null, null, 1), true);
     }
 

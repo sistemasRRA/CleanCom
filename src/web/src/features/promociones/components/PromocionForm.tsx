@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { DISCOUNT, type DiscountType, PAYMENT, type PaymentMethod, type Programa, PROGRAMA, type Promocion } from '../types/promociones';
+import { DISCOUNT, type DiscountType, type Programa, PROGRAMA, type Promocion } from '../types/promociones';
+import { formasPagoApi } from '../../../shared/api/formasPagoApi';
 import { keys } from '../../../shared/api/queryKeys';
 import { type Schemas } from '../../../shared/api/client';
 import { useSave } from '../../../shared/hooks/useSave';
@@ -22,7 +23,9 @@ export function PromocionForm({ promocion: p, programa, onClose }: { promocion: 
   const [discountType, setDiscountType] = useState<DiscountType>(p?.discountType ?? 'Porcentaje');
   const [value, setValue] = useState(p ? String(p.value) : '');
   const [minimum, setMinimum] = useState(p?.minimumAmount?.toString() ?? '');
-  const [payment, setPayment] = useState<PaymentMethod | ''>(p?.paymentMethod ?? '');
+  const [payment, setPayment] = useState(p?.formaPagoId?.toString() ?? '');
+  // The active ones, and the one the promotion already has even if it was turned off.
+  const formas = useQuery({ queryKey: [...keys.formasPago, false], queryFn: () => formasPagoApi.list(false) });
   const [stackable, setStackable] = useState(p?.stackable ?? false);
   const [triggerId, setTriggerId] = useState(p?.triggerLineaServicioId?.toString() ?? '');
   const [description, setDescription] = useState(p?.description ?? '');
@@ -41,7 +44,7 @@ export function PromocionForm({ promocion: p, programa, onClose }: { promocion: 
         discountType,
         value: discountType === 'ArticuloGratis' ? 0 : Number(value || 0),
         minimumAmount: optionalNumber(minimum),
-        paymentMethod: payment || null,
+        formaPagoId: payment ? Number(payment) : null,
         stackable,
         triggerLineaServicioId: prog === 'Sellos' && triggerId ? Number(triggerId) : null,
         description: optional(description),
@@ -103,13 +106,15 @@ export function PromocionForm({ promocion: p, programa, onClose }: { promocion: 
           <input type="number" min={1} step="0.01" value={minimum} onChange={(e) => setMinimum(e.target.value)} />
         </Field>
         <Field label="Forma de pago">
-          <select value={payment} onChange={(e) => setPayment(e.target.value as PaymentMethod | '')}>
+          <select value={payment} onChange={(e) => setPayment(e.target.value)}>
             <option value="">Cualquiera</option>
-            {(Object.keys(PAYMENT) as PaymentMethod[]).map((m) => (
-              <option key={m} value={m}>
-                {PAYMENT[m]}
-              </option>
-            ))}
+            {formas.data
+              ?.filter((f) => f.active || f.id === p?.formaPagoId)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
           </select>
         </Field>
         {prog === 'Sellos' && (

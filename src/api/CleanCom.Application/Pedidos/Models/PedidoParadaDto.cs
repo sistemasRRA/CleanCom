@@ -20,7 +20,7 @@ public record PedidoParadaDto(
     DateTimeOffset? ClosedAt = null,
     int? GarmentsCollected = null,
     string? CloseNote = null,
-    PaymentMethod? PaymentMethod = null,
+    string? FormaPago = null,
     decimal? PaymentAmount = null,
     IReadOnlyList<EvidenceRefDto>? Evidence = null,
     Turno? Turno = null);

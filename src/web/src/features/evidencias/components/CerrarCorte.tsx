@@ -5,7 +5,7 @@ import { useSave } from '../../../shared/hooks/useSave';
 import { optionalNumber } from '../../../shared/utils/format';
 import { evidenciasApi } from '../services/evidenciasApi';
 import { cortesKey } from '../services/queryKeys';
-import { type Corte, difference, type Method, METHOD_NAME, money } from '../types/evidencias';
+import { type Corte, difference, money } from '../types/evidencias';
 
 /**
  * Closes a corte (POST /cortes/{id}/cerrar): the office captures what the POS says per forma de pago (until the POS is
@@ -13,26 +13,25 @@ import { type Corte, difference, type Method, METHOD_NAME, money } from '../type
  */
 export function CerrarCorte({ corte, onClose }: { corte: Corte; onClose: () => void }) {
   // A reopened corte keeps the POS amounts and notes it had.
-  const [pos, setPos] = useState<Record<Method, string>>(() => {
-    const had = (m: Method) => corte.lines.find((l) => l.method === m)?.pos?.toString() ?? '';
-    return { Efectivo: had('Efectivo'), Tarjeta: had('Tarjeta'), Transferencia: had('Transferencia') };
-  });
+  const [pos, setPos] = useState<Record<number, string>>(() =>
+    Object.fromEntries(corte.lines.map((l) => [l.formaPagoId, l.pos?.toString() ?? ''])),
+  );
   const [notes, setNotes] = useState(corte.officeNotes ?? '');
   const [invalid, setInvalid] = useState<Error | null>(null);
-  const amount = (m: Method) => optionalNumber(pos[m].replace(/[$\s]/g, '').replace(',', '.'));
+  const amount = (id: number) => optionalNumber((pos[id] ?? '').replace(/[$\s]/g, '').replace(',', '.'));
   const save = useSave(
     () =>
       evidenciasApi.cerrarCorte(corte.corteId!, {
-        pos: corte.lines.map((l) => ({ method: l.method, amount: amount(l.method) })),
+        pos: corte.lines.map((l) => ({ formaPagoId: l.formaPagoId, amount: amount(l.formaPagoId) })),
         notes: notes.trim() || null,
       }),
     { refetch: [cortesKey], message: `Corte de la ruta ${corte.rutaCode} cerrado.`, onDone: onClose },
   );
 
   function submit() {
-    const wrong = corte.lines.filter((l) => Number.isNaN(amount(l.method)));
+    const wrong = corte.lines.filter((l) => Number.isNaN(amount(l.formaPagoId)));
     if (wrong.length > 0) {
-      setInvalid(new Error(`Revisa el monto del punto de venta de ${wrong.map((l) => METHOD_NAME[l.method].toLowerCase()).join(' y ')}.`));
+      setInvalid(new Error(`Revisa el monto del punto de venta de ${wrong.map((l) => l.formaPago.toLowerCase()).join(' y ')}.`));
       return;
     }
     setInvalid(null);
@@ -57,18 +56,18 @@ export function CerrarCorte({ corte, onClose }: { corte: Corte; onClose: () => v
           </thead>
           <tbody>
             {corte.lines.map((l) => (
-              <tr key={l.method}>
-                <td>{METHOD_NAME[l.method]}</td>
+              <tr key={l.formaPagoId}>
+                <td>{l.formaPago}</td>
                 <td className="end">{money(l.registered)}</td>
                 <td className="end">{money(l.declared)}</td>
                 <td className={`end${l.vsRegistered ? ' caja-diff' : ''}`}>{difference(l.vsRegistered)}</td>
                 <td>
                   <input
                     inputMode="decimal"
-                    value={pos[l.method]}
-                    onChange={(e) => setPos((p) => ({ ...p, [l.method]: e.target.value }))}
+                    value={pos[l.formaPagoId] ?? ''}
+                    onChange={(e) => setPos((p) => ({ ...p, [l.formaPagoId]: e.target.value }))}
                     placeholder="Sin capturar"
-                    aria-label={`Punto de venta, ${METHOD_NAME[l.method]}`}
+                    aria-label={`Punto de venta, ${l.formaPago}`}
                   />
                 </td>
               </tr>

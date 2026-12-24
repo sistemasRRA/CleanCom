@@ -12,6 +12,8 @@ export const keys = {
   /** Points of the chofer's shift checklist (Operación › Checklist del chofer). */
   checklistItems: ['checklist-items'] as const,
   lineasServicio: ['lineas-servicio'] as const,
+  /** Formas de pago, by activas (true/false); the prefix refetches both. */
+  formasPago: ['formas-pago'] as const,
   pedidos: ['pedidos'] as const,
   agendaBoard: ['agenda', 'tablero'] as const,
   crm: ['crm'] as const,
