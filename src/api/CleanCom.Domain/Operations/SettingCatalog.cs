@@ -6,7 +6,9 @@ namespace CleanCom.Domain.Operations;
 /// <param name="PerRuta">Can be overridden per ruta (marked (R) in the business rules).</param>
 /// <param name="Description">Shown on the Operación screen, so it is written in Spanish.</param>
 /// <param name="Optional">Text that may be left empty.</param>
-public record SettingDefinition(string Key, SettingValueType Type, string InitialValue, string Description, bool PerRuta = false, bool Optional = false);
+/// <param name="Retired">No longer used: hidden in Operación and cannot be changed. It stays in the list so the seeded
+/// rows keep their ids (see <see cref="SettingCatalog.SeededCount"/>).</param>
+public record SettingDefinition(string Key, SettingValueType Type, string InitialValue, string Description, bool PerRuta = false, bool Optional = false, bool Retired = false);
 
 /// <summary>
 /// Valid keys with their type and initial value, as listed in docs/03-reglas-de-negocio.md.
@@ -18,7 +20,7 @@ public static class SettingCatalog
         new(AgendaCorteSameDay, T.Time, "13:00", "Después de esta hora ya no entra el mismo día"),
         new(AgendaCorteDayChange, T.Time, "12:00", "Cambio de día desde la app del invitado"),
         new(AgendaCorteCancellation, T.Time, "13:00", "Cancelación desde la app del invitado, hasta esta hora del día anterior a la recolección"),
-        new(RutaBaseDeparture, T.Time, "09:00", "Salida de Leones"),
+        new(RutaBaseDeparture, T.Time, "09:00", "Salida de la base"),
         new(RutaMaxReturnTime, T.Time, "18:00", "Fin de ruta y alerta de horas extra", PerRuta: true),
         new(RutaMaxReturnTimeSaturday, T.Time, "14:00", "Fin de ruta en sábado", PerRuta: true),
         new(TurnoMorning, T.TimeRange, "09:00-13:00", "Turno de la mañana"),
@@ -39,8 +41,8 @@ public static class SettingCatalog
         new(CrmNewDays, T.Integer, "45", "Días desde el primer servicio para considerar nuevo al invitado"),
         new(CrmInactiveDays, T.Integer, "120", "Días sin servicio para inactivo; también define recuperado y perdido"),
         new(CrmAtRiskFactor, T.Decimal, "2", "Veces su frecuencia sin pedir para estar en riesgo"),
-        new(BaseAddress, T.Text, "Calz. de los Leones 165, Los Alpes, Álvaro Obregón, 01710", "Dirección de la base, inicio y fin de ruta"),
-        new(BaseLocation, T.Coordinate, "19.3608092,-99.1968494", "Coordenadas de la base"),
+        new(BaseAddress, T.Text, "Calz. de los Leones 165, Los Alpes, Álvaro Obregón, 01710", "Ya no se usa: la base es el lugar tipo Base de Operación › Tiendas y bodegas", Retired: true),
+        new(BaseLocation, T.Coordinate, "19.3608092,-99.1968494", "Ya no se usa: la base es el lugar tipo Base de Operación › Tiendas y bodegas", Retired: true),
         // New keys go last: the seed gives each of the first SeededCount definitions the id of its position.
         new(CrmNoAnswerDays, T.Integer, "1", "Días para volver a llamar si no contestó"),
         new(CrmCallLaterDays, T.Integer, "3", "Días para volver a llamar si pidió que le llamaran después"),

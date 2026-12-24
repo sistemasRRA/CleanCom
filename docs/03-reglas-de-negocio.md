@@ -11,7 +11,7 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Agenda.CorteMismoDia` | 13:00 | Después ya no entra el mismo día |
 | `Agenda.CorteCambioDia` | 12:00 | Cambio de día desde la app del invitado |
 | `Agenda.CorteCancelacion` | 13:00 del día anterior | Cancelación desde la app del invitado |
-| `Ruta.SalidaBase` | 09:00 | Salida de Leones |
+| `Ruta.SalidaBase` | 09:00 | Salida de la base |
 | `Ruta.RegresoMaximo` (R) | 18:00 | Fin de ruta y alerta de horas extra |
 | `Ruta.RegresoMaximoSabado` (R) | 14:00 | |
 | `Turno.Manana` | 09:00 a 13:00 | |
@@ -42,8 +42,6 @@ Valores iniciales, editables en la pantalla Operación. Cada cambio queda en his
 | `Crm.DiasNoPorAhora` | 21 | Volver a llamar si dijo que no por ahora |
 | `AppInvitado.MensajeInvitacion` | "Hola {nombre}, ya puedes pedir tu recolección…" | Texto de "Invitar a la app" del CRM; `{nombre}` es el primer nombre |
 | `Pedido.DiasPermitidosPorEtapa` | Por etapa | Semáforo de atraso |
-| `Base.Direccion` | Calz. de los Leones 165, Los Alpes, Álvaro Obregón, 01710 | Inicio y fin de ruta |
-| `Base.Ubicacion` | 19.3608092,-99.1968494 | Coordenadas de la base |
 | `Ruta.VelocidadPromedio` | 18 | km/h para estimar traslados mientras no se conecta Google |
 | `Ruta.FactorDistancia` | 1.4 | Distancia en calle respecto a la línea recta, mientras no se conecta Google |
 | `Ruta.PesoRetraso` | 10 | Al optimizar, minutos de manejo que vale cada minuto que se llegaría tarde a una parada, mientras no se conecta Google |
@@ -128,6 +126,7 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 ## Rutas y optimización
 
 1. Cada ruta sale de la base a `SalidaBase` y regresa a la base; la comida es una parada de `Comida.Minutos`.
+   - **La base es el lugar de tipo Base de Operación › Tiendas y bodegas** (hoy Leones, Calz. de los Leones 165, en 19.3608092,-99.1968494). De sus coordenadas salen y a ellas regresan las rutas en la planeación, el optimizador, el regreso estimado, el mapa y los km de los KPIs. Siempre hay exactamente una, con coordenadas: no se puede desactivar ni cambiar de tipo, no se acepta una segunda base activa y no se guarda sin coordenadas. Para mover la base se editan su dirección y coordenadas. Ejemplo: se agrega "Base Coyoacán" de tipo Base → "Ya hay una base activa: Leones. …". Las claves `Base.Direccion` y `Base.Ubicacion` ya no se usan y no aparecen en Operación.
 2. Ventanas por turno: mañana 09:00 a 13:00, tarde 13:00 a 18:00, cualquier hora = toda la jornada, hora específica = ventana corta alrededor de esa hora. Las restricciones escritas ("antes de las 4:00 p.m.", "después de cargar en Leones") se capturan como ventana o como paso de viaje.
 3. **Viajes:** los pasos de un viaje (por ejemplo Florida → Del Valle → Florida) se visitan en orden. No tienen que ir seguidos: Operadora carga en Leones antes de las 12:00 y entrega en Cuautitlán por la tarde antes de las 14:00. Cada paso tiene su propio qué se hace, turno y hora límite ("Antes: a las 9:30 a.m."), que cierra su ventana.
 4. **Posición fija:** una parada movida a mano o marcada como primera o última queda fija; el recálculo acomoda las demás.

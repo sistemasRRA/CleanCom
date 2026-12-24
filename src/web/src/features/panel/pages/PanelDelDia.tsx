@@ -107,7 +107,7 @@ export function PanelDelDia() {
               <div className="card__body">
                 <Suspense fallback={<Loader size="small" />}>
                   {plans.data ? (
-                    <RoutesMap base={{ lat: plans.data.baseLat, lng: plans.data.baseLng }} rutas={plans.data.rutas} live={live.locations} />
+                    <RoutesMap base={{ name: plans.data.baseName, lat: plans.data.baseLat, lng: plans.data.baseLng }} rutas={plans.data.rutas} live={live.locations} />
                   ) : (
                     <Loader size="small" />
                   )}

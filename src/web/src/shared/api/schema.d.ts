@@ -10768,6 +10768,7 @@ export interface components {
             rutas: components["schemas"]["PanelRutaDto"][];
             load: components["schemas"]["PanelLoadDto"];
             latestVisits: components["schemas"]["PanelVisitDto"][];
+            baseName: string;
             /** Format: double */
             baseLat: number;
             /** Format: double */
@@ -11610,6 +11611,7 @@ export interface components {
             nonWorkingReason: null | string;
             estimate: string;
             rutas: components["schemas"]["RutaPlanDto"][];
+            baseName: string;
             /** Format: double */
             baseLat: number;
             /** Format: double */

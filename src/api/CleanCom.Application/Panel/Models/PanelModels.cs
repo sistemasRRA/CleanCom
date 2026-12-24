@@ -20,6 +20,7 @@ public record PanelDto(
     IReadOnlyList<PanelRutaDto> Rutas,
     PanelLoadDto Load,
     IReadOnlyList<PanelVisitDto> LatestVisits,
+    string BaseName,
     double BaseLat,
     double BaseLng,
     IReadOnlyList<PanelChoiceDto> Operadores,

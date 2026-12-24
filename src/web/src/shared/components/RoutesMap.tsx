@@ -13,7 +13,7 @@ type Plan = Schemas['RutaPlanDto'];
  * joined in that order from and back to the base. Lines are straight (no streets) until Google Routes is connected.
  * `live`: where each chofer is now (hub "operacion"), drawn over the plan with the ruta's color.
  */
-export function RoutesMap({ base, rutas, live = [] }: { base: { lat: number; lng: number }; rutas: Plan[]; live?: LiveLocation[] }) {
+export function RoutesMap({ base, rutas, live = [] }: { base: { name: string; lat: number; lng: number }; rutas: Plan[]; live?: LiveLocation[] }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -80,8 +80,8 @@ export function RoutesMap({ base, rutas, live = [] }: { base: { lat: number; lng
     }
 
     const baseIcon = L.divIcon({ className: 'routes-map__base', html: '<span>B</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
-    L.marker([base.lat, base.lng], { icon: baseIcon, zIndexOffset: 1000, title: 'Base (Leones)' })
-      .bindTooltip('<strong>Base (Leones)</strong><br>Salida y regreso de las rutas', { direction: 'top', offset: [0, -14] })
+    L.marker([base.lat, base.lng], { icon: baseIcon, zIndexOffset: 1000, title: `Base (${base.name})` })
+      .bindTooltip(`<strong>Base (${escapeHtml(base.name)})</strong><br>Salida y regreso de las rutas`, { direction: 'top', offset: [0, -14] })
       .addTo(g);
 
     const fitKey = `${base.lat},${base.lng}|${shownKey}|${rutas.map((r) => r.paradas.length).join(',')}`;
@@ -89,7 +89,7 @@ export function RoutesMap({ base, rutas, live = [] }: { base: { lat: number; lng
       lastFit.current = fitKey;
       m.fitBounds(bounds.pad(0.1), { maxZoom: 15 });
     }
-  }, [rutas, hidden, base.lat, base.lng, shownKey]);
+  }, [rutas, hidden, base.name, base.lat, base.lng, shownKey]);
 
   // Choferes now: redrawn on every reading, without moving the view.
   useEffect(() => {

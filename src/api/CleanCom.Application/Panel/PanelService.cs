@@ -48,7 +48,7 @@ public class PanelService(
             cards,
             new PanelLoadDto(board.Rutas, board.Days),
             await LatestVisitsAsync(day, ct),
-            plans.BaseLat, plans.BaseLng,
+            plans.BaseName, plans.BaseLat, plans.BaseLng,
             await db.Operadores.AsNoTracking().Where(o => o.Active).OrderBy(o => o.Name)
                 .Select(o => new PanelChoiceDto(o.Id, o.Name, null)).ToListAsync(ct),
             fleet.Unidades.Where(u => u.Active).Select(u => new PanelChoiceDto(u.Id, $"{u.Plate} · {u.Brand} {u.Model}",

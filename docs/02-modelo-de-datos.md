@@ -11,7 +11,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `Zona` | Codigo (F1, K3, K1EXT), RutaId, ZonaNucleoId?, Poligono (`geography`), Activo | Las EXT siguen los días de su zona núcleo; el núcleo es de la misma ruta y no es EXT |
 | `ZonaDiaVisita` | ZonaId, DiaSemana | Lunes a domingo |
 | `CoberturaCP` | CodigoPostal, Colonia, Alcaldia, ZonaId | 156 registros iniciales; base para dibujar los polígonos |
-| `Lugar` | Nombre, Tipo (Base, Bodega, Tienda), Direccion, Ubicacion (`geography`), Horario | Leones, Bodega EXO, tiendas 7clean |
+| `Lugar` | Nombre, Tipo (Base, Bodega, Tienda), Direccion, Ubicacion (`geography`), Horario | Leones, Bodega EXO, tiendas 7clean. El activo de tipo Base es la base de las rutas: siempre uno, con ubicación |
 | `TipoParada` | Nombre (Convenio, Insumos, Traspaso), CamposRequeridos | Editable |
 | `LineaServicio` | Nombre (Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado (7shoes), Sastrería, Piel y especiales), Icono? (emoji), Orden, DiasProceso, Activa | Cada una es un grupo de la lista de Precios |
 | `Precio` | LineaServicioId, Nombre, Monto, Unidad (Pieza, Kg), Orden, Activo | La lista de Precios; quitar una prenda es baja lógica |
