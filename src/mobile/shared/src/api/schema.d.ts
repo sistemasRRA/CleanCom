@@ -9491,6 +9491,9 @@ export interface components {
             motivos?: null | components["schemas"]["ChoferReasonDto"][];
             /** Format: double */
             chargeTotal?: null | number;
+            payment?: components["schemas"]["PaymentAsk"];
+            /** Format: double */
+            paidBefore?: null | number;
         };
         ChoferPrendaDto: {
             /** Format: int32 */
@@ -10937,6 +10940,11 @@ export interface components {
             position: null | number;
             fixed: null | boolean;
         };
+        /**
+         * @default None
+         * @enum {unknown}
+         */
+        PaymentAsk: "None" | "Optional" | "Required";
         /** @enum {unknown} */
         PaymentFrequency: "Mensual" | "Bimestral" | "Trimestral" | "Semestral" | "Anual";
         PaymentRequest: {

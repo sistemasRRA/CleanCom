@@ -5,6 +5,20 @@ using CleanCom.Domain.Pedidos;
 namespace CleanCom.Domain.Routing;
 
 /// <summary>What the chofer captures when closing a visit (all optional except where a rule says so).</summary>
+/// <summary>Whether the chofer registers a payment when closing a visit.</summary>
+public enum PaymentAsk
+{
+    /// <summary>Traslados, traspasos, insumos and recolecciones without pedido: no payment at all.</summary>
+    None,
+    /// <summary>
+    /// It may be noted: the recolección of a pedido (cobro anticipado), the entrega of a pedido already paid before, and
+    /// the entrega of a parada fija of a client or convenio.
+    /// </summary>
+    Optional,
+    /// <summary>The entrega of a pedido.</summary>
+    Required,
+}
+
 public readonly record struct VisitCloseData(int? Garments, IReadOnlyList<CleanCom.Domain.Precios.PaymentLine> Payments, int Photos);
 
 /// <summary>
@@ -29,7 +43,8 @@ public static class VisitClosing
     }
 
     /// <summary>Checks a visit done.</summary>
-    public static void EnsureComplete(ParadaKind kind, bool hasPedido, VisitCloseData data, bool photoRequired)
+    public static void EnsureComplete(ParadaKind kind, bool hasPedido, VisitCloseData data, bool photoRequired, ParadaCategory? category = null,
+        bool paidBefore = false)
     {
         if (photoRequired && data.Photos == 0)
         {
@@ -43,11 +58,39 @@ public static class VisitClosing
         {
             throw new DomainException("Las prendas deben estar entre 0 y 500.");
         }
-        CleanCom.Domain.Precios.ChargeRules.EnsurePayments(data.Payments, IsEntrega(kind) && hasPedido);
+        var ask = Payment(kind, category, hasPedido, paidBefore);
+        if (ask == PaymentAsk.None && data.Payments.Count > 0)
+        {
+            throw new DomainException("Esta visita no lleva cobro.");
+        }
+        CleanCom.Domain.Precios.ChargeRules.EnsurePayments(data.Payments, ask == PaymentAsk.Required);
     }
 
-    /// <summary>The visit delivers a pedido: the chofer charges it.</summary>
+    /// <summary>The visit delivers something (a pedido, or what a parada fija says).</summary>
     public static bool IsEntrega(ParadaKind kind) => kind is ParadaKind.Entrega or ParadaKind.RecoleccionYEntrega;
+
+    /// <summary>
+    /// The payment at closing: required at the entrega of a pedido unless it was paid before (at its recolección);
+    /// optional at the recolección of a pedido (cobro anticipado) and at the entrega of a parada fija of a client or
+    /// convenio; none for traspasos, insumos and every other visit.
+    /// </summary>
+    /// <param name="paidBefore">The pedido already has a payment registered in an earlier visit.</param>
+    public static PaymentAsk Payment(ParadaKind kind, ParadaCategory? category, bool hasPedido, bool paidBefore = false)
+    {
+        if (category is ParadaCategory.Traspaso or ParadaCategory.Insumos)
+        {
+            return PaymentAsk.None;
+        }
+        if (kind == ParadaKind.Recoleccion)
+        {
+            return hasPedido ? PaymentAsk.Optional : PaymentAsk.None;
+        }
+        if (!IsEntrega(kind))
+        {
+            return PaymentAsk.None;
+        }
+        return hasPedido && !paidBefore ? PaymentAsk.Required : PaymentAsk.Optional;
+    }
 
     /// <summary>Checks a visit not done: motivo of the catalog or written, and photo when required.</summary>
     public static void EnsureNotDone(int? reasonId, string? note, int photos, bool photoRequired)

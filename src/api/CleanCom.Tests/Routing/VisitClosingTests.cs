@@ -51,6 +51,33 @@ public class VisitClosingTests
         VisitClosing.EnsureComplete(ParadaKind.Traslado, false, new VisitCloseData(null, [], 1), true);
     }
 
+    [Theory]
+    [InlineData(ParadaKind.Entrega, null, true, PaymentAsk.Required)]
+    [InlineData(ParadaKind.RecoleccionYEntrega, ParadaCategory.ClienteFinal, true, PaymentAsk.Required)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Convenio, false, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.ClienteFinal, false, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Traspaso, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Recoleccion, ParadaCategory.Insumos, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Entrega, ParadaCategory.Insumos, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Recoleccion, null, true, PaymentAsk.Optional)]
+    [InlineData(ParadaKind.Recoleccion, ParadaCategory.Convenio, false, PaymentAsk.None)]
+    [InlineData(ParadaKind.Traslado, null, false, PaymentAsk.None)]
+    public void Entregas_charge_recolecciones_may_charge_ahead_and_traspasos_or_insumos_never(ParadaKind kind, ParadaCategory? category, bool hasPedido, PaymentAsk expected) =>
+        Assert.Equal(expected, VisitClosing.Payment(kind, category, hasPedido));
+
+    [Fact]
+    public void An_entrega_paid_at_its_recoleccion_does_not_require_the_payment_again() =>
+        Assert.Equal(PaymentAsk.Optional, VisitClosing.Payment(ParadaKind.Entrega, null, hasPedido: true, paidBefore: true));
+
+    [Fact]
+    public void A_traspaso_does_not_take_a_payment()
+    {
+        var error = Assert.Throws<DomainException>(() =>
+            VisitClosing.EnsureComplete(ParadaKind.Entrega, false, new VisitCloseData(null, [new(1, 100)], 1), true, ParadaCategory.Traspaso));
+        Assert.Equal("Esta visita no lleva cobro.", error.Message);
+        VisitClosing.EnsureComplete(ParadaKind.Entrega, false, new VisitCloseData(null, [], 1), true, ParadaCategory.Traspaso);
+    }
+
     [Fact]
     public void The_entrega_of_a_pedido_needs_the_payment()
     {

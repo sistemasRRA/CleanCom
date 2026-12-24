@@ -58,8 +58,8 @@ export function CerrarVisita({
   const ids = useRef({ close: newLocalId(), notDone: newLocalId(), signature: newLocalId() });
 
   const isEntrega = p.kind === 'Entrega' || p.kind === 'RecoleccionYEntrega';
-  // The entrega of a pedido is closed only with the payment (the API checks it again).
-  const paymentRequired = isEntrega && p.pedidoId != null;
+  // The API says whether this visit charges: required (entrega of a pedido), optional or none (traspasos, insumos…).
+  const paymentRequired = p.payment === 'Required';
   const total = p.chargeTotal ?? null;
   const paidSum = paid.reduce((sum, x) => sum + (parseAmount(x.amount) ?? 0), 0);
   const missingPayment = done && paymentRequired && !paid.some((x) => (parseAmount(x.amount) ?? 0) > 0);
@@ -270,9 +270,17 @@ export function CerrarVisita({
                   <Firma onChange={setSignature} />
                 )}
               </Section>
-              <Section title={paymentRequired ? 'Pago' : 'Pago (opcional)'}>
+            </>
+          )}
+
+          {done && p.payment && p.payment !== 'None' && (
+            <>
+              <Section title={paymentRequired ? 'Pago' : p.kind === 'Recoleccion' ? 'Cobro anticipado (opcional)' : 'Pago (opcional)'}>
+                {p.paidBefore != null && (
+                  <Text style={{ color: colors.textMuted }}>Ya pagó {money(p.paidBefore)} en la recolección.</Text>
+                )}
                 {total != null ? (
-                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>Total a cobrar: {money(total)}</Text>
+                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{p.paidBefore != null ? 'Falta por cobrar' : 'Total a cobrar'}: {money(total)}</Text>
                 ) : (
                   paymentRequired && <Text style={{ color: colors.textMuted }}>Este pedido no trae prendas de la lista de precios: anota lo que cobraste.</Text>
                 )}

@@ -51,24 +51,28 @@ public static class ChargeRules
         }
     }
 
+    /// <summary>What is left to charge at the entrega: the total less what was paid before (never below zero).</summary>
+    public static decimal? Left(decimal? total, decimal paidBefore) => total is { } t ? Math.Max(t - paidBefore, 0) : null;
+
     /// <summary>
-    /// "Cobró $350 de $419.50 (faltan $69.50)." when the payment differs from the total; null when it matches or there
-    /// is no total to compare.
+    /// "Cobró $350 de $419.50 (faltan $69.50)." when the payment, with what was paid before (at the recolección),
+    /// differs from the total; null when it matches or there is no total to compare.
     /// </summary>
-    public static string? Difference(decimal? total, IReadOnlyList<PaymentLine> payments)
+    public static string? Difference(decimal? total, IReadOnlyList<PaymentLine> payments, decimal paidBefore = 0)
     {
         if (total is not { } expected)
         {
             return null;
         }
-        var paid = payments.Sum(p => p.Amount);
-        if (paid == expected)
+        var now = payments.Sum(p => p.Amount);
+        var gap = now + paidBefore - expected;
+        if (gap == 0)
         {
             return null;
         }
-        var gap = paid - expected;
         var what = gap < 0 ? $"faltan {CotizacionRules.Money(-gap)}" : $"sobran {CotizacionRules.Money(gap)}";
-        return $"Cobró {CotizacionRules.Money(paid)} de {CotizacionRules.Money(expected)} ({what}).";
+        var before = paidBefore > 0 ? $" más {CotizacionRules.Money(paidBefore)} en la recolección" : "";
+        return $"Cobró {CotizacionRules.Money(now)}{before} de {CotizacionRules.Money(expected)} ({what}).";
     }
 
     /// <summary>

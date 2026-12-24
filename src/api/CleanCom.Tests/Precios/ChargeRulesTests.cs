@@ -62,6 +62,17 @@ public class ChargeRulesTests
     }
 
     [Fact]
+    public void What_was_paid_at_the_recoleccion_is_taken_off_the_total()
+    {
+        // Total $178, paid $100 ahead: $78 left; paid $200 ahead: nothing left.
+        Assert.Equal(78m, ChargeRules.Left(178m, 100m));
+        Assert.Equal(0m, ChargeRules.Left(178m, 200m));
+        Assert.Null(ChargeRules.Left(null, 100m));
+        Assert.Null(ChargeRules.Difference(178m, [new(1, 78)], paidBefore: 100m));
+        Assert.Equal("Cobró $180 más $100 en la recolección de $178 (sobran $102).", ChargeRules.Difference(178m, [new(1, 100), new(2, 80)], paidBefore: 100m));
+    }
+
+    [Fact]
     public void A_split_payment_is_shown_in_one_line()
     {
         Assert.Equal(("Efectivo", 350m), ChargeRules.Describe([("Efectivo", 350m)]));
