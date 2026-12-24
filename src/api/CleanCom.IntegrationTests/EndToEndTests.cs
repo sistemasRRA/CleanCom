@@ -44,6 +44,9 @@ public class EndToEndTests(ApiFactory api)
         var admin = await api.AdminNowAsync();
         var (rutaId, unidadId) = await RutaAsync(admin);
         var lineaId = (await admin.GetOkAsync("/lineas-servicio")).EnumerateArray().First(l => l.GetProperty("active").GetBoolean()).GetProperty("id").GetInt32();
+        // Motivos de no realizada: a list for recolecciones and another for entregas (Operación › Otros catálogos).
+        var motivoRecoleccion = (await admin.PostOkAsync("/motivos", new { type = "FailedRecoleccion", text = "E2E: no había nadie para entregar la ropa", active = true })).GetProperty("id").GetInt32();
+        var motivoEntrega = (await admin.PostOkAsync("/motivos", new { type = "FailedEntrega", text = "E2E: no había nadie para recibir", active = true })).GetProperty("id").GetInt32();
 
         var invitado = await admin.PostOkAsync("/invitados", new
         {
@@ -84,6 +87,13 @@ public class EndToEndTests(ApiFactory api)
         var chofer = await ChoferAsync();
         var paradaId = await ParadaAsync(chofer, pedidoId, "Recoleccion");
         await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 30_010, localId = "e2e-inicio-1" });
+        // The recolección comes with the recolecciones list only, and a motivo of entregas does not close it.
+        var motivos = await MotivosAsync(chofer, paradaId);
+        Assert.Contains(motivoRecoleccion, motivos);
+        Assert.DoesNotContain(motivoEntrega, motivos);
+        await (await chofer.PostAsync("/chofer/evidencias", PhotoForm(paradaId))).ReadOkAsync();
+        var wrongMotivo = await chofer.PostJsonAsync($"/chofer/paradas/{paradaId}/no-realizada", new { localId = "e2e-no-1", reasonId = motivoEntrega, note = (string?)null, lat = Lat, lng = Lng });
+        Assert.Contains("no es de recolecciones no realizadas", (await wrongMotivo.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
         await WorkVisitAsync(chofer, paradaId, signs: false, new { localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
         // The arrival promised when the shift started is kept for "Llegadas a tiempo"; the trip starts where the phone was.
@@ -118,6 +128,9 @@ public class EndToEndTests(ApiFactory api)
         chofer = await ChoferAsync();
         paradaId = await ParadaAsync(chofer, pedidoId, "Entrega");
         await chofer.PostOkAsync("/chofer/turno/iniciar", new { checklist = await chofer.ChecklistAsync(), km = 30_070, localId = "e2e-inicio-2" });
+        motivos = await MotivosAsync(chofer, paradaId);
+        Assert.Contains(motivoEntrega, motivos);
+        Assert.DoesNotContain(motivoRecoleccion, motivos);
         // The pedido is taken from the sucursal before delivering it.
         await SucursalAsync(chofer, pedidoId, "RecibeDeSucursal");
         // The chofer puts their photo from the app; on the way, the invitado sees their name, the plate and the photo.
@@ -252,6 +265,12 @@ public class EndToEndTests(ApiFactory api)
                 && p.GetProperty("kind").GetString() == kind)
             .GetProperty("id").GetInt32();
     }
+
+    /// <summary>The ids of the motivos de no realizada that come with a parada in the chofer's ruta.</summary>
+    private static async Task<List<int>> MotivosAsync(HttpClient chofer, int paradaId) =>
+        (await chofer.GetOkAsync("/chofer/ruta")).GetProperty("paradas").EnumerateArray()
+            .Single(p => p.GetProperty("id").GetInt32() == paradaId).GetProperty("motivos").EnumerateArray()
+            .Select(m => m.GetProperty("id").GetInt32()).ToList();
 
     private static async Task<string?> EtapaAsync(HttpClient admin, int pedidoId) =>
         (await admin.GetOkAsync($"/pedidos/{pedidoId}")).GetProperty("card").GetProperty("etapa").GetString();

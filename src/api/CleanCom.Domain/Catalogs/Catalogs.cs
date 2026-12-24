@@ -78,11 +78,14 @@ public class NonWorkingDay : Entity, IActivatable
 
 public enum ReasonType
 {
+    /// <summary>Entrega not done; also traslados, convenios and insumos (VisitClosing.NotDoneReasonType).</summary>
     FailedEntrega,
     PlantaDelay,
     ContactResult,
     /// <summary>"Cómo nos conoció" options for the invitado form.</summary>
     HowFoundUs,
+    /// <summary>Recolección not done, a list apart from the entregas one (VisitClosing.NotDoneReasonType).</summary>
+    FailedRecoleccion,
 }
 
 /// <summary>

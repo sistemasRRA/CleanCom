@@ -1,3 +1,4 @@
+using CleanCom.Domain.Catalogs;
 using CleanCom.Domain.Common;
 using CleanCom.Domain.Pedidos;
 
@@ -64,6 +65,17 @@ public static class VisitClosing
             throw new DomainException("Toma la foto de evidencia (por ejemplo, de la puerta) antes de cerrar.");
         }
     }
+
+    /// <summary>
+    /// The motivos catalog for a visit not done: recolecciones have their own list; entregas, traslados, convenios and
+    /// insumos share the entregas one. Salida, regreso and comida are not closed as visits (null).
+    /// </summary>
+    public static ReasonType? NotDoneReasonType(ParadaKind kind) => kind switch
+    {
+        ParadaKind.Recoleccion => ReasonType.FailedRecoleccion,
+        ParadaKind.Salida or ParadaKind.Regreso or ParadaKind.Comida => null,
+        _ => ReasonType.FailedEntrega,
+    };
 
     /// <summary>The etapa a pedido reaches when its visit is done: recolección → Recolectado, entrega → Entregado.</summary>
     public static PedidoEtapa? EtapaAfter(ParadaKind kind) => kind switch

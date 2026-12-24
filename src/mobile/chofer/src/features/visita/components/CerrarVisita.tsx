@@ -1,6 +1,5 @@
-import { Alert, Button, radius, type Schemas, space, useLayout, useTheme } from '@cleancom/mobile-shared';
-import { choferApi } from '../../../common/api/choferApi';
-import { useEffect, useRef, useState } from 'react';
+import { Alert, Button, radius, space, useLayout, useTheme } from '@cleancom/mobile-shared';
+import { useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,7 +43,6 @@ export function CerrarVisita({
   const [signature, setSignature] = useState<Signature | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [amount, setAmount] = useState('');
-  const [reasons, setReasons] = useState<Schemas['ChoferReasonDto'][]>([]);
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,13 +53,8 @@ export function CerrarVisita({
   const asksGarments = p.kind === 'Recoleccion' || p.kind === 'RecoleccionYEntrega';
   const name = p.invitadoName ?? 'la parada';
   const existingPhotos = p.photos + photos.length;
-
-  useEffect(() => {
-    choferApi
-      .motivos()
-      .then(setReasons)
-      .catch(() => setReasons([]));
-  }, []);
+  // The API sends the motivos of this kind of visit inside the ruta, so they are there without signal.
+  const reasons = p.motivos ?? [];
 
   async function takePhoto() {
     setError(null);

@@ -15,7 +15,8 @@ export type Coverage = Schemas['CoverageDto'];
 export type Reason = Schemas['ReasonDto'];
 
 export const REASON_TYPES: Record<Reason['type'], string> = {
-  FailedEntrega: 'No entrega',
+  FailedEntrega: 'Entrega no realizada',
+  FailedRecoleccion: 'Recolección no realizada',
   PlantaDelay: 'Atraso en planta',
   ContactResult: 'Resultado de contacto',
   HowFoundUs: 'Cómo nos conoció',

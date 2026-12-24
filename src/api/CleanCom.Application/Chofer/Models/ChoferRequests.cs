@@ -35,4 +35,5 @@ public record SignatureRequest(int ParadaId, string? LocalId, double Width, doub
 /// <summary>An uploaded photo or signature.</summary>
 public record EvidenceDto(int Id, int ParadaId, CleanCom.Domain.Routing.EvidenceKind Kind, DateTimeOffset TakenAt, int? DistanceMeters);
 
+/// <summary>A motivo for a visit not done (Operación › Otros catálogos).</summary>
 public record ChoferReasonDto(int Id, string Text);

@@ -7,8 +7,6 @@ import { api, unwrap, type ApiBody, type ApiQuery } from '@cleancom/mobile-share
 export const choferApi = {
   /** GET /chofer/ruta */
   ruta: (query: ApiQuery<'/chofer/ruta', 'get'>, signal?: AbortSignal) => unwrap(api.GET('/chofer/ruta', { params: { query }, signal })),
-  /** GET /chofer/motivos */
-  motivos: () => unwrap(api.GET('/chofer/motivos')),
   /** POST /chofer/paradas/{id}/en-camino */
   enCamino: (id: number, body: ApiBody<'/chofer/paradas/{id}/en-camino', 'post'>, signal?: AbortSignal) =>
     unwrap(api.POST('/chofer/paradas/{id}/en-camino', { params: { path: { id } }, body, signal })),

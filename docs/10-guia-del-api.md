@@ -303,7 +303,6 @@ El despliegue en el VPS se describe en [07-despliegue-vps.md](07-despliegue-vps.
 | Unidades | `POST /unidades`, `PUT /unidades/{id}`, `POST /unidades/{id}/eventos`, `POST /unidades/{id}/eventos/{eventoId}/resolver`, `POST /unidades/{id}/documentos` (multipart: PDF, JPG, PNG o WebP hasta 15 MB), `DELETE /unidades/{id}/documentos/{documentoId}`, `POST /unidades/{id}/pagos`, `PUT /unidades/{id}/pagos/{pagoId}`, `PUT /avisos-flota/reglas` | Unidades: Edit |
 | Rutas | `PUT /rutas/{rutaId}/dias/{fecha}/chofer` y `/unidad` (la unidad responde 409 hasta confirmar si tiene pendientes) | Panel del día o Rutas: Edit (política `AssignsRutaDia`) |
 | App del chofer | `POST /chofer/paradas/{id}/en-camino`, `POST /chofer/paradas/{id}/llegue` | App del chofer: Edit |
-| App del chofer | `GET /chofer/motivos` | App del chofer: View |
 | Clientes y fuentes | `GET /gerencia/clientes?periodo=&fecha=&tipo=`, `GET /gerencia/clientes/retencion`, `GET /gerencia/clientes/perdidos` | Clientes y fuentes: View |
 | Clientes y fuentes | `POST /gerencia/clientes/perdidos/llamar` (a "Llamar hoy" del CRM) | Clientes y fuentes: Edit |
 | Evidencias y caja | `GET /visitas?desde=&hasta=&ruta=&formaPago=&pagina=&porPagina=`, `GET /visitas/exportar` (Excel), `GET /cortes?fecha=` | Evidencias y caja: View |

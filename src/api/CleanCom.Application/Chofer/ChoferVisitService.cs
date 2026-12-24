@@ -38,11 +38,6 @@ public class ChoferVisitService(
     private const int MaxStrokes = 300;
     private const int MaxPoints = 20_000;
 
-    /// <summary>Motivos for a visit not done (catalog of failed entregas, also used for recolecciones).</summary>
-    public async Task<IReadOnlyList<ChoferReasonDto>> ReasonsAsync(CancellationToken ct) =>
-        await db.Reasons.AsNoTracking().Where(r => r.Active && r.Type == ReasonType.FailedEntrega).OrderBy(r => r.Text)
-            .Select(r => new ChoferReasonDto(r.Id, r.Text)).ToListAsync(ct);
-
     /// <summary>A photo of the visit (JPG, PNG or WebP, compressed on the phone).</summary>
     public async Task<EvidenceDto> UploadPhotoAsync(int paradaId, Stream content, string? contentType, long length,
         string? localId, double? lat, double? lng, DateTimeOffset? takenAt, CancellationToken ct)
@@ -154,9 +149,12 @@ public class ChoferVisitService(
         VisitClosing.EnsureCanClose(ordered.First(p => p.Id == paradaId), ordered, await OrderRequiredAsync(date, ct));
         var photos = await db.Evidence.CountAsync(e => e.ParadaId == paradaId && e.Active && e.Kind == EvidenceKind.Foto, ct);
         VisitClosing.EnsureNotDone(r.ReasonId, r.Note, photos, await settings.GetBooleanAsync(SettingKeys.VisitPhotoRequired, ct));
-        if (r.ReasonId is { } reasonId && !await db.Reasons.AnyAsync(x => x.Id == reasonId && x.Type == ReasonType.FailedEntrega && x.Active, ct))
+        var reasonType = VisitClosing.NotDoneReasonType(parada.Kind);
+        if (r.ReasonId is { } reasonId && !await db.Reasons.AnyAsync(x => x.Id == reasonId && x.Type == reasonType && x.Active, ct))
         {
-            throw new DomainException("El motivo no existe o no es de visitas no realizadas.");
+            throw new DomainException(reasonType == ReasonType.FailedRecoleccion
+                ? "El motivo no existe o no es de recolecciones no realizadas."
+                : "El motivo no existe o no es de entregas no realizadas.");
         }
 
         Close(parada, parada.State, r.LocalId, r.Note, r.Lat, r.Lng, chofer.ActionTime(r.At, date));

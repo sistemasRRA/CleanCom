@@ -128,6 +128,10 @@ public class ChoferService(
             plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
         var prendas = await CleanCom.Application.Precios.PedidoPrendaQueries.ByPedidoAsync(db,
             plan.Paradas.Where(p => p.Kind == ParadaKind.Recoleccion && p.PedidoId is not null).Select(p => p.PedidoId!.Value).Distinct().ToList(), ct);
+        var motivos = (await db.Reasons.AsNoTracking()
+                .Where(r => r.Active && (r.Type == ReasonType.FailedEntrega || r.Type == ReasonType.FailedRecoleccion))
+                .OrderBy(r => r.Text).Select(r => new { r.Type, r.Id, r.Text }).ToListAsync(ct))
+            .ToLookup(r => r.Type, r => new ChoferReasonDto(r.Id, r.Text));
         var paradas = plan.Paradas.Select(p =>
         {
             var d = details[p.Id];
@@ -142,7 +146,8 @@ public class ChoferService(
                 d.ClosedAt, d.Photos, d.Signed, applied,
                 p.Kind == ParadaKind.Recoleccion && p.PedidoId is { } withPrendas && prendas.TryGetValue(withPrendas, out var list)
                     ? list.Items.Select(i => i.Text).ToList()
-                    : null);
+                    : null,
+                VisitClosing.NotDoneReasonType(p.Kind) is { } reasonType ? motivos[reasonType].ToList() : []);
         }).ToList();
 
         var next = isToday ? ChoferFlow.Next(Flow(paradas)) : null;
