@@ -68,6 +68,11 @@ public class EndToEndTests(ApiFactory api)
         var invitadoId = invitado.GetProperty("id").GetInt32();
         var addressId = invitado.GetProperty("addresses")[0].GetProperty("id").GetInt32();
 
+        // The office notes 3 camisas from the price list (an estimate of what the chofer picks up).
+        var camisaPrecioId = (await admin.GetOkAsync("/precios")).GetProperty("groups").EnumerateArray()
+            .SelectMany(g => g.GetProperty("items").EnumerateArray()).First(i => i.GetProperty("name").GetString() == "Camisa / blusa")
+            .GetProperty("id").GetInt32();
+
         var availability = await admin.PostOkAsync("/agenda/disponibilidad", new { addressId, turno = "CualquierHora" });
         Assert.False(availability.GetProperty("outOfCoverage").GetBoolean());
         var recoleccionDay = DateOnly.Parse(availability.GetProperty("date").GetString()!);
@@ -76,6 +81,7 @@ public class EndToEndTests(ApiFactory api)
         {
             invitadoId, addressId, turno = "CualquierHora", specificTime = (string?)null, priority = false, garmentsApprox = 6,
             driverNotes = "Tocar en el 2.", lineaServicioIds = new[] { lineaId }, registeredAt = (string?)null, date = recoleccionDay.ToString("yyyy-MM-dd"),
+            prendas = new[] { new { precioId = camisaPrecioId, quantity = 3m } },
         });
         var pedidoId = scheduled.GetProperty("pedidoId").GetInt32();
         Assert.Equal("Agendado", await EtapaAsync(admin, pedidoId));
@@ -94,8 +100,26 @@ public class EndToEndTests(ApiFactory api)
         await (await chofer.PostAsync("/chofer/evidencias", PhotoForm(paradaId))).ReadOkAsync();
         var wrongMotivo = await chofer.PostJsonAsync($"/chofer/paradas/{paradaId}/no-realizada", new { localId = "e2e-no-1", reasonId = motivoEntrega, note = (string?)null, lat = Lat, lng = Lng });
         Assert.Contains("no es de recolecciones no realizadas", (await wrongMotivo.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
-        await WorkVisitAsync(chofer, paradaId, signs: false, new { localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng });
+        // The chofer checks the prendas the invitado chose: 2 of the 3 camisas, and 6 prendas in all.
+        var camisaPrenda = Assert.Single((await chofer.GetOkAsync("/chofer/ruta")).GetProperty("paradas").EnumerateArray()
+            .Single(p => p.GetProperty("id").GetInt32() == paradaId).GetProperty("prendas").EnumerateArray());
+        Assert.Equal(3m, camisaPrenda.GetProperty("quantity").GetDecimal());
+        var withoutChecklist = await chofer.PostJsonAsync($"/chofer/paradas/{paradaId}/cerrar", new { localId = "e2e-cierre-0", garments = 6, lat = Lat, lng = Lng });
+        Assert.Contains("marca cuántas recibiste", (await withoutChecklist.ReadProblemAsync(HttpStatusCode.BadRequest)).GetProperty("detail").GetString());
+        await WorkVisitAsync(chofer, paradaId, signs: false, new
+        {
+            localId = "e2e-cierre-1", garments = 6, notes = (string?)null, paymentMethod = "Efectivo", paymentAmount = 200m, lat = Lat, lng = Lng,
+            prendas = new[] { new { id = camisaPrenda.GetProperty("id").GetInt32(), quantity = 2m } },
+        });
         Assert.Equal("Recolectado", await EtapaAsync(admin, pedidoId));
+        // The difference stays in the pedido and reaches the office bell.
+        var checkedPrenda = Assert.Single((await admin.GetOkAsync($"/pedidos/{pedidoId}")).GetProperty("prendas").GetProperty("items").EnumerateArray());
+        Assert.Equal(2m, checkedPrenda.GetProperty("received").GetDecimal());
+        Assert.Equal("recibió 2 de 3", checkedPrenda.GetProperty("difference").GetString());
+        var prendasNotice = Assert.Single((await admin.GetOkAsync("/avisos-oficina")).GetProperty("avisos").EnumerateArray(),
+            a => a.GetProperty("kind").GetString() == "PrendasDiferentes" && a.GetProperty("pedidoId").GetInt32() == pedidoId);
+        Assert.Equal("Prendas distintas en la recolección de Paula Punta a Punta (ruta E2E): Camisa / blusa: recibió 2 de 3; 4 prendas fuera de la lista.",
+            prendasNotice.GetProperty("text").GetString());
         // The arrival promised when the shift started is kept for "Llegadas a tiempo"; the trip starts where the phone was.
         await using (var scope = api.Services.CreateAsyncScope())
         {

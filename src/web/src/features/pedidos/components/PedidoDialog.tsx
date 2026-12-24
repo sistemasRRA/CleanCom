@@ -107,6 +107,12 @@ export function PedidoDialog({ id, onClose }: { id: number; onClose: () => void 
                   {d.prendas.items.map((p, i) => (
                     <li key={i}>
                       {p.text} · <span className="muted">{p.lineaName}</span> · {price(p.total)}
+                      {/* What the chofer checked at the recolección; the difference comes from the API. */}
+                      {p.difference ? (
+                        <span className="prenda-difference"> · {p.difference}</span>
+                      ) : (
+                        p.received != null && <span className="muted"> · recibido</span>
+                      )}
                     </li>
                   ))}
                   <li>

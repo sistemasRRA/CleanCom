@@ -8,6 +8,12 @@ public record ChoferRutaInfoDto(int Id, string Code, string Name, string Color);
 /// <summary>A beneficio the invitado applied to this service: the chofer tells planta, and the POS applies the discount.</summary>
 public record ChoferBeneficioDto(string Code, string Name, string Mechanic, string? Condition, bool Used);
 
+/// <summary>A prenda the invitado chose when scheduling, for the chofer's checklist at the recolección.</summary>
+/// <param name="Quantity">Pieces or kilos chosen.</param>
+/// <param name="Text">"2 × Camisa / blusa" or "3.5 kg de Lavandería por kilo".</param>
+/// <param name="Received">What the chofer checked when closing; null while open.</param>
+public record ChoferPrendaDto(int Id, string Name, decimal Quantity, CleanCom.Domain.Precios.PrecioUnit Unit, string Text, decimal? Received);
+
 /// <param name="Order">1, 2, 3… in the order to visit. Provisional (by turno) until the ruta is optimized.</param>
 /// <param name="InvitadoName">The invitado, or the name of the parada fija or lugar.</param>
 /// <param name="Address">Street, number, interior and colonia in one line.</param>
@@ -51,7 +57,7 @@ public record ChoferParadaDto(
     int Photos = 0,
     bool Signed = false,
     IReadOnlyList<ChoferBeneficioDto>? Beneficios = null,
-    IReadOnlyList<string>? Prendas = null,
+    IReadOnlyList<ChoferPrendaDto>? Prendas = null,
     IReadOnlyList<ChoferReasonDto>? Motivos = null);
 
 /// <summary>

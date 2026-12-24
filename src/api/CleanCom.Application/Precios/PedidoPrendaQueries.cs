@@ -17,13 +17,14 @@ public static class PedidoPrendaQueries
         var rows = await db.PedidoPrendas.AsNoTracking()
             .Where(p => pedidoIds.Contains(p.PedidoId) && p.Active)
             .OrderBy(p => p.Id)
-            .Select(p => new { p.PedidoId, p.Name, LineaName = p.LineaServicio!.Name, p.Quantity, p.Unit, p.Amount })
+            .Select(p => new { p.Id, p.PedidoId, p.Name, LineaName = p.LineaServicio!.Name, p.Quantity, p.Unit, p.Amount, p.ReceivedQuantity })
             .ToListAsync(ct);
         return rows.GroupBy(r => r.PedidoId).ToDictionary(g => g.Key, g =>
         {
             var items = g.Select(r => new PedidoPrendaDto(r.Name, r.LineaName, r.Quantity, r.Unit, r.Amount,
                 Math.Round(r.Amount * r.Quantity, 2, MidpointRounding.AwayFromZero),
-                PedidoPrendaRules.Describe(r.Name, r.Quantity, r.Unit))).ToList();
+                PedidoPrendaRules.Describe(r.Name, r.Quantity, r.Unit), r.Id, r.ReceivedQuantity,
+                PrendaChecklist.LineDifference(r.Unit, r.Quantity, r.ReceivedQuantity))).ToList();
             return new PedidoPrendasDto(items, items.Sum(i => i.Total));
         });
     }

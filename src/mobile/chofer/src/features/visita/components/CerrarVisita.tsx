@@ -38,6 +38,11 @@ export function CerrarVisita({
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [garments, setGarments] = useState(p.garmentsApprox != null ? String(p.garmentsApprox) : '');
+  // The prendas the invitado chose (recolección): starts as chosen; the chofer marks what they really received.
+  const chosen = p.kind === 'Recoleccion' ? (p.prendas ?? []) : [];
+  const [received, setReceived] = useState<Record<number, string>>(() =>
+    Object.fromEntries(chosen.map((x) => [x.id, String(x.received ?? x.quantity)])),
+  );
   const [notes, setNotes] = useState('');
   const [queuedPhotos, setQueuedPhotos] = useState(false);
   const [signature, setSignature] = useState<Signature | null>(null);
@@ -53,6 +58,14 @@ export function CerrarVisita({
   const asksGarments = p.kind === 'Recoleccion' || p.kind === 'RecoleccionYEntrega';
   const name = p.invitadoName ?? 'la parada';
   const existingPhotos = p.photos + photos.length;
+
+  /** A piece count changed: the prendas recogidas are at least the pieces checked (the API rejects fewer). */
+  function setPieces(id: number, value: string) {
+    const next = { ...received, [id]: value };
+    setReceived(next);
+    const pieces = chosen.filter((x) => x.unit === 'Pieza').reduce((sum, x) => sum + (Number(next[x.id]) || 0), 0);
+    if ((Number(garments) || 0) < pieces) setGarments(String(pieces));
+  }
   // The API sends the motivos of this kind of visit inside the ruta, so they are there without signal.
   const reasons = p.motivos ?? [];
 
@@ -107,6 +120,7 @@ export function CerrarVisita({
           body: {
             localId: ids.current.close,
             garments: asksGarments && garments.trim() ? Number(garments) : null,
+            prendas: chosen.length > 0 ? chosen.map((x) => ({ id: x.id, quantity: Number(received[x.id]) || 0 })) : null,
             notes: notes.trim() || null,
             paymentMethod: method,
             paymentAmount: method && amount.trim() ? Number(amount.replace(',', '.')) : null,
@@ -180,8 +194,42 @@ export function CerrarVisita({
             />
           </Section>
 
+          {done && chosen.length > 0 && (
+            <Section title="Lo que eligió el invitado">
+              <Text style={{ color: colors.textMuted }}>Marca lo que de verdad recibiste. Si no coincide, oficina lo confirma con el invitado.</Text>
+              {chosen.map((x) => (
+                <View key={x.id} style={{ gap: space.xs }}>
+                  <Text style={{ color: colors.text, fontWeight: '600' }}>{x.text}</Text>
+                  {x.unit === 'Pieza' ? (
+                    <Stepper value={received[x.id] ?? '0'} onChange={(v) => setPieces(x.id, v)} />
+                  ) : (
+                    // Kilos are not weighed at the door: received or not.
+                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                      <Choice
+                        small
+                        selected={Number(received[x.id]) > 0}
+                        label="Recibido"
+                        onPress={() => setReceived({ ...received, [x.id]: String(x.quantity) })}
+                      />
+                      <Choice
+                        small
+                        tone="danger"
+                        selected={Number(received[x.id]) === 0}
+                        label="No se recibió"
+                        onPress={() => setReceived({ ...received, [x.id]: '0' })}
+                      />
+                    </View>
+                  )}
+                </View>
+              ))}
+            </Section>
+          )}
+
           {done && asksGarments && (
             <Section title={p.kind === 'Recoleccion' ? 'Prendas recogidas' : 'Prendas recogidas (opcional)'}>
+              {chosen.length > 0 && (
+                <Text style={{ color: colors.textMuted }}>El total, con las que no estaban en la lista.</Text>
+              )}
               <Stepper value={garments} onChange={setGarments} />
             </Section>
           )}

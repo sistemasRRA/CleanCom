@@ -15,7 +15,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `TipoParada` | Nombre (Convenio, Insumos, Traspaso), CamposRequeridos | Editable |
 | `LineaServicio` | Nombre (Tintorería, Planchado, Lavandería, Blancos y hogar, Calzado (7shoes), Sastrería, Piel y especiales), Icono? (emoji), Orden, DiasProceso, Activa | Cada una es un grupo de la lista de Precios |
 | `Precio` | LineaServicioId, Nombre, Monto, Unidad (Pieza, Kg), Orden, Activo | La lista de Precios; quitar una prenda es baja lógica |
-| `PedidoPrenda` | PedidoId, PrecioId?, LineaServicioId, Nombre, Unidad, Cantidad, Monto (precio del día), Activa | Prendas elegidas al agendar: estimado del pedido, sin descuentos |
+| `PedidoPrenda` | PedidoId, PrecioId?, LineaServicioId, Nombre, Unidad, Cantidad, Monto (precio del día), CantidadRecibida? (en código `ReceivedQuantity`), Activa | Prendas elegidas al agendar: estimado del pedido, sin descuentos. La cantidad recibida la marca el chofer al cerrar la recolección |
 | `DocumentoLegal` | Tipo (AvisoPrivacidad, TerminosCondiciones), Version, Titulo, Texto, PedirAceptarOtraVez | Aviso de privacidad y términos y condiciones. Una versión no se edita: un cambio es una versión nueva. En código `LegalDocument` (tabla `legal_documents`), `AskAgain` |
 | `AceptacionLegal` | InvitadoId, DocumentoLegalId, AceptadoEn | Qué versión aceptó cada invitado y cuándo. En código `LegalAcceptance` (tabla `legal_acceptances`) |
 | `DiaInhabil` | Fecha, Motivo | La agenda los salta |

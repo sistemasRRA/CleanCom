@@ -13,6 +13,10 @@ public record ArriveRequest(double? Lat, double? Lng, bool ConfirmOutsideRadius,
 /// The photos and signature are uploaded first (POST /chofer/evidencias, /chofer/evidencias/firma).
 /// </summary>
 /// <param name="LocalId">Id the app gives the action; a resend after losing signal is answered without closing twice.</param>
+/// <param name="Prendas">
+/// A recolección whose pedido has prendas: what the chofer received of each one (every prenda once; pieces counted,
+/// kilos the quantity scheduled or 0). See PrendaChecklist.
+/// </param>
 public record CloseVisitRequest(
     string? LocalId,
     int? Garments,
@@ -21,7 +25,11 @@ public record CloseVisitRequest(
     decimal? PaymentAmount,
     double? Lat,
     double? Lng,
-    DateTimeOffset? At = null);
+    DateTimeOffset? At = null,
+    IReadOnlyList<ReceivedPrendaRequest>? Prendas = null);
+
+/// <summary>What the chofer received of one prenda of the pedido (<c>Id</c> of the prenda in the ruta).</summary>
+public record ReceivedPrendaRequest(int Id, decimal Quantity);
 
 /// <summary>"No realizada": motivo of the catalog (visitas no realizadas) and/or written, with its photo uploaded first.</summary>
 public record NotDoneRequest(string? LocalId, int? ReasonId, string? Note, double? Lat, double? Lng, DateTimeOffset? At = null);

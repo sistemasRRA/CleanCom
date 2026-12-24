@@ -31,3 +31,6 @@ dialog.pedido-dialog > form { display: flex; flex-direction: column; max-height:
 .history__content { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .history__meta { font-size: 12px; color: var(--text-muted); }
 .history__comment { margin: 2px 0 0; padding: 6px 10px; border-left: 3px solid var(--brand); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--brand-soft); }
+
+/* What the chofer received differs from what the invitado chose (Prendas al agendar). */
+.prenda-difference { color: var(--warning); font-weight: 600; }

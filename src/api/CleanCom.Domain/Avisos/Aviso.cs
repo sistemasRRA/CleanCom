@@ -122,6 +122,11 @@ public enum AvisoOficinaKind
     RutaPorRevisar,
     /// <summary>During the shift, a better order for the pending paradas is waiting for Logística to apply it.</summary>
     OrdenSugerido,
+    /// <summary>
+    /// At the recolección the chofer received something different from what the invitado chose (PrendaChecklist): the
+    /// office confirms it with the invitado.
+    /// </summary>
+    PrendasDiferentes,
 }
 
 /// <summary>A notice to the office (the bell in the web), attended once by anyone. Never deleted.</summary>

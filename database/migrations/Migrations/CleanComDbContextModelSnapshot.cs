@@ -3939,6 +3939,11 @@ namespace CleanCom.Migrations.Migrations
                         .HasColumnType("decimal(8,2)")
                         .HasColumnName("quantity");
 
+                    b.Property<decimal?>("ReceivedQuantity")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)")
+                        .HasColumnName("received_quantity");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(10)

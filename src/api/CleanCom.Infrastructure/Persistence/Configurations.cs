@@ -159,6 +159,7 @@ internal class PedidoPrendaConfig : IEntityTypeConfiguration<CleanCom.Domain.Pre
         e.ToTable("PedidoPrendas");
         e.Property(x => x.Name).HasMaxLength(150);
         e.Property(x => x.Quantity).HasPrecision(8, 2);
+        e.Property(x => x.ReceivedQuantity).HasPrecision(8, 2);
         e.Property(x => x.Amount).HasPrecision(12, 2);
         e.HasOne(x => x.Pedido).WithMany(p => p.Prendas).HasForeignKey(x => x.PedidoId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne(x => x.LineaServicio).WithMany().HasForeignKey(x => x.LineaServicioId).OnDelete(DeleteBehavior.Restrict);
