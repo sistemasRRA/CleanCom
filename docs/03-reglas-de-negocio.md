@@ -182,6 +182,7 @@ Solo se cambia o cancela desde la app una **recolección que falta por hacer**: 
 
 - Mover una tarjeta a mano está permitido; regresarla o entregarla a mano pide motivo y queda en el historial.
 - **Cerrar la visita (app del chofer):** cerrar una recolección pide las prendas y pasa el pedido a Recolectado; cerrar una entrega pasa el pedido a Entregado (firma y pago de referencia opcionales). `Visita.FotoObligatoria` aplica a toda visita, realizada o no. Una visita se puede cerrar sin haber marcado en camino o llegué, con la misma regla de orden.
+- **Motivos de no realizada:** dos listas en Operación › Otros catálogos: "Recolección no realizada" para las recolecciones y "Entrega no realizada" para las entregas y las demás visitas (convenio, insumos, traspaso). El chofer solo ve la lista de su tipo de visita, o escribe el motivo. Confirmado con CleanCom el 24 de diciembre de 2026.
 - **Recolección no realizada:** el chofer registra motivo y foto; la recolección se reprograma al siguiente día con cupo de su zona desde mañana y queda en el historial. No cuenta como intento fallido de entrega.
 - **No se entregó:** el chofer registra motivo y foto. El pedido se reprograma a la siguiente fecha disponible de su zona y se avisa a oficina y al invitado. **Sin límite de intentos**; cada intento queda en el historial y el pedido aparece en el filtro de intentos fallidos.
 - **Atraso:** un pedido está atrasado si pasa los días permitidos de su etapa o si su fecha de entrega ya pasó. La tarjeta muestra semáforo antes de vencerse.

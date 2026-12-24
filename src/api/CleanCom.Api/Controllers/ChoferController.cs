@@ -153,12 +153,6 @@ public class ChoferController(
             form.Lat, form.Lng, form.TakenAt, ct);
     }
 
-    /// <summary>Motivos for "no realizada".</summary>
-    [HttpGet("motivos")]
-    [RequireScreen(Screens.AppChofer, AccessLevel.View)]
-    public Task<IReadOnlyList<ChoferReasonDto>> Reasons(CancellationToken ct) =>
-        visits.ReasonsAsync(ct);
-
     /// <summary>The invitado's signature as strokes; the API draws it.</summary>
     [HttpPost("evidencias/firma")]
     [RequireScreen(Screens.AppChofer, AccessLevel.Edit)]

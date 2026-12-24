@@ -19,7 +19,7 @@ Entidades principales y sus campos clave. Es un punto de partida en español: en
 | `DocumentoLegal` | Tipo (AvisoPrivacidad, TerminosCondiciones), Version, Titulo, Texto, PedirAceptarOtraVez | Aviso de privacidad y términos y condiciones. Una versión no se edita: un cambio es una versión nueva. En código `LegalDocument` (tabla `legal_documents`), `AskAgain` |
 | `AceptacionLegal` | InvitadoId, DocumentoLegalId, AceptadoEn | Qué versión aceptó cada invitado y cuándo. En código `LegalAcceptance` (tabla `legal_acceptances`) |
 | `DiaInhabil` | Fecha, Motivo | La agenda los salta |
-| `MotivoCatalogo` | Tipo (NoEntrega, AtrasoPlanta, ResultadoContacto), Texto | |
+| `MotivoCatalogo` | Tipo (FailedEntrega, FailedRecoleccion, PlantaDelay, ContactResult, HowFoundUs), Texto, Activo, EsDigital | Tabla `reasons`. Entrega y recolección no realizada son listas separadas |
 
 ## Personas y acceso
 

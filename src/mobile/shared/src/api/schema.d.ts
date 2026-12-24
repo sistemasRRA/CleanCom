@@ -1850,43 +1850,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/chofer/motivos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ChoferReasonDto"][];
-                        "application/json": components["schemas"]["ChoferReasonDto"][];
-                        "text/json": components["schemas"]["ChoferReasonDto"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/chofer/evidencias/firma": {
         parameters: {
             query?: never;
@@ -9414,6 +9377,7 @@ export interface components {
             signed: boolean;
             beneficios?: null | components["schemas"]["ChoferBeneficioDto"][];
             prendas?: null | string[];
+            motivos?: null | components["schemas"]["ChoferReasonDto"][];
         };
         ChoferPreviewDto: {
             ruta: components["schemas"]["ChoferRutaDto"];
@@ -11314,7 +11278,7 @@ export interface components {
             isDigital: boolean;
         };
         /** @enum {unknown} */
-        ReasonType: "FailedEntrega" | "PlantaDelay" | "ContactResult" | "HowFoundUs";
+        ReasonType: "FailedEntrega" | "PlantaDelay" | "ContactResult" | "HowFoundUs" | "FailedRecoleccion";
         RecurringPaymentDto: {
             /** Format: int32 */
             id: number;

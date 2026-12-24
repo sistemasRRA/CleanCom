@@ -111,3 +111,34 @@ public class ActionTimeTests
         Assert.Equal(Now, ChoferFlow.ActionTime(null, Now, DayStart));
     }
 }
+
+/// <summary>docs/03-reglas-de-negocio.md, Cerrar visita › Motivos de no realizada.</summary>
+public class NotDoneReasonTypeTests
+{
+    [Fact]
+    public void A_recoleccion_takes_the_recolecciones_list()
+    {
+        Assert.Equal(CleanCom.Domain.Catalogs.ReasonType.FailedRecoleccion, VisitClosing.NotDoneReasonType(ParadaKind.Recoleccion));
+    }
+
+    [Theory]
+    [InlineData(ParadaKind.Entrega)]
+    [InlineData(ParadaKind.RecoleccionYEntrega)]
+    [InlineData(ParadaKind.Convenio)]
+    [InlineData(ParadaKind.Insumos)]
+    [InlineData(ParadaKind.Traspaso)]
+    [InlineData(ParadaKind.Traslado)]
+    public void Entregas_and_the_other_visits_take_the_entregas_list(ParadaKind kind)
+    {
+        Assert.Equal(CleanCom.Domain.Catalogs.ReasonType.FailedEntrega, VisitClosing.NotDoneReasonType(kind));
+    }
+
+    [Theory]
+    [InlineData(ParadaKind.Salida)]
+    [InlineData(ParadaKind.Regreso)]
+    [InlineData(ParadaKind.Comida)]
+    public void Salida_regreso_and_comida_have_no_motivos(ParadaKind kind)
+    {
+        Assert.Null(VisitClosing.NotDoneReasonType(kind));
+    }
+}

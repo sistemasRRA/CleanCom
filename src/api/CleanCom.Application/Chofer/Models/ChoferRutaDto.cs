@@ -15,6 +15,10 @@ public record ChoferBeneficioDto(string Code, string Name, string Mechanic, stri
 /// <param name="Viaje">"Traspaso K · paso 2 de 3" when it is part of a viaje.</param>
 /// <param name="EstimatedArrival">Estimated time from the ruta plan.</param>
 /// <param name="ArrivedOutsideRadius">Llegué was confirmed farther than Gps.ToleranciaMetros.</param>
+/// <param name="Motivos">
+/// Active motivos for "no realizada" of this kind of visit (recolecciones or entregas), inside the ruta so the app
+/// has them without signal. Empty for salida, regreso and comida.
+/// </param>
 public record ChoferParadaDto(
     int Id,
     int Order,
@@ -47,7 +51,8 @@ public record ChoferParadaDto(
     int Photos = 0,
     bool Signed = false,
     IReadOnlyList<ChoferBeneficioDto>? Beneficios = null,
-    IReadOnlyList<string>? Prendas = null);
+    IReadOnlyList<string>? Prendas = null,
+    IReadOnlyList<ChoferReasonDto>? Motivos = null);
 
 /// <summary>
 /// Answer of <c>GET /chofer/ruta</c>: what the signed-in chofer does on a day.

@@ -11,9 +11,9 @@
 - [ ] **Celular de prueba para los revisores de las tiendas:** un número real con su invitado y su PIN (sin pedidos en curso), para Apple y Google. No usar el de una persona del equipo, porque los revisores pueden eliminar la cuenta al probar.
 - [ ] Sistema POS y cómo llega hoy su información (API, base de datos o archivo). Mientras tanto los tickets se capturan a mano en Tickets en planta.
 - [ ] Cerrar visita: formas de pago de referencia (hoy Efectivo, Tarjeta y Transferencia). Confirmar la lista y si hay "ya pagado" o "a crédito".
-- [ ] Cerrar visita: los motivos de "no realizada" usan el catálogo de entregas fallidas también para recolecciones. Confirmar si se separan.
-- [ ] Cerrar visita: `Visita.FotoObligatoria` pide foto también en traslados, convenios e insumos. Confirmar si solo aplica a invitados.
-- [ ] Cerrar visita: la firma del invitado es opcional en la entrega (el KPI "Tickets firmados" mide cuántas la tienen). Confirmar.
+- [x] Cerrar visita: motivos de "no realizada" separados en dos listas, recolección y entrega (confirmado el 24 de diciembre de 2026).
+- [x] Cerrar visita: `Visita.FotoObligatoria` pide foto en todas las visitas, también traslados, convenios e insumos (confirmado el 24 de diciembre de 2026).
+- [x] Cerrar visita: la firma del invitado es opcional en la entrega (el KPI "Tickets firmados" mide cuántas la tienen). Confirmado el 24 de diciembre de 2026.
 - [ ] Cerrar visita: una recolección no realizada se reprograma sola y no cuenta como intento fallido. Confirmar.
 - [ ] App del chofer sin señal: un "Llegué" guardado sin señal que al enviarse queda fuera de radio se rechaza (pide confirmar) y se muestra como no guardado; el chofer lo vuelve a marcar. Confirmar si se registra directo como "fuera de radio".
 - [ ] Tickets en planta: escanear con la cámara de la tableta (hoy funciona con escáner de código de barras o teclado). Confirmar qué código trae impreso el ticket del POS.
